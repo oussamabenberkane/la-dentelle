@@ -28,7 +28,7 @@ function create() {
     connectionTimeoutMillis: 10_000,
   });
   // An idle client erroring (e.g. the server closed it) must not crash the process.
-  pool.on("error", (err) => console.error("[db] pool error:", err.message));
+  pool.on("error", (err: Error) => console.error("[db] pool error:", err.message));
   return drizzle({ client: pool, schema });
 }
 
