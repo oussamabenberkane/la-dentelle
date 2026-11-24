@@ -1,3 +1,8 @@
+/**
+ * MOCK-ERA TYPES. The storefront still runs on the localStorage mock, so these stay compiling.
+ * New code must import its types from `lib/contracts/*` (DTOs, zod schemas, order statuses).
+ * STOREFRONT_UI removes the mock-only types here in wave 4.
+ */
 export type CategoryId = "sandwiches" | "entrees" | "plats" | "douceurs" | "boissons";
 
 export type LabelId =
