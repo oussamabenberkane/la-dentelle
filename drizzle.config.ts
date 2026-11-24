@@ -2,7 +2,7 @@ import { loadEnvConfig } from "@next/env";
 import { defineConfig } from "drizzle-kit";
 
 // Same .env* loading order as Next (see the Next.js environment-variables guide).
-loadEnvConfig(process.cwd());
+loadEnvConfig(process.cwd(), process.env.NODE_ENV !== "production");
 
 export default defineConfig({
   dialect: "postgresql",
