@@ -5,9 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { CATEGORIES, LABELS, SORTS, type SortId } from "@/lib/data/catalog";
-import { DEFAULT_QUERY, filterProducts, isDefaultQuery, parseQuery, serializeQuery, type CatalogueQuery } from "@/lib/catalogue";
-import type { CategoryId, LabelId } from "@/lib/types";
+import type { CatalogueDTO, CategoryId, LabelDTO, LabelId } from "@/lib/contracts/catalogue";
+import { DEFAULT_QUERY, filterProducts, isDefaultQuery, parseQuery, serializeQuery, SORTS, type CatalogueQuery, type SortId } from "@/lib/catalogue";
+import { TONE_DOT } from "@/lib/storefront/tones";
 import { useOnHide } from "@/lib/use-on-hide";
 import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
@@ -15,16 +15,16 @@ import { EmptyState } from "@/components/ui/States";
 import { Sheet } from "@/components/ui/Sheet";
 import { CatalogCard, CompactCard } from "@/components/product/ProductCard";
 
-/** Quick label toggles shown on mobile (all-products-mobile). */
-const MOBILE_LABELS: { id: LabelId; name: string; icon: string; on: string; off: string }[] = [
-  { id: "terroir", name: "Terroir Algérien", icon: "verified", on: "bg-secondary text-on-secondary", off: "bg-secondary-fixed/50 text-secondary" },
-  { id: "halal", name: "100% Halal Frais", icon: "task_alt", on: "bg-primary text-on-primary", off: "bg-primary-fixed text-on-primary-fixed-variant" },
-  { id: "sans-gluten", name: "Options Sans Gluten", icon: "eco", on: "bg-on-surface-variant text-white", off: "bg-surface-container text-on-surface-variant" },
+/** Quick label toggles on mobile (all-products-mobile): the first labels of the catalogue, coloured by their tone. */
+const MOBILE_LABEL_STYLE = [
+  { icon: "verified", on: "bg-secondary text-on-secondary", off: "bg-secondary-fixed/50 text-secondary" },
+  { icon: "task_alt", on: "bg-primary text-on-primary", off: "bg-primary-fixed text-on-primary-fixed-variant" },
+  { icon: "eco", on: "bg-on-surface-variant text-white", off: "bg-surface-container text-on-surface-variant" },
 ];
 
-function useCatalogueQuery() {
+function useCatalogueQuery(catalogue: Pick<CatalogueDTO, "categories" | "labels">) {
   const params = useSearchParams();
-  const query = useMemo(() => parseQuery(new URLSearchParams(params.toString())), [params]);
+  const query = useMemo(() => parseQuery(new URLSearchParams(params.toString()), catalogue), [params, catalogue]);
   const [q, setQ] = useState(query.q);
   const focused = useRef(false);
 
@@ -106,10 +106,10 @@ function SearchInput({
   );
 }
 
-function CategoryPills({ value, onChange, mobile }: { value: CategoryId | "all"; onChange: (c: CategoryId | "all") => void; mobile?: boolean }) {
+function CategoryPills({ categories, value, onChange, mobile }: { categories: CatalogueDTO["categories"]; value: CategoryId | "all"; onChange: (c: CategoryId | "all") => void; mobile?: boolean }) {
   const items: { id: CategoryId | "all"; name: string }[] = [
     { id: "all", name: mobile ? "Tous les Mets" : "Toutes nos créations" },
-    ...CATEGORIES.map((c) => ({ id: c.id, name: c.name })),
+    ...categories.map((c) => ({ id: c.id, name: c.name })),
   ];
   return (
     <div role="group" aria-label="Catégories" className={cn("no-scrollbar flex items-center gap-1.5 overflow-x-auto", mobile ? "-mx-4 px-4 pb-1 xs:-mx-margin xs:px-margin" : "pb-0.5")}>
@@ -140,7 +140,7 @@ function CategoryPills({ value, onChange, mobile }: { value: CategoryId | "all";
   );
 }
 
-function LabelFilters({ value, onToggle, onClear }: { value: LabelId[]; onToggle: (l: LabelId) => void; onClear: () => void }) {
+function LabelFilters({ labels, value, onToggle, onClear }: { labels: LabelDTO[]; value: LabelId[]; onToggle: (l: LabelId) => void; onClear: () => void }) {
   return (
     <div role="group" aria-label="Labels" className="flex flex-wrap items-center gap-2">
       <button
@@ -154,7 +154,7 @@ function LabelFilters({ value, onToggle, onClear }: { value: LabelId[]; onToggle
       >
         Tous les labels
       </button>
-      {LABELS.map((l) => {
+      {labels.map((l) => {
         const active = value.includes(l.id);
         return (
           <button
@@ -167,7 +167,7 @@ function LabelFilters({ value, onToggle, onClear }: { value: LabelId[]; onToggle
               active ? "bg-primary-container font-semibold text-on-primary" : "border border-outline-variant/40 bg-surface-container-lowest font-medium text-on-surface-variant hover:border-primary hover:text-primary",
             )}
           >
-            {l.icon ? <Icon name={l.icon} size={14} className={active ? "" : "text-secondary"} /> : <span className={cn("size-2 rounded-full", active ? "bg-white" : l.dot)} />}
+            {l.icon ? <Icon name={l.icon} size={14} className={active ? "" : "text-secondary"} /> : <span className={cn("size-2 rounded-full", active ? "bg-white" : TONE_DOT[l.tone])} />}
             {l.name}
             {active && <Icon name="close" size={14} />}
           </button>
@@ -200,10 +200,12 @@ function SortSelect({ value, onChange, id }: { value: SortId; onChange: (s: Sort
   );
 }
 
-export function Catalogue() {
+export function Catalogue({ catalogue }: { catalogue: CatalogueDTO }) {
   const router = useRouter();
-  const { query, setSearch, update, reset, setFocused } = useCatalogueQuery();
-  const results = useMemo(() => filterProducts(query), [query]);
+  const { query, setSearch, update, reset, setFocused } = useCatalogueQuery(catalogue);
+  const results = useMemo(() => filterProducts(query, catalogue.products), [query, catalogue.products]);
+  const quickLabels = catalogue.labels.slice(0, MOBILE_LABEL_STYLE.length);
+  const hasDrinks = catalogue.categories.some((c) => c.id === "boissons");
   const [filtersOpen, setFiltersOpen] = useState(false);
   useOnHide(() => setFiltersOpen(false));
   const activeCount = query.labels.length + (query.sort !== "popularite" ? 1 : 0);
@@ -229,7 +231,7 @@ export function Catalogue() {
       <div className="hidden md:block">
         <div className="sticky top-20 z-30 border-y border-outline-variant/25 bg-surface/95 py-4 shadow-[0_4px_20px_rgba(0,68,61,0.04)] backdrop-blur-xl">
           <div className="mx-auto flex max-w-[1320px] flex-col gap-3.5 px-6">
-            <CategoryPills value={query.category} onChange={(category) => update({ category })} />
+            <CategoryPills categories={catalogue.categories} value={query.category} onChange={(category) => update({ category })} />
             <div className="flex items-center justify-between gap-3 pt-1">
               <SearchInput
                 value={query.q}
@@ -253,7 +255,7 @@ export function Catalogue() {
                 <Icon name="label" size={16} className="text-secondary" /> Labels :
               </span>
               <div className="flex-1">
-                <LabelFilters value={query.labels} onToggle={toggleLabel} onClear={() => update({ labels: [] })} />
+                <LabelFilters labels={catalogue.labels} value={query.labels} onToggle={toggleLabel} onClear={() => update({ labels: [] })} />
               </div>
               <p className="mt-1.5 hidden shrink-0 text-label-sm normal-case tracking-normal text-outline lg:block" aria-live="polite">
                 <span className="mr-1 font-bold text-primary" data-testid="results-count">
@@ -328,10 +330,11 @@ export function Catalogue() {
           </button>
         </div>
         <div className="mb-2">
-          <CategoryPills mobile value={query.category} onChange={(category) => update({ category })} />
+          <CategoryPills mobile categories={catalogue.categories} value={query.category} onChange={(category) => update({ category })} />
         </div>
         <div className="no-scrollbar -mx-4 mb-4 flex items-center gap-2 overflow-x-auto px-4 xs:-mx-margin xs:px-margin">
-          {MOBILE_LABELS.map((l) => {
+          {quickLabels.map((l, i) => {
+            const style = MOBILE_LABEL_STYLE[i];
             const active = query.labels.includes(l.id);
             return (
               <button
@@ -339,9 +342,9 @@ export function Catalogue() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleLabel(l.id)}
-                className={cn("flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-label-sm uppercase tracking-wider transition-colors", active ? l.on : l.off)}
+                className={cn("flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-label-sm uppercase tracking-wider transition-colors", active ? style.on : style.off)}
               >
-                <Icon name={active ? "check" : l.icon} size={14} />
+                <Icon name={active ? "check" : (l.icon ?? style.icon)} size={14} />
                 {l.name}
               </button>
             );
@@ -357,6 +360,7 @@ export function Catalogue() {
           ))}
           {results.length === 0 && empty}
         </div>
+        {hasDrinks && (
         <Link
           href="/menu?categorie=boissons"
           onClick={(e) => {
@@ -375,8 +379,9 @@ export function Catalogue() {
               <span className="truncate text-[15px] font-semibold">Thé à la Menthe &amp; Cherbet</span>
             </span>
           </span>
-          <span className="whitespace-nowrap rounded-full bg-white/20 px-3 py-1 text-[12px] font-semibold backdrop-blur-md">Dès 250 DA</span>
+          <span className="whitespace-nowrap rounded-full bg-white/20 px-3 py-1 text-[12px] font-semibold backdrop-blur-md">Voir les boissons</span>
         </Link>
+        )}
       </div>
 
       <Sheet
@@ -417,7 +422,7 @@ export function Catalogue() {
           </fieldset>
           <fieldset>
             <legend className="mb-2 text-label-md font-bold">Labels</legend>
-            <LabelFilters value={query.labels} onToggle={toggleLabel} onClear={() => update({ labels: [] })} />
+            <LabelFilters labels={catalogue.labels} value={query.labels} onToggle={toggleLabel} onClear={() => update({ labels: [] })} />
           </fieldset>
         </div>
       </Sheet>

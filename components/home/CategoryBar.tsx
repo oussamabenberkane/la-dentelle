@@ -5,21 +5,23 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/Icon";
 
-const ITEMS = [
-  { id: "tous", label: "Tous les Produits" },
-  { id: "sandwiches", label: "Sandwiches & Matlouh", icon: "lunch_dining" },
-  { id: "douceurs", label: "Pâtisseries & Douceurs", icon: "bakery_dining" },
-  { id: "plats-signatures", label: "Plats de Terroir", icon: "soup_kitchen" },
-  { id: "boissons", label: "Cherbet & Boissons", icon: "local_cafe" },
-];
+export interface CategoryBarItem {
+  id: string;
+  label: string;
+  icon?: string;
+}
 
-/** Sticky anchor pills with scroll-spy (home-page-desktop category bar). */
-export function CategoryBar() {
+/** Sticky anchor pills with scroll-spy (home-page-desktop category bar). Items follow the editable home sections. */
+export function CategoryBar({ items }: { items: CategoryBarItem[] }) {
+  const all: CategoryBarItem[] = [{ id: "tous", label: "Tous les Produits" }, ...items];
   const [active, setActive] = useState("tous");
+  const ids = items.map((i) => i.id).join("|");
 
   useEffect(() => {
-    const sections = ITEMS.slice(1)
-      .map((i) => document.getElementById(i.id))
+    const sections = ids
+      .split("|")
+      .filter(Boolean)
+      .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => !!el);
     const onScroll = () => {
       const y = 180; // below header + bar
@@ -30,13 +32,13 @@ export function CategoryBar() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [ids]);
 
   return (
     <div id="carte" className="sticky top-20 z-40 mt-4 border-b border-outline-variant/30 bg-surface-container-lowest/95 py-3 backdrop-blur-md">
       <nav aria-label="Rubriques de la carte" className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5">
-          {ITEMS.map((item) => {
+          {all.map((item) => {
             const isActive = active === item.id;
             return (
               <a

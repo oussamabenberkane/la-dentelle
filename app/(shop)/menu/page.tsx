@@ -3,13 +3,16 @@ import { Suspense } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Catalogue, CatalogueSkeleton } from "@/components/catalogue/Catalogue";
 import { PageTransition } from "@/components/layout/PageTransition";
+import { getCatalogue } from "@/lib/server/catalogue/queries";
 
 export const metadata: Metadata = {
   title: "Carte & Commandes",
   description: "Rechta, couscous constantinois, tajines, matlouh, boureks et pâtisseries de la Casbah — commandez en livraison à Alger.",
 };
 
-export default function MenuPage() {
+export default async function MenuPage() {
+  // Cached read: the page stays in the static shell. Search params are read client-side inside <Suspense>.
+  const catalogue = await getCatalogue();
   return (
     <PageTransition>
       <div className="mx-auto hidden w-full max-w-[1320px] px-6 pb-6 pt-8 md:block">
@@ -37,7 +40,7 @@ export default function MenuPage() {
         </div>
       </div>
       <Suspense fallback={<CatalogueSkeleton />}>
-        <Catalogue />
+        <Catalogue catalogue={catalogue} />
       </Suspense>
     </PageTransition>
   );

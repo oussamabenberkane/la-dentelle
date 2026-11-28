@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
-import { AccountView } from "@/components/account/AccountView";
+import { Suspense } from "react";
+import { AccountData } from "@/components/account/AccountData";
 import { PageTransition } from "@/components/layout/PageTransition";
+import { PageSkeleton } from "@/components/ui/States";
 
-export const metadata: Metadata = { title: "Espace Gourmet" };
+export const metadata: Metadata = { title: "Espace Gourmet", robots: { index: false } };
 
 export default function AccountPage() {
   return (
     <PageTransition>
-      <AccountView />
+      <Suspense fallback={<PageSkeleton />}>
+        <AccountData />
+      </Suspense>
     </PageTransition>
   );
 }

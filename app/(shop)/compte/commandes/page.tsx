@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
-import { OrdersView } from "@/components/orders/OrdersView";
+import { Suspense } from "react";
+import { OrdersData } from "@/components/account/OrdersData";
 import { PageTransition } from "@/components/layout/PageTransition";
+import { PageSkeleton } from "@/components/ui/States";
 
-export const metadata: Metadata = { title: "Mes commandes" };
+export const metadata: Metadata = { title: "Mes commandes", robots: { index: false } };
 
 export default function OrdersPage() {
   return (
     <PageTransition>
-      <OrdersView />
+      <Suspense fallback={<PageSkeleton />}>
+        <OrdersData />
+      </Suspense>
     </PageTransition>
   );
 }

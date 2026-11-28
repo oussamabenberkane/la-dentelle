@@ -3,25 +3,29 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { formatPrice } from "@/lib/format";
 import { addToCart, toggleFavorite } from "@/lib/store/actions";
 import { useIsFavorite } from "@/lib/store/hooks";
 import { getState } from "@/lib/store/store";
-import { getProduct } from "@/lib/data/products";
-import type { Product } from "@/lib/types";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 
+interface DishRef {
+  slug: string;
+  name: string;
+  /** `sold_out_today` (or `hidden`) disables the add button. Missing = available. */
+  availability?: "available" | "sold_out_today" | "hidden";
+}
+
+export const isSoldOut = (p: Pick<DishRef, "availability">) => p.availability !== undefined && p.availability !== "available";
+
 /** Adds to cart and shows confirmation feedback (toast + inline check). */
 export function useAddToCart() {
-  return (product: Pick<Product, "slug" | "name">, quantity = 1) => {
+  return (product: Pick<DishRef, "slug" | "name">, quantity = 1) => {
     addToCart(product.slug, quantity);
-    const { cart } = getState();
-    const count = cart.reduce((n, i) => n + i.quantity, 0);
-    const total = cart.reduce((n, i) => n + (getProduct(i.slug)?.price ?? 0) * i.quantity, 0);
+    const count = getState().cart.reduce((n, i) => n + i.quantity, 0);
     toast({
       title: quantity > 1 ? `${quantity} × ${product.name} ajoutés` : "Article ajouté au panier !",
-      description: `${product.name} · Total : ${formatPrice(total)} (${count} article${count > 1 ? "s" : ""})`,
+      description: `${product.name} · ${count} article${count > 1 ? "s" : ""} dans votre panier`,
       icon: "check",
       action: { label: "Panier", href: "/panier" },
     });
@@ -29,7 +33,7 @@ export function useAddToCart() {
 }
 
 interface AddButtonProps {
-  product: Pick<Product, "slug" | "name">;
+  product: DishRef;
   quantity?: number;
   className?: string;
   icon?: string;
@@ -61,11 +65,13 @@ export function AddToCartButton({
   const [added, setAdded] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  const soldOut = isSoldOut(product);
 
   return (
     <button
       type="button"
-      aria-label={`Ajouter ${product.name} au panier`}
+      disabled={soldOut}
+      aria-label={soldOut ? `${product.name} : épuisé aujourd'hui` : `Ajouter ${product.name} au panier`}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -75,31 +81,40 @@ export function AddToCartButton({
         timer.current = setTimeout(() => setAdded(false), 1400);
       }}
       className={cn(
-        "relative z-10 inline-flex shrink-0 items-center justify-center overflow-hidden font-bold whitespace-nowrap text-on-primary shadow-sm transition-[background-color,transform] active:scale-95",
-        added ? "bg-primary" : tone === "solid" ? "bg-primary hover:bg-primary-container" : "bg-primary-container hover:bg-primary",
+        "relative z-10 inline-flex shrink-0 items-center justify-center overflow-hidden font-bold whitespace-nowrap shadow-sm transition-[background-color,transform] active:scale-95",
+        soldOut
+          ? "cursor-not-allowed bg-surface-container-high text-on-surface-variant shadow-none active:scale-100"
+          : cn("text-on-primary", added ? "bg-primary" : tone === "solid" ? "bg-primary hover:bg-primary-container" : "bg-primary-container hover:bg-primary"),
         shape === "pill" ? "rounded-full" : "rounded-xl",
         SIZE[size],
         className,
       )}
     >
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={added ? "done" : "idle"}
-          initial={{ y: 14, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -14, opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="inline-flex items-center gap-[inherit]"
-        >
-          <Icon name={added ? "check" : icon} size={size === "xs" ? 15 : 18} />
-          <span>{added ? "Ajouté" : label}</span>
-        </motion.span>
-      </AnimatePresence>
+      {soldOut ? (
+        <span className="inline-flex items-center gap-[inherit]">
+          <Icon name="block" size={size === "xs" ? 15 : 18} />
+          <span>Épuisé</span>
+        </span>
+      ) : (
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={added ? "done" : "idle"}
+            initial={{ y: 14, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -14, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="inline-flex items-center gap-[inherit]"
+          >
+            <Icon name={added ? "check" : icon} size={size === "xs" ? 15 : 18} />
+            <span>{added ? "Ajouté" : label}</span>
+          </motion.span>
+        </AnimatePresence>
+      )}
     </button>
   );
 }
 
-export function FavoriteButton({ product, className, size = 28 }: { product: Pick<Product, "slug" | "name">; className?: string; size?: number }) {
+export function FavoriteButton({ product, className, size = 28 }: { product: Pick<DishRef, "slug" | "name">; className?: string; size?: number }) {
   const active = useIsFavorite(product.slug);
   return (
     <motion.button
@@ -110,7 +125,7 @@ export function FavoriteButton({ product, className, size = 28 }: { product: Pic
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        toggleFavorite(product.slug);
+        void toggleFavorite(product.slug);
       }}
       style={{ width: size, height: size }}
       className={cn(

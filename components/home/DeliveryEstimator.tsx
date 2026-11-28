@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { COMMUNES } from "@/lib/data/catalog";
+import type { ZoneDTO } from "@/lib/contracts/settings";
 import { Icon } from "@/components/ui/Icon";
 
 const norm = (s: string) =>
@@ -10,29 +10,26 @@ const norm = (s: string) =>
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z ]/g, " ");
+    .replace(/[^a-z ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
-const ALIASES: Record<string, string[]> = {
-  hydra: ["hydra", "sidi yahia", "bir mourad rais", "paradou"],
-  "el-biar": ["el biar", "telemly", "el mouradia", "mouradia"],
-  "alger-centre": ["alger centre", "alger", "didouche", "casbah", "bab el oued"],
-  "ben-aknoun": ["ben aknoun", "val d hydra", "val hydra"],
-  "dely-ibrahim": ["dely ibrahim", "cheraga", "ouled fayet"],
-};
-
-export function findCommune(query: string) {
-  const q = norm(query).trim();
+/** Zone aliases from the back office are already normalised the same way (lowercase, no accents, letters and spaces). */
+export function findZone(query: string, zones: ZoneDTO[]): ZoneDTO | null {
+  const q = norm(query);
   if (q.length < 3) return null;
-  const hit = Object.entries(ALIASES).find(([, words]) => words.some((w) => q.includes(w) || w.includes(q)));
-  return hit ? COMMUNES.find((c) => c.id === hit[0]) ?? null : null;
+  return zones.find((z) => [norm(z.name), ...z.aliases.map(norm)].some((w) => w && (q.includes(w) || w.includes(q)))) ?? null;
 }
+
+export const etaLabel = (z: Pick<ZoneDTO, "etaMin" | "etaMax">) => (z.etaMin === z.etaMax ? `${z.etaMin} min` : `${z.etaMin}–${z.etaMax} min`);
 
 type Result = { ok: true; name: string; eta: string } | { ok: false; message: string } | null;
 
 /** "Estimez votre heure de dégustation" (home-page-desktop #suivi). */
-export function DeliveryEstimator() {
+export function DeliveryEstimator({ zones }: { zones: ZoneDTO[] }) {
   const [value, setValue] = useState("");
   const [result, setResult] = useState<Result>(null);
+  const names = zones.map((z) => z.name.split(" / ")[0]);
 
   return (
     <section id="suivi" className="relative overflow-hidden rounded-3xl bg-primary p-6 text-white shadow-lg sm:p-10">
@@ -45,8 +42,7 @@ export function DeliveryEstimator() {
           </span>
           <h2 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">Estimez votre heure de dégustation à Alger</h2>
           <p className="text-sm text-white/80">
-            Nos livreurs équipés de caissons thermiques intelligents livrent directement à votre porte à Hydra, Sidi Yahia, El Biar,
-            Telemly et environs.
+            Nos livreurs équipés de caissons thermiques livrent directement à votre porte{names.length > 0 ? ` : ${names.join(", ")} et environs.` : "."}
           </p>
         </div>
         <form
@@ -54,11 +50,14 @@ export function DeliveryEstimator() {
           onSubmit={(e) => {
             e.preventDefault();
             if (value.trim().length < 3) return setResult({ ok: false, message: "Saisissez au moins 3 lettres de votre quartier." });
-            const c = findCommune(value);
+            const z = findZone(value, zones);
             setResult(
-              c
-                ? { ok: true, name: c.name, eta: c.eta }
-                : { ok: false, message: "Cette zone n'est pas encore desservie. Nous livrons Hydra, El Biar, Alger Centre, Ben Aknoun et Dely Ibrahim." },
+              z
+                ? { ok: true, name: z.name, eta: etaLabel(z) }
+                : {
+                    ok: false,
+                    message: names.length ? `Cette zone n'est pas encore desservie. Nous livrons ${names.join(", ")}.` : "Cette zone n'est pas encore desservie.",
+                  },
             );
           }}
         >

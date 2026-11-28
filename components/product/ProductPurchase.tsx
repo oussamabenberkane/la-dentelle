@@ -3,21 +3,20 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { formatPrice } from "@/lib/format";
+import type { ProductDTO } from "@/lib/contracts/catalogue";
 import { MAX_QUANTITY } from "@/lib/store/actions";
 import { useCartQuantity } from "@/lib/store/hooks";
-import type { Product } from "@/lib/types";
 import { Icon } from "@/components/ui/Icon";
 import { QuantitySelector } from "@/components/ui/QuantitySelector";
 import { useAddToCart } from "./ProductActions";
 
 /** Quantity + add-to-cart block. Inline on desktop, sticky bottom bar on mobile. */
-export function ProductPurchase({ product }: { product: Product }) {
+export function ProductPurchase({ product }: { product: ProductDTO }) {
   const [qty, setQty] = useState(1);
   const add = useAddToCart();
   const inCart = useCartQuantity(product.slug);
   const max = Math.max(1, MAX_QUANTITY - inCart);
-  const total = product.price * qty;
+  const soldOut = product.availability !== "available";
   const [pulse, setPulse] = useState(0);
 
   const onAdd = () => {
@@ -53,15 +52,13 @@ export function ProductPurchase({ product }: { product: Product }) {
       key={pulse}
       type="button"
       onClick={onAdd}
-      disabled={inCart >= MAX_QUANTITY}
+      disabled={soldOut || inCart >= MAX_QUANTITY}
       animate={pulse ? { scale: [1, 0.96, 1.02, 1] } : undefined}
       transition={{ duration: 0.35 }}
-      className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary-container px-5 text-label-lg font-bold text-on-primary shadow-sm transition-colors hover:bg-primary disabled:opacity-50"
+      className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary-container px-5 text-label-lg font-bold text-on-primary shadow-sm transition-colors hover:bg-primary disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:shadow-none"
     >
-      <Icon name="add_shopping_cart" size={20} />
-      <span className="whitespace-nowrap">
-        Ajouter · <span data-testid="purchase-total">{formatPrice(total)}</span>
-      </span>
+      <Icon name={soldOut ? "block" : "add_shopping_cart"} size={20} />
+      <span className="whitespace-nowrap">{soldOut ? "Épuisé aujourd'hui" : "Ajouter au panier"}</span>
     </motion.button>
   );
 

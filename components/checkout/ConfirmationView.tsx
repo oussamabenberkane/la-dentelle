@@ -1,34 +1,63 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { motion } from "motion/react";
+import { CHANGE_PREFERENCE_LABEL } from "@/lib/contracts/account";
+import type { OrderDTO } from "@/lib/contracts/orders";
 import { formatPhone, formatPrice, formatTime } from "@/lib/format";
-import { useOrder, useSessionUser } from "@/lib/store/hooks";
-import { useHydrated } from "@/lib/store/store";
-import { communeName, getTrackingSnapshot } from "@/lib/tracking";
+import { useHintDismissed } from "@/lib/store/hints";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { EmptyState, PageSkeleton } from "@/components/ui/States";
+import { EmptyState } from "@/components/ui/States";
+import { useSession } from "@/lib/store/session";
 
-const CHANGE_LABEL = { exact: "Appoint exact", "2000": "Billets de 2 000 DA", "1000": "Billets de 1 000 DA", "5000": "Billets de 5 000 DA" } as const;
+/** One quiet card for guests (marketing moment b): dismissible, remembered per order, never shown to members. */
+function GuestAccountCard({ orderId, trackingPath }: { orderId: string; trackingPath: string }) {
+  const [dismissed, dismiss] = useHintDismissed(`confirmation:${orderId}`);
+  if (dismissed) return null;
+  return (
+    <section aria-label="Créer un compte" className="mt-6 flex items-start gap-4 rounded-3xl bg-secondary-fixed/40 p-5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-fixed">
+        <Icon name="near_me" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-label-lg font-bold text-on-surface">Suivez votre livreur en direct</h2>
+        <p className="mt-0.5 max-w-prose text-body-sm text-on-surface-variant">
+          Avec un compte gratuit, la carte en temps réel et vos codes promo s&apos;ajoutent à cette commande.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <ButtonLink href={`/connexion?mode=inscription&next=${encodeURIComponent(trackingPath)}`} size="sm" variant="solid">
+            Créer un compte
+          </ButtonLink>
+          <button type="button" onClick={dismiss} className="min-h-9 rounded-lg px-3 text-label-md font-semibold text-on-surface-variant hover:bg-surface-container">
+            Plus tard
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
 
-export function ConfirmationView() {
-  const id = useSearchParams().get("id");
-  const hydrated = useHydrated();
-  const order = useOrder(id);
-  const user = useSessionUser();
+export function ConfirmationView({ order, token }: { order: OrderDTO | null; token: string | null }) {
+  const { viewer } = useSession();
 
-  if (!hydrated) return <PageSkeleton />;
   if (!order) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-10">
-        <EmptyState icon="receipt_long" title="Commande introuvable" description="Ce numéro de commande n'existe pas sur cet appareil." action={<ButtonLink href="/menu">Retour à la carte</ButtonLink>} />
+        <EmptyState
+          icon="receipt_long"
+          title="Commande introuvable"
+          description="Ce lien n'est plus valable ou ne vous donne pas accès à cette commande. Retrouvez vos commandes dans votre compte, ou repartez de la carte."
+          action={<ButtonLink href="/menu">Retour à la carte</ButtonLink>}
+        />
       </div>
     );
   }
 
-  const snap = getTrackingSnapshot(order, order.createdAt);
+  const guest = order.access === "guest";
+  const trackingPath = `/suivi?id=${encodeURIComponent(order.id)}${guest && token ? `&t=${encodeURIComponent(token)}` : ""}`;
   const count = order.lines.reduce((n, l) => n + l.quantity, 0);
+  const waiting = order.status === "en_attente";
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 xs:px-margin md:py-14">
@@ -47,20 +76,28 @@ export function ConfirmationView() {
           />
           <Icon name="check" size={44} />
         </motion.span>
-        <span className="text-label-sm uppercase tracking-widest text-secondary">Commande confirmée</span>
-        <h1 className="mt-1 text-headline-lg-mobile text-primary md:text-headline-lg">Merci{user ? ` ${user.firstName}` : ""}, c&apos;est en cuisine !</h1>
+        <span className="text-label-sm uppercase tracking-widest text-secondary">Commande envoyée</span>
+        <h1 className="mt-1 text-headline-lg-mobile text-primary md:text-headline-lg">
+          Merci{viewer ? ` ${viewer.firstName}` : ""}, votre commande est transmise !
+        </h1>
         <p className="mt-2 max-w-md text-body-md text-on-surface-variant">
-          Votre commande <strong className="text-primary" data-testid="order-id">{order.id}</strong> a été transmise à notre brigade d&apos;Hydra. Livraison estimée vers{" "}
-          <strong className="text-primary">{formatTime(snap.etaTs)}</strong>.
+          Votre commande <strong className="text-primary" data-testid="order-id">{order.id}</strong> attend la confirmation du restaurant.{" "}
+          {order.etaAt ? (
+            <>
+              Livraison estimée vers <strong className="text-primary">{formatTime(order.etaAt)}</strong>.
+            </>
+          ) : (
+            "Vous serez informé de l'heure de livraison dès qu'elle est confirmée."
+          )}
         </p>
       </div>
 
       <div className="mt-8 overflow-hidden rounded-3xl bg-surface-container-lowest shadow-card">
-        <div className="grid gap-px bg-outline-variant/30 sm:grid-cols-3">
+        <div className={`grid gap-px bg-outline-variant/30 ${order.handoverCode ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           {[
-            { icon: "schedule", label: "Arrivée estimée", value: formatTime(snap.etaTs) },
+            { icon: "schedule", label: "Arrivée estimée", value: order.etaAt ? formatTime(order.etaAt) : waiting ? "À confirmer" : "—" },
             { icon: "payments", label: "À régler en espèces", value: formatPrice(order.total) },
-            { icon: "key", label: "Code de remise", value: order.handoverCode },
+            ...(order.handoverCode ? [{ icon: "key", label: "Code de remise", value: order.handoverCode }] : []),
           ].map((c) => (
             <div key={c.label} className="flex items-center gap-3 bg-surface-container-lowest p-4">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-container text-primary">
@@ -80,7 +117,7 @@ export function ConfirmationView() {
                 <span className="text-on-surface">
                   <span className="font-bold text-primary">{l.quantity}×</span> {l.name}
                 </span>
-                <span className="whitespace-nowrap font-semibold text-on-surface">{formatPrice(l.price * l.quantity)}</span>
+                <span className="whitespace-nowrap font-semibold text-on-surface">{formatPrice(l.lineTotal)}</span>
               </li>
             ))}
           </ul>
@@ -89,6 +126,12 @@ export function ConfirmationView() {
               <span>Sous-total ({count} articles)</span>
               <span>{formatPrice(order.subtotal)}</span>
             </div>
+            {order.discount > 0 && (
+              <div className="flex justify-between text-primary-container">
+                <span>Code {order.promoCode}</span>
+                <span className="font-bold">− {formatPrice(order.discount)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-on-surface-variant">
               <span>Livraison</span>
               <span>{order.deliveryFee ? formatPrice(order.deliveryFee) : "Offerte"}</span>
@@ -104,31 +147,45 @@ export function ConfirmationView() {
               <span>
                 <strong className="block text-on-surface">{order.contact.fullName}</strong>
                 {order.address.building && <>{order.address.building}, </>}
-                {order.address.street}, {communeName(order.address.commune)} · +213 {formatPhone(order.contact.phone)}
+                {order.address.street}, {order.address.zoneName} · +213 {formatPhone(order.contact.phone)}
               </span>
             </p>
             <p className="flex items-start gap-2">
               <Icon name="payments" size={18} className="text-primary" />
               <span>
                 <strong className="block text-on-surface">Espèces à la livraison</strong>
-                {CHANGE_LABEL[order.changePreference]}
+                {CHANGE_PREFERENCE_LABEL[order.changePreference]}
               </span>
             </p>
           </div>
+          {guest && (
+            <p className="flex items-start gap-2 text-body-sm text-on-surface-variant">
+              <Icon name="link" size={18} className="mt-px shrink-0 text-primary" />
+              <span>
+                Gardez ce lien pour suivre votre commande :{" "}
+                <Link href={trackingPath} className="font-bold text-primary underline-offset-2 hover:underline">
+                  suivre ma commande
+                </Link>
+                .{order.email ? " Il vous a aussi été envoyé par email." : ""}
+              </span>
+            </p>
+          )}
         </div>
       </div>
 
+      {guest && !viewer && <GuestAccountCard orderId={order.id} trackingPath={trackingPath} />}
+
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-        <ButtonLink href={`/suivi?id=${order.id}`} variant="solid" size="lg" icon="near_me">
+        <ButtonLink href={trackingPath} variant="solid" size="lg" icon="near_me">
           Suivre ma commande
         </ButtonLink>
-        {user ? (
-          <ButtonLink href="/compte/commandes" variant="secondary" size="lg" icon="receipt_long">
-            Mes commandes
-          </ButtonLink>
-        ) : (
+        {guest ? (
           <ButtonLink href="/menu" variant="secondary" size="lg">
             Retour à la carte
+          </ButtonLink>
+        ) : (
+          <ButtonLink href="/compte/commandes" variant="secondary" size="lg" icon="receipt_long">
+            Mes commandes
           </ButtonLink>
         )}
       </div>

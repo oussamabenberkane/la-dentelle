@@ -2,22 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CATEGORIES, LABELS } from "@/lib/data/catalog";
-import { getProduct, PRODUCTS } from "@/lib/data/products";
+import { suggestionsFor } from "@/lib/catalogue";
 import { formatPrice } from "@/lib/format";
+import { getCatalogue, getProductBySlug, getProductSlugs } from "@/lib/server/catalogue/queries";
+import { TONE_DOT } from "@/lib/storefront/tones";
 import { Icon } from "@/components/ui/Icon";
 import { CompactCard, FeatureCard } from "@/components/product/ProductCard";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { PageTransition } from "@/components/layout/PageTransition";
 
-export function generateStaticParams() {
-  return PRODUCTS.map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getProductSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/menu/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getProductBySlug(slug);
   if (!product) return { title: "Plat introuvable" };
   return { title: product.name, description: product.description };
 }
@@ -54,15 +55,14 @@ function ProductSkeleton() {
   );
 }
 
-function ProductDetail({ slug }: { slug: string }) {
-  const product = getProduct(slug);
+async function ProductDetail({ slug }: { slug: string }) {
+  const [product, catalogue] = await Promise.all([getProductBySlug(slug), getCatalogue()]);
   if (!product) notFound();
 
-  const category = CATEGORIES.find((c) => c.id === product.category)!;
-  const related = PRODUCTS.filter((p) => p.slug !== product.slug && p.category === product.category).slice(0, 4);
-  const fill = PRODUCTS.filter((p) => p.slug !== product.slug && p.category !== product.category && p.popularity >= 8);
-  const suggestions = [...related, ...fill].slice(0, 4);
-  const labels = LABELS.filter((l) => product.labels.includes(l.id));
+  const category = catalogue.categories.find((c) => c.id === product.category) ?? { id: product.category, name: "La carte", short: "la carte", icon: "restaurant" };
+  const suggestions = suggestionsFor(product, catalogue.products);
+  const labels = catalogue.labels.filter((l) => product.labels.includes(l.id));
+  const soldOut = product.availability !== "available";
 
   return (
     <div className="mx-auto w-full max-w-[1320px] md:px-6 md:pt-6">
@@ -99,11 +99,6 @@ function ProductDetail({ slug }: { slug: string }) {
             <p className="mt-1 text-label-md uppercase tracking-wider text-secondary">{product.subtitle}</p>
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-label-lg text-on-surface-variant">
               <span className="flex items-center gap-1">
-                <Icon name="star" fill size={18} className="text-secondary" />
-                <strong className="text-on-surface">{product.rating.toFixed(product.rating * 10 === Math.round(product.rating * 10) ? 1 : 2)}</strong>
-                <span className="font-normal">({product.reviews} avis)</span>
-              </span>
-              <span className="flex items-center gap-1">
                 <Icon name="schedule" size={18} className="text-primary" /> {product.prepMinutes} min
               </span>
               <span className="flex items-center gap-1">
@@ -119,7 +114,16 @@ function ProductDetail({ slug }: { slug: string }) {
             {product.unit && <span className="pb-1.5 text-body-sm text-on-surface-variant">/ {product.unit}</span>}
           </div>
 
-          <p className="text-body-lg text-on-surface-variant">{product.story}</p>
+          {soldOut && (
+            <p role="status" className="flex items-start gap-2 rounded-xl bg-tertiary-fixed/60 px-4 py-3 text-body-sm text-on-tertiary-fixed-variant">
+              <Icon name="block" size={18} className="mt-0.5 shrink-0" />
+              <span>
+                <strong className="font-bold">Épuisé aujourd&apos;hui.</strong> Ce plat redeviendra disponible demain : découvrez nos autres créations en attendant.
+              </span>
+            </p>
+          )}
+
+          <p className="max-w-prose text-body-lg text-on-surface-variant">{product.story}</p>
 
           {labels.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label="Labels">
@@ -128,7 +132,7 @@ function ProductDetail({ slug }: { slug: string }) {
                   key={l.id}
                   className="inline-flex h-7 items-center gap-1.5 rounded-full border border-secondary/30 bg-secondary/5 px-3 text-label-md text-on-secondary-fixed-variant"
                 >
-                  {l.icon ? <Icon name={l.icon} size={14} className="text-secondary" /> : <span className={`size-2 rounded-full ${l.dot}`} />}
+                  {l.icon ? <Icon name={l.icon} size={14} className="text-secondary" /> : <span className={`size-2 rounded-full ${TONE_DOT[l.tone]}`} />}
                   {l.name}
                 </li>
               ))}

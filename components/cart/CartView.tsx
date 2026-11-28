@@ -5,15 +5,20 @@ import { AnimatePresence, motion } from "motion/react";
 import { formatNumber } from "@/lib/format";
 import { clearCart } from "@/lib/store/actions";
 import { useCart } from "@/lib/store/hooks";
-import { useHydrated } from "@/lib/store/store";
-import { ButtonLink } from "@/components/ui/Button";
+import { useAppState, useHydrated } from "@/lib/store/store";
+import { useQuote } from "@/lib/store/use-quote";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState, PageSkeleton } from "@/components/ui/States";
-import { CartLineRow, FreeDeliveryMeter, TotalsBlock } from "./CartParts";
+import { useStorefront } from "@/components/providers/StorefrontProvider";
+import { CartLineRow, FreeDeliveryMeter, lineProblem, TotalsBlock } from "./CartParts";
 
 export function CartView() {
   const hydrated = useHydrated();
   const cart = useCart();
+  const { cart: items } = useAppState();
+  const { freeDeliveryThreshold } = useStorefront();
+  const { quote, pending, error, refetch } = useQuote({ lines: items, enabled: hydrated });
 
   if (!hydrated) return <PageSkeleton />;
 
@@ -33,6 +38,9 @@ export function CartView() {
       </div>
     );
   }
+
+  const quoteLine = (slug: string) => quote?.lines.find((l) => l.slug === slug);
+  const blocked = cart.lines.some((l) => lineProblem(l, quoteLine(l.product.slug)) !== null);
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 pb-36 pt-4 xs:px-margin md:px-6 md:py-10 md:pb-16">
@@ -65,10 +73,10 @@ export function CartView() {
                 transition={{ duration: 0.25 }}
               >
                 <div className="md:hidden">
-                  <CartLineRow line={line} compact />
+                  <CartLineRow line={line} quoteLine={quoteLine(line.product.slug)} pending={pending} compact />
                 </div>
                 <div className="hidden md:block">
-                  <CartLineRow line={line} />
+                  <CartLineRow line={line} quoteLine={quoteLine(line.product.slug)} pending={pending} />
                 </div>
               </motion.div>
             ))}
@@ -82,12 +90,33 @@ export function CartView() {
           <h2 className="flex items-center gap-2 text-headline-sm font-semibold text-primary">
             <Icon name="receipt_long" /> Récapitulatif
           </h2>
-          <FreeDeliveryMeter subtotal={cart.subtotal} />
-          <TotalsBlock {...cart} />
+          <FreeDeliveryMeter subtotal={quote?.subtotal ?? cart.estimate} threshold={quote?.freeDeliveryThreshold ?? freeDeliveryThreshold} estimated={!quote} />
+          {error && (
+            <div role="alert" className="flex flex-col gap-2 rounded-xl bg-error-container px-3.5 py-3 text-body-sm text-on-error-container">
+              <span className="flex items-start gap-2">
+                <Icon name="error" size={18} className="mt-px" /> {error}
+              </span>
+              <Button size="sm" variant="secondary" icon="refresh" onClick={refetch} className="w-fit">
+                Réessayer
+              </Button>
+            </div>
+          )}
+          <TotalsBlock quote={quote} pending={pending} count={cart.count} estimate={cart.estimate} />
+          {blocked && (
+            <p role="status" className="flex items-start gap-2 text-body-sm text-tertiary">
+              <Icon name="info" size={18} className="mt-px shrink-0" /> Retirez les plats épuisés pour passer à la commande.
+            </p>
+          )}
           <div className="hidden md:block">
-            <ButtonLink href="/commande" variant="solid" size="lg" iconRight="arrow_forward" className="h-14 w-full text-body-lg">
-              Passer la commande
-            </ButtonLink>
+            {blocked ? (
+              <Button variant="solid" size="lg" disabled className="h-14 w-full text-body-lg">
+                Passer la commande
+              </Button>
+            ) : (
+              <ButtonLink href="/commande" variant="solid" size="lg" iconRight="arrow_forward" className="h-14 w-full text-body-lg">
+                Passer la commande
+              </ButtonLink>
+            )}
           </div>
           <p className="flex items-center justify-center gap-1.5 text-body-sm text-on-surface-variant">
             <Icon name="lock" size={16} /> Paiement comptant en dinars algériens à la réception
@@ -97,16 +126,22 @@ export function CartView() {
 
       {/* Mobile sticky CTA (checkout-mobile "Confirmer la Commande · total") */}
       <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant/30 bg-surface/95 px-4 pt-3 backdrop-blur-xl md:hidden">
-        <Link
-          href="/commande"
-          className="mb-3 flex h-14 w-full items-center justify-between rounded-full bg-on-surface px-6 text-body-lg font-bold text-surface-container-lowest shadow-lg active:scale-[0.98]"
-        >
-          <span>Commander</span>
-          <span className="flex items-center gap-2">
-            <span className="whitespace-nowrap">{formatNumber(cart.total)} DA</span>
-            <Icon name="arrow_forward" size={22} />
-          </span>
-        </Link>
+        {blocked ? (
+          <button type="button" disabled className="mb-3 flex h-14 w-full items-center justify-center rounded-full bg-surface-container-high px-6 text-body-lg font-bold text-on-surface-variant">
+            Retirez les plats épuisés
+          </button>
+        ) : (
+          <Link
+            href="/commande"
+            className="mb-3 flex h-14 w-full items-center justify-between rounded-full bg-on-surface px-6 text-body-lg font-bold text-surface-container-lowest shadow-lg active:scale-[0.98]"
+          >
+            <span>Commander</span>
+            <span className="flex items-center gap-2">
+              {quote && <span className="whitespace-nowrap">{formatNumber(quote.total)} DA</span>}
+              <Icon name="arrow_forward" size={22} />
+            </span>
+          </Link>
+        )}
       </div>
     </div>
   );

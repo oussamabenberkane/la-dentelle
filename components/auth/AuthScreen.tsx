@@ -4,19 +4,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { authClient, authErrorMessage } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
-import { useSessionUser } from "@/lib/store/hooks";
-import { useHydrated } from "@/lib/store/store";
+import { useSession } from "@/lib/store/session";
 import { useOnHide } from "@/lib/use-on-hide";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
-import { LoginForm, SignupForm } from "./AuthForms";
+import { WELCOME_COOKIE } from "@/components/providers/SessionBridge";
+import { ForgotForm, FormError, LoginForm, SignupForm } from "./AuthForms";
 
 type Mode = "login" | "signup";
 
-function safeNext(raw: string | null) {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/compte";
+/** Same-origin paths only (the server re-checks): no open redirect, never back to an auth page. */
+export function safeNext(raw: string | null) {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return "/compte";
+  if (raw === "/connexion" || raw.startsWith("/connexion/") || raw.startsWith("/connexion?")) return "/compte";
+  return raw;
 }
 
 function GoogleLogo() {
@@ -30,34 +34,45 @@ function GoogleLogo() {
   );
 }
 
-function AppleLogo() {
+function FacebookLogo() {
   return (
-    <svg viewBox="0 0 24 24" className="size-5" aria-hidden fill="currentColor">
-      <path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.7a4.6 4.6 0 0 0-3.6-2c-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9a4.9 4.9 0 0 0-4.1 2.5c-1.8 3.1-.5 7.6 1.3 10.1.8 1.2 1.8 2.6 3.1 2.5 1.3 0 1.7-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.2-1.3 3-2.5a10 10 0 0 0 1.4-2.8c-.1 0-2.7-1-2.7-4.1zM14 5.2c.7-.8 1.1-2 1-3.2-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.5 2.9-1.3z" />
+    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+      <path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z" />
     </svg>
   );
 }
 
-function SocialButtons({ stacked }: { stacked?: boolean }) {
-  const soon = (provider: string) =>
-    toast({ title: `Connexion ${provider} bientôt disponible`, description: "Utilisez votre numéro de mobile en attendant.", tone: "info" });
-  const base = "flex h-12 items-center justify-center gap-2.5 rounded-xl text-label-lg text-on-surface transition-colors active:scale-[0.98]";
-  return stacked ? (
-    <div className="flex flex-col gap-3">
-      <button type="button" onClick={() => soon("Apple")} className={cn(base, "h-14 bg-surface-container-lowest shadow-card hover:bg-surface-container-low")}>
-        <AppleLogo /> Continuer avec Apple
+function SocialButtons({ stacked, next, signup }: { stacked?: boolean; next: string; signup: boolean }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const go = async (provider: "google" | "facebook") => {
+    setBusy(provider);
+    if (signup) document.cookie = `${WELCOME_COOKIE}=1; Max-Age=600; path=/; SameSite=Lax`;
+    try {
+      const { error } = await authClient.signIn.social({
+        provider,
+        callbackURL: next,
+        newUserCallbackURL: next,
+        errorCallbackURL: `/connexion?next=${encodeURIComponent(next)}`,
+        requestSignUp: true,
+      });
+      if (error) {
+        setBusy(null);
+        toast({ title: "Connexion impossible", description: authErrorMessage(error), tone: "error" });
+      }
+    } catch {
+      setBusy(null);
+      toast({ title: "Connexion impossible", description: "Connexion interrompue. Réessayez.", tone: "error" });
+    }
+  };
+  const base = "flex items-center justify-center gap-2.5 rounded-xl text-label-lg text-on-surface transition-colors active:scale-[0.98] disabled:opacity-60";
+  const size = stacked ? "h-14 bg-surface-container-lowest shadow-card hover:bg-surface-container-low" : "h-12 bg-surface-container-low hover:bg-surface-container";
+  return (
+    <div className={stacked ? "flex flex-col gap-3" : "grid grid-cols-2 gap-3"}>
+      <button type="button" disabled={!!busy} aria-busy={busy === "google" || undefined} onClick={() => go("google")} className={cn(base, size)}>
+        <GoogleLogo /> {stacked ? "Continuer avec Google" : "Google"}
       </button>
-      <button type="button" onClick={() => soon("Google")} className={cn(base, "h-14 bg-surface-container-lowest shadow-card hover:bg-surface-container-low")}>
-        <GoogleLogo /> Continuer avec Google
-      </button>
-    </div>
-  ) : (
-    <div className="grid grid-cols-2 gap-3">
-      <button type="button" onClick={() => soon("Google")} className={cn(base, "bg-surface-container-low hover:bg-surface-container")}>
-        <GoogleLogo /> Google
-      </button>
-      <button type="button" onClick={() => soon("Apple")} className={cn(base, "bg-surface-container-low hover:bg-surface-container")}>
-        <AppleLogo /> Apple
+      <button type="button" disabled={!!busy} aria-busy={busy === "facebook" || undefined} onClick={() => go("facebook")} className={cn(base, size)}>
+        <FacebookLogo /> {stacked ? "Continuer avec Facebook" : "Facebook"}
       </button>
     </div>
   );
@@ -87,9 +102,7 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
           onClick={() => onChange(m)}
           className={cn("relative h-11 rounded-full text-label-lg transition-colors", mode === m ? "text-on-primary" : "text-on-surface-variant hover:text-primary")}
         >
-          {mode === m && (
-            <motion.span layoutId="auth-tab" className="absolute inset-0 rounded-full bg-primary shadow-sm" transition={{ type: "spring", stiffness: 450, damping: 36 }} />
-          )}
+          {mode === m && <motion.span layoutId="auth-tab" className="absolute inset-0 rounded-full bg-primary shadow-sm" transition={{ type: "spring", stiffness: 450, damping: 36 }} />}
           <span className="relative">{m === "login" ? "Se Connecter" : "Créer un compte"}</span>
         </button>
       ))}
@@ -97,55 +110,29 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   );
 }
 
-export function AuthScreen() {
-  const router = useRouter();
-  const params = useSearchParams();
-  const mode: Mode = params.get("mode") === "inscription" ? "signup" : "login";
-  const next = safeNext(params.get("next"));
-  const user = useSessionUser();
-  const hydrated = useHydrated();
-  const justAuthenticated = useRef(false);
-  useOnHide(() => {
-    justAuthenticated.current = false;
-  });
-
-  // Already signed in → go straight to the destination.
-  useEffect(() => {
-    if (hydrated && user && !justAuthenticated.current) router.replace(next);
-  }, [hydrated, user, next, router]);
-
-  const setMode = (m: Mode) => {
-    const p = new URLSearchParams(params.toString());
-    if (m === "signup") p.set("mode", "inscription");
-    else p.delete("mode");
-    const qs = p.toString();
-    window.history.replaceState(null, "", `/connexion${qs ? `?${qs}` : ""}`);
-  };
-
-  const onAuthenticated = (firstName: string) => {
-    justAuthenticated.current = true;
-    toast({ title: `Bienvenue ${firstName} !`, description: mode === "signup" ? "Votre espace gourmet est prêt." : "Vous êtes connecté.", icon: "check" });
-    router.push(next);
-  };
-
-  const panel = (
-    <div key={mode} id="auth-panel" role="tabpanel" aria-labelledby={`tab-${mode}`} className="animate-swap-in">
-      {mode === "login" ? (
-        <LoginForm onAuthenticated={onAuthenticated} onSwitchToSignup={() => setMode("signup")} />
-      ) : (
-        <SignupForm onAuthenticated={onAuthenticated} />
-      )}
+/** Marketing moment (d): what an account gives, as a short plain list. Signup tab only. */
+function Benefits() {
+  const items = [
+    { icon: "near_me", text: "Votre livreur sur la carte, en direct" },
+    { icon: "redeem", text: "Un code de bienvenue pour votre première commande" },
+    { icon: "location_on", text: "Vos adresses et vos favoris retrouvés partout" },
+  ];
+  return (
+    <div className="rounded-2xl bg-secondary-fixed/40 p-4">
+      <p className="mb-2 text-label-lg font-bold text-on-surface">Un compte, c&apos;est :</p>
+      <ul className="flex flex-col gap-2">
+        {items.map((i) => (
+          <li key={i.text} className="flex items-center gap-2.5 text-body-sm text-on-surface-variant">
+            <Icon name={i.icon} size={18} className="text-secondary" /> {i.text}
+          </li>
+        ))}
+      </ul>
     </div>
   );
+}
 
-  const guest = (
-    <Link href="/menu" className="mx-auto flex items-center gap-2 rounded-lg px-3 py-2 text-center text-label-lg text-primary hover:bg-surface-container-low">
-      <Icon name="restaurant_menu" size={20} />
-      <span className="md:hidden">Explorer la carte en invité</span>
-      <span className="hidden md:inline">Continuer en tant qu&apos;invité (Accès direct à la carte)</span>
-    </Link>
-  );
-
+/** Shared split-card shell (desktop) / stacked screen (mobile). */
+export function AuthShell({ children, mobileTitle, mobileText, title, text, kicker = "Accès gastronome" }: { children: ReactNode; mobileTitle: string; mobileText: string; title: string; text: string; kicker?: string }) {
   return (
     <div className="flex min-h-dvh w-full items-center justify-center md:p-8 lg:p-12">
       <div className="grid w-full max-w-[1500px] grid-cols-1 overflow-hidden md:min-h-[760px] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:rounded-3xl md:bg-surface-container-lowest md:shadow-float">
@@ -185,7 +172,6 @@ export function AuthScreen() {
 
         {/* ---------- Form side */}
         <div className="flex min-w-0 flex-col px-4 pb-10 pt-6 xs:px-5 md:px-12 md:py-12">
-          {/* Mobile header (auth-mobile) */}
           <div className="mb-6 flex items-center justify-between md:hidden">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-fixed/60 px-3 py-1.5 text-label-md uppercase text-on-secondary-fixed-variant">
               <Icon name="hotel_class" size={18} /> Maison fondée à Alger
@@ -194,7 +180,6 @@ export function AuthScreen() {
               Passer <Icon name="chevron_right" size={18} />
             </Link>
           </div>
-          {/* Desktop top row */}
           <div className="mb-8 hidden items-center justify-between md:flex">
             <span className="flex items-center gap-2 text-label-md uppercase text-on-surface">
               <Icon name="lock" size={20} /> Espace privé sécurisé
@@ -212,46 +197,26 @@ export function AuthScreen() {
                   <Icon name="restaurant_menu" size={22} />
                 </span>
               </div>
-              <h1 className="text-headline-lg-mobile font-semibold text-on-surface xs:text-[34px] xs:leading-[42px]">
-                {mode === "signup" ? "Rejoignez La Maison" : "Bienvenue à La Maison"}
-              </h1>
-              <p className="mt-2 text-body-md text-on-surface-variant">
-                L&apos;excellence gastronomique algérienne réinventée sous le prisme de la haute précision culinaire.
-              </p>
+              <h1 className="text-headline-lg-mobile font-semibold text-on-surface xs:text-[34px] xs:leading-[42px]">{mobileTitle}</h1>
+              <p className="mt-2 text-body-md text-on-surface-variant">{mobileText}</p>
             </div>
             <div className="hidden md:block">
-              <span className="text-label-md uppercase tracking-[0.12em] text-secondary">Accès gastronome</span>
-              <h1 className="mt-2 text-display text-on-surface">{mode === "signup" ? "Créer votre compte" : "Bienvenue"}</h1>
-              <p className="mt-2 max-w-md text-body-lg text-on-surface-variant">
-                {mode === "signup"
-                  ? "Enregistrez vos adresses à Alger et commandez en deux gestes."
-                  : "Connectez-vous pour gérer vos commandes, vos adresses et vos dégustations exclusives."}
-              </p>
+              <span className="text-label-md uppercase tracking-[0.12em] text-secondary">{kicker}</span>
+              <h1 className="mt-2 text-display text-on-surface">{title}</h1>
+              <p className="mt-2 max-w-md text-body-lg text-on-surface-variant">{text}</p>
             </div>
-
-            <Tabs mode={mode} onChange={setMode} />
-
-            <div className="rounded-3xl bg-surface-container-lowest p-5 shadow-card md:rounded-none md:bg-transparent md:p-0 md:shadow-none">{panel}</div>
-
-            {mode === "login" && (
-              <>
-                <Divider label={"Connexion express"} />
-                <div className="md:hidden">
-                  <SocialButtons stacked />
-                </div>
-                <div className="hidden md:block">
-                  <SocialButtons />
-                </div>
-              </>
-            )}
-            {guest}
-
+            {children}
             <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-container-low px-5 py-4">
               <span className="flex items-center gap-3">
                 <Icon name="security" size={24} className="text-primary" />
                 <span className="flex flex-col">
-                  <span className="text-label-md text-on-surface">Chiffrement bancaire &amp; RGPD Algérie</span>
-                  <span className="text-body-sm text-on-surface-variant">Données confidentielles et strictement protégées</span>
+                  <span className="text-label-md text-on-surface">Données protégées</span>
+                  <span className="text-body-sm text-on-surface-variant">
+                    Voir notre{" "}
+                    <Link href="/confidentialite" className="font-bold text-primary underline-offset-2 hover:underline">
+                      politique de confidentialité
+                    </Link>
+                  </span>
                 </span>
               </span>
               <span className="flex items-center gap-1.5 text-label-md text-on-surface">
@@ -262,5 +227,90 @@ export function AuthScreen() {
         </div>
       </div>
     </div>
+  );
+}
+
+export function AuthScreen() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const urlMode = params.get("mode");
+  const mode: Mode = urlMode === "inscription" ? "signup" : "login";
+  const next = safeNext(params.get("next"));
+  const oauthError = params.get("error");
+  const { ready, viewer } = useSession();
+  const [forgot, setForgot] = useState(urlMode === "oubli");
+  const justAuthenticated = useRef(false);
+  useOnHide(() => {
+    justAuthenticated.current = false;
+    setForgot(false);
+  });
+
+  // Already signed in: go straight to the destination.
+  useEffect(() => {
+    if (ready && viewer && !justAuthenticated.current) router.replace(next);
+  }, [ready, viewer, next, router]);
+
+  const setMode = (m: Mode) => {
+    const p = new URLSearchParams(params.toString());
+    p.delete("error");
+    p.delete("mode");
+    if (m === "signup") p.set("mode", "inscription");
+    const qs = p.toString();
+    setForgot(false);
+    window.history.replaceState(null, "", `/connexion${qs ? `?${qs}` : ""}`);
+  };
+
+  const onAuthenticated = (to: string) => {
+    justAuthenticated.current = true;
+    if (mode === "login") toast({ title: "Bienvenue !", description: "Vous êtes connecté.", icon: "check" });
+    router.push(to || next);
+    router.refresh(); // re-runs the layout so the header knows who is signed in
+  };
+
+  const panel = forgot ? (
+    <ForgotForm onBack={() => setForgot(false)} />
+  ) : mode === "login" ? (
+    <LoginForm onAuthenticated={onAuthenticated} onSwitchToSignup={() => setMode("signup")} onForgot={() => setForgot(true)} />
+  ) : (
+    <SignupForm next={next} onAuthenticated={onAuthenticated} />
+  );
+
+  const signup = mode === "signup" && !forgot;
+  return (
+    <AuthShell
+      mobileTitle={forgot ? "Mot de passe oublié" : signup ? "Rejoignez La Maison" : "Bienvenue à La Maison"}
+      mobileText="L'excellence gastronomique algérienne réinventée sous le prisme de la haute précision culinaire."
+      title={forgot ? "Mot de passe oublié" : signup ? "Créer votre compte" : "Bienvenue"}
+      text={
+        forgot
+          ? "Recevez un lien pour choisir un nouveau mot de passe."
+          : signup
+            ? "Enregistrez vos adresses à Alger et commandez en deux gestes."
+            : "Connectez-vous pour gérer vos commandes, vos adresses et suivre votre livreur."
+      }
+    >
+      {oauthError && <FormError message={authErrorMessage(oauthError)} />}
+      {!forgot && <Tabs mode={mode} onChange={setMode} />}
+      {signup && <Benefits />}
+      <div key={`${mode}-${forgot}`} id="auth-panel" role="tabpanel" aria-labelledby={`tab-${mode}`} className="animate-swap-in rounded-3xl bg-surface-container-lowest p-5 shadow-card md:rounded-none md:bg-transparent md:p-0 md:shadow-none">
+        {panel}
+      </div>
+      {!forgot && (
+        <>
+          <Divider label="Connexion express" />
+          <div className="md:hidden">
+            <SocialButtons stacked next={next} signup={signup} />
+          </div>
+          <div className="hidden md:block">
+            <SocialButtons next={next} signup={signup} />
+          </div>
+        </>
+      )}
+      <Link href="/menu" className="mx-auto flex items-center gap-2 rounded-lg px-3 py-2 text-center text-label-lg text-primary hover:bg-surface-container-low">
+        <Icon name="restaurant_menu" size={20} />
+        <span className="md:hidden">Continuer sans compte</span>
+        <span className="hidden md:inline">Continuer sans compte (accès direct à la carte)</span>
+      </Link>
+    </AuthShell>
   );
 }

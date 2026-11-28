@@ -1,10 +1,9 @@
 import Image from "next/image";
 import { cn } from "@/lib/cn";
-import type { Product } from "@/lib/types";
 import { Icon } from "@/components/ui/Icon";
 
 interface Props {
-  product: Pick<Product, "name" | "images" | "icon">;
+  product: { name: string; images: string[]; icon?: string };
   index?: number;
   sizes: string;
   className?: string;

@@ -1,26 +1,27 @@
 import Link from "next/link";
+import type { ProductDTO } from "@/lib/contracts/catalogue";
 import { cn } from "@/lib/cn";
 import { formatNumber, formatPrice } from "@/lib/format";
-import type { Product } from "@/lib/types";
 import { Icon } from "@/components/ui/Icon";
 import { AddToCartButton, FavoriteButton } from "./ProductActions";
 import { ProductImage } from "./ProductImage";
 
-const href = (p: Product) => `/menu/${p.slug}`;
+const href = (p: ProductDTO) => `/menu/${p.slug}`;
+const soldOutOf = (p: ProductDTO) => p.availability !== "available";
 
-function Rating({ value, className }: { value: number; className?: string }) {
+/** "Épuisé" chip shown on the photo. Text + colour: status is never colour-only. */
+function SoldOutChip({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-0.5 font-bold text-secondary", className)}>
-      <Icon name="star" fill size={14} />
-      <span className="sr-only">Note </span>
-      {value.toFixed(value * 10 === Math.round(value * 10) ? 1 : 2)}
-    </span>
+    <span className={cn("rounded-md bg-tertiary-fixed px-2 py-0.5 text-[11px] font-bold text-on-tertiary-fixed-variant", className)}>Épuisé</span>
   );
 }
 
+const dim = (soldOut: boolean) => (soldOut ? "grayscale-[0.6] opacity-80" : "");
+
 /** Home page desktop card (home-page-desktop: 4-up grids). */
-export function FeatureCard({ product, priority }: { product: Product; priority?: boolean }) {
+export function FeatureCard({ product, priority }: { product: ProductDTO; priority?: boolean }) {
   const isSweet = product.category === "douceurs";
+  const soldOut = soldOutOf(product);
   return (
     <article
       data-testid="product-card"
@@ -31,20 +32,24 @@ export function FeatureCard({ product, priority }: { product: Product; priority?
           <ProductImage
             product={product}
             sizes="(min-width:1024px) 300px, (min-width:640px) 45vw, 90vw"
-            imgClassName="transition-transform duration-500 group-hover:scale-105"
+            imgClassName={cn("transition-transform duration-500 group-hover:scale-105", dim(soldOut))}
             priority={priority}
           />
-          {product.badge && (
-            <span
-              className={cn(
-                "absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[11px] font-bold",
-                isSweet || product.badge === "Best-Seller"
-                  ? "bg-secondary-container text-on-secondary-fixed"
-                  : "bg-primary/90 text-white md:backdrop-blur",
-              )}
-            >
-              {product.badge}
-            </span>
+          {soldOut ? (
+            <SoldOutChip className="absolute left-2.5 top-2.5" />
+          ) : (
+            product.badge && (
+              <span
+                className={cn(
+                  "absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[11px] font-bold",
+                  isSweet || product.badge === "Best-Seller"
+                    ? "bg-secondary-container text-on-secondary-fixed"
+                    : "bg-primary/90 text-white md:backdrop-blur",
+                )}
+              >
+                {product.badge}
+              </span>
+            )
           )}
           {isSweet ? (
             <FavoriteButton product={product} className="absolute right-2.5 top-2.5" />
@@ -60,7 +65,12 @@ export function FeatureCard({ product, priority }: { product: Product; priority?
           ) : (
             <div className="mb-1 flex items-center justify-between gap-2 text-xs font-medium text-on-surface-variant">
               <span className="truncate">{product.subtitle}</span>
-              <Rating value={product.rating} />
+              {product.locality && (
+                <span className="flex min-w-0 max-w-[45%] shrink-0 items-center gap-0.5 text-[11px]">
+                  <Icon name="location_on" size={13} className="text-secondary" />
+                  <span className="truncate">{product.locality}</span>
+                </span>
+              )}
             </div>
           )}
           <h3 className="mt-0.5 text-base font-bold leading-snug text-primary group-hover:text-primary-container">
@@ -85,7 +95,8 @@ export function FeatureCard({ product, priority }: { product: Product; priority?
 }
 
 /** Catalogue desktop card (all-products-desktop: 3-up grid). */
-export function CatalogCard({ product, priority }: { product: Product; priority?: boolean }) {
+export function CatalogCard({ product, priority }: { product: ProductDTO; priority?: boolean }) {
+  const soldOut = soldOutOf(product);
   return (
     <article
       data-testid="product-card"
@@ -95,17 +106,19 @@ export function CatalogCard({ product, priority }: { product: Product; priority?
         <ProductImage
           product={product}
           sizes="(min-width:1024px) 420px, (min-width:768px) 50vw, 100vw"
-          imgClassName="transition-transform duration-500 group-hover:scale-105"
+          imgClassName={cn("transition-transform duration-500 group-hover:scale-105", dim(soldOut))}
           priority={priority}
         />
         <span className="absolute left-3 top-3 rounded-full bg-surface-container-lowest/90 px-2.5 py-1 text-label-sm uppercase tracking-wider text-secondary md:backdrop-blur-md">
           {product.origin}
         </span>
         <FavoriteButton product={product} className="absolute right-3 top-3" size={32} />
-        {product.badge && (
-          <span className="absolute bottom-3 right-3 rounded-full bg-primary-container px-2.5 py-0.5 text-label-sm text-on-primary">
-            {product.badge}
-          </span>
+        {soldOut ? (
+          <SoldOutChip className="absolute bottom-3 right-3 rounded-full px-2.5" />
+        ) : (
+          product.badge && (
+            <span className="absolute bottom-3 right-3 rounded-full bg-primary-container px-2.5 py-0.5 text-label-sm text-on-primary">{product.badge}</span>
+          )
         )}
       </div>
       <div className="flex flex-1 flex-col justify-between p-5">
@@ -139,7 +152,8 @@ export function CatalogCard({ product, priority }: { product: Product; priority?
 }
 
 /** Mobile 2-up compact card (home-page-mobile / all-products-mobile). */
-export function CompactCard({ product, priority, variant = "home" }: { product: Product; priority?: boolean; variant?: "home" | "menu" }) {
+export function CompactCard({ product, priority, variant = "home" }: { product: ProductDTO; priority?: boolean; variant?: "home" | "menu" }) {
+  const soldOut = soldOutOf(product);
   return (
     <article
       data-testid="product-card"
@@ -153,9 +167,17 @@ export function CompactCard({ product, priority, variant = "home" }: { product: 
             </Link>
           </h3>
           <div className="flex min-w-0 items-center gap-1 text-label-md">
-            <Icon name="star" size={14} className="text-secondary" />
-            <span className="font-bold text-on-surface">{product.rating.toFixed(1)}</span>
-            {variant === "home" && <span className="truncate text-[11px] font-normal text-outline">• {product.locality}</span>}
+            {variant === "home" ? (
+              <>
+                <Icon name="location_on" size={14} className="text-secondary" />
+                <span className="truncate text-[11px] font-normal text-on-surface-variant">{product.locality}</span>
+              </>
+            ) : (
+              <>
+                <Icon name="schedule" size={14} className="text-secondary" />
+                <span className="font-bold text-on-surface">{product.prepMinutes} min</span>
+              </>
+            )}
           </div>
           {variant === "menu" && (
             <div className="mt-0.5 flex items-center gap-0.5 truncate text-[11px] text-on-surface-variant">
@@ -172,9 +194,10 @@ export function CompactCard({ product, priority, variant = "home" }: { product: 
         <ProductImage
           product={product}
           sizes="50vw"
-          imgClassName="transition-transform duration-300 group-hover:scale-105"
+          imgClassName={cn("transition-transform duration-300 group-hover:scale-105", dim(soldOut))}
           priority={priority}
         />
+        {soldOut && <SoldOutChip className="absolute left-2 top-2" />}
         <FavoriteButton product={product} className="absolute right-2 top-2" />
       </div>
       <div className="mt-auto flex flex-wrap items-end justify-between gap-x-1 gap-y-2 pt-1">

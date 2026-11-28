@@ -1,15 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { signUpCustomer } from "@/app/actions/account";
+import { authClient, authErrorMessage, TURNSTILE_HEADER } from "@/lib/auth-client";
+import { PASSWORD_HINT } from "@/lib/contracts/primitives";
 import { cn } from "@/lib/cn";
-import { DEMO_OTP } from "@/lib/data/seed";
-import { formatPhone, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
-import { loginWithPassword, requestOtp, signup, verifyOtp, type AuthResult } from "@/lib/store/actions";
+import { isValidAlgerianMobile, isValidEmail } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
 import { Field, TextField, inputClasses } from "@/components/ui/Field";
-import { toast } from "@/components/ui/Toast";
+import { Icon } from "@/components/ui/Icon";
+import { TurnstileWidget, type TurnstileHandle } from "@/components/ui/Turnstile";
+import { WELCOME_COOKIE } from "@/components/providers/SessionBridge";
 
 type Errors = Record<string, string | undefined>;
 
@@ -25,22 +28,8 @@ export function AlgeriaFlag({ className }: { className?: string }) {
   );
 }
 
-/** +213 prefix + national number input (auth-desktop / auth-mobile phone field). */
-export function PhoneInput({
-  id,
-  value,
-  onChange,
-  invalid,
-  describedBy,
-  autoFocus,
-}: {
-  id: string;
-  value: string;
-  onChange: (v: string) => void;
-  invalid?: boolean;
-  describedBy?: string;
-  autoFocus?: boolean;
-}) {
+/** +213 prefix + national number input. */
+export function PhoneInput({ id, value, onChange, invalid, describedBy }: { id: string; value: string; onChange: (v: string) => void; invalid?: boolean; describedBy?: string }) {
   return (
     <div className="flex gap-2">
       <span className="flex h-12 shrink-0 items-center gap-2 rounded-lg bg-surface-container-low px-3 text-label-lg text-on-surface" aria-hidden>
@@ -53,7 +42,6 @@ export function PhoneInput({
         autoComplete="tel-national"
         placeholder="550 12 34 56"
         value={value}
-        autoFocus={autoFocus}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         onChange={(e) => onChange(e.target.value.replace(/[^\d\s+]/g, "").slice(0, 16))}
@@ -63,7 +51,7 @@ export function PhoneInput({
   );
 }
 
-function FormError({ message }: { message?: string }) {
+export function FormError({ message }: { message?: string }) {
   return (
     <AnimatePresence>
       {message && (
@@ -81,251 +69,106 @@ function FormError({ message }: { message?: string }) {
   );
 }
 
-function useSubmit(onSuccess: (r: Extract<AuthResult, { ok: true }>) => void) {
-  const [pending, setPending] = useState(false);
-  const run = async (fn: () => Promise<AuthResult>, onError: (r: Extract<AuthResult, { ok: false }>) => void) => {
-    setPending(true);
-    try {
-      const r = await fn();
-      if (r.ok) onSuccess(r);
-      else onError(r);
-    } finally {
-      setPending(false);
-    }
-  };
-  return { pending, run };
+export function PasswordField({
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+  autoComplete,
+  aside,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  hint?: string;
+  autoComplete: "current-password" | "new-password";
+  aside?: React.ReactNode;
+}) {
+  const [show, setShow] = useState(false);
+  return (
+    <Field label={label} error={error} hint={hint} aside={aside}>
+      {({ id, describedBy, invalid }) => (
+        <div className="relative">
+          <input
+            id={id}
+            type={show ? "text" : "password"}
+            autoComplete={autoComplete}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+            className={cn(inputClasses, "pr-12")}
+          />
+          <button
+            type="button"
+            aria-label={show ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            onClick={() => setShow((s) => !s)}
+            className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-outline hover:text-primary"
+          >
+            <Icon name={show ? "visibility_off" : "visibility"} size={20} />
+          </button>
+        </div>
+      )}
+    </Field>
+  );
 }
 
-// ---------------------------------------------------------------------------- Login
+function setWelcomeCookie() {
+  document.cookie = `${WELCOME_COOKIE}=1; Max-Age=600; path=/; SameSite=Lax`;
+}
 
-export function LoginForm({ onAuthenticated, onSwitchToSignup }: { onAuthenticated: (name: string) => void; onSwitchToSignup: () => void }) {
-  const [step, setStep] = useState<"phone" | "otp">("phone");
-  const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [emailOpen, setEmailOpen] = useState(false);
+/** Called by the Better Auth / action flows once a session exists. */
+export type Authenticated = (to: string) => void;
+
+// ---------------------------------------------------------------------------- Login
+export function LoginForm({ onAuthenticated, onSwitchToSignup, onForgot }: { onAuthenticated: Authenticated; onSwitchToSignup: () => void; onForgot: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
-  const [cooldown, setCooldown] = useState(0);
-  const { pending, run } = useSubmit((r) => onAuthenticated(r.user.firstName));
+  const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [cooldown]);
-
-  // Step 1: request an SMS code, then move to the OTP step.
-  const [otpPending, setOtpPending] = useState(false);
-  const sendCodeAndAdvance = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!phone.trim()) return setErrors({ phone: "Veuillez saisir votre numéro de mobile." });
-    if (!isValidAlgerianMobile(phone)) return setErrors({ phone: "Numéro invalide : 9 chiffres commençant par 5, 6 ou 7 (ex. 550 12 34 56)." });
-    setErrors({});
-    setOtpPending(true);
-    const r = await requestOtp(phone);
-    setOtpPending(false);
-    if (!r.ok) return setErrors({ phone: r.error });
-    setStep("otp");
-    setCooldown(30);
-    toast({ title: "Code envoyé par SMS", description: `Au +213 ${formatPhone(normalizePhone(phone))}`, icon: "sms", tone: "info" });
-  };
-
-  const verify = (e: FormEvent) => {
-    e.preventDefault();
-    if (!/^\d{6}$/.test(otp)) return setErrors({ otp: "Le code contient 6 chiffres." });
-    setErrors({});
-    run(
-      () => verifyOtp(phone, otp),
-      (r) => setErrors({ otp: r.error }),
-    );
-  };
-
-  const emailLogin = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     const next: Errors = {};
     if (!isValidEmail(email)) next.email = "Adresse email invalide.";
     if (!password) next.password = "Veuillez saisir votre mot de passe.";
     setErrors(next);
     if (Object.keys(next).length) return;
-    run(
-      () => loginWithPassword(email, password),
-      (r) => setErrors({ password: r.error }),
-    );
+    setPending(true);
+    try {
+      const { error } = await authClient.signIn.email({ email: email.trim(), password });
+      if (error) setErrors({ form: authErrorMessage(error) });
+      else onAuthenticated("");
+    } catch {
+      setErrors({ form: "Connexion interrompue. Vérifiez votre réseau puis réessayez." });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
     <div className="flex flex-col gap-5">
-      <AnimatePresence mode="wait" initial={false}>
-        {step === "phone" ? (
-          <motion.form
-            key="phone"
-            noValidate
-            onSubmit={sendCodeAndAdvance}
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -12 }}
-            className="flex flex-col gap-4"
-            aria-label="Connexion par numéro de mobile"
-          >
-            <Field label="Numéro de mobile" error={errors.phone} aside={<span className="text-body-sm text-on-surface-variant">Format Algérie (+213)</span>}>
-              {({ id, describedBy, invalid }) => (
-                <PhoneInput id={id} value={phone} onChange={setPhone} invalid={invalid} describedBy={describedBy} />
-              )}
-            </Field>
-            <p className="-mt-1 flex items-center gap-2 text-body-sm text-on-surface-variant">
-              <Icon name="sms" size={18} /> Un code de vérification SMS instantané vous sera envoyé.
-            </p>
-            <Button type="submit" size="lg" icon="send" loading={otpPending} variant="solid" className="w-full">
-              <span className="xs:hidden">Recevoir mon code</span>
-              <span className="hidden xs:inline">Recevoir mon code de confirmation</span>
-            </Button>
-          </motion.form>
-        ) : (
-          <motion.form
-            key="otp"
-            noValidate
-            onSubmit={verify}
-            initial={{ opacity: 0, x: 12 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 12 }}
-            className="flex flex-col gap-4"
-            aria-label="Vérification du code SMS"
-          >
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-container-low px-4 py-3">
-              <p className="text-body-sm text-on-surface-variant">
-                Code envoyé au <strong className="text-on-surface">+213 {formatPhone(normalizePhone(phone))}</strong>
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setStep("phone");
-                  setOtp("");
-                  setErrors({});
-                }}
-                className="shrink-0 text-label-md font-bold text-primary hover:underline"
-              >
-                Modifier
-              </button>
-            </div>
-            <TextField
-              label="Code de confirmation"
-              error={errors.otp}
-              hint={
-                <>
-                  Démo : utilisez le code <strong className="tabular text-primary">{DEMO_OTP}</strong>
-                </>
-              }
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="• • • • • •"
-              autoFocus
-              className="tabular text-center text-headline-sm tracking-[0.5em]"
-            />
-            <Button type="submit" size="lg" icon="lock" loading={pending} variant="solid" className="w-full">
-              Vérifier et me connecter
-            </Button>
-            <button
-              type="button"
-              disabled={cooldown > 0}
-              onClick={async () => {
-                await requestOtp(phone);
-                setCooldown(30);
-                toast({ title: "Nouveau code envoyé", icon: "sms", tone: "info" });
-              }}
-              className="text-label-md text-on-surface-variant enabled:hover:text-primary disabled:opacity-60"
-            >
-              {cooldown > 0 ? `Renvoyer le code dans ${cooldown}s` : "Renvoyer le code"}
+      <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Connexion par email">
+        <TextField label="Adresse email" type="email" autoComplete="email" icon="alternate_email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} placeholder="vous@exemple.dz" />
+        <PasswordField
+          label="Mot de passe"
+          value={password}
+          onChange={setPassword}
+          error={errors.password}
+          autoComplete="current-password"
+          aside={
+            <button type="button" onClick={onForgot} className="-my-2 py-2 text-label-md font-bold text-primary hover:underline">
+              Mot de passe oublié ?
             </button>
-          </motion.form>
-        )}
-      </AnimatePresence>
-
-      {step === "phone" && (
-        <div>
-          <button
-            type="button"
-            aria-expanded={emailOpen}
-            aria-controls="email-login"
-            onClick={() => setEmailOpen((o) => !o)}
-            className="mx-auto flex items-center gap-2 rounded-lg px-3 py-2 text-label-lg text-on-surface hover:bg-surface-container-low"
-          >
-            <Icon name="mail" size={20} />
-            <span className="hidden xs:inline">Ou se connecter par Email &amp; Mot de passe</span>
-            <span className="xs:hidden">Connexion par email</span>
-            <Icon name="expand_more" size={20} className={cn("transition-transform", emailOpen && "rotate-180")} />
-          </button>
-          <AnimatePresence initial={false}>
-            {emailOpen && (
-              <motion.form
-                id="email-login"
-                noValidate
-                onSubmit={emailLogin}
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="overflow-hidden"
-                aria-label="Connexion par email"
-              >
-                <div className="flex flex-col gap-4 pt-4">
-                  <TextField
-                    label="Adresse email"
-                    type="email"
-                    autoComplete="email"
-                    icon="alternate_email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    error={errors.email}
-                    placeholder="vous@exemple.dz"
-                  />
-                  <Field
-                    label="Mot de passe"
-                    error={errors.password}
-                    aside={
-                      <button
-                        type="button"
-                        className="text-label-md font-bold text-primary hover:underline"
-                        onClick={() => toast({ title: "Lien de réinitialisation envoyé", description: "Consultez votre boîte email.", icon: "mail", tone: "info" })}
-                      >
-                        Oublié ?
-                      </button>
-                    }
-                  >
-                    {({ id, describedBy, invalid }) => (
-                      <div className="relative">
-                        <input
-                          id={id}
-                          type={showPassword ? "text" : "password"}
-                          autoComplete="current-password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          aria-invalid={invalid || undefined}
-                          aria-describedby={describedBy}
-                          className={cn(inputClasses, "pr-12")}
-                        />
-                        <button
-                          type="button"
-                          aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                          onClick={() => setShowPassword((s) => !s)}
-                          className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-outline hover:text-primary"
-                        >
-                          <Icon name={showPassword ? "visibility_off" : "visibility"} size={20} />
-                        </button>
-                      </div>
-                    )}
-                  </Field>
-                  <Button type="submit" variant="outline" size="lg" loading={pending} className="w-full">
-                    Connexion Email
-                  </Button>
-                </div>
-              </motion.form>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
+          }
+        />
+        <FormError message={errors.form} />
+        <Button type="submit" size="lg" icon="lock" loading={pending} variant="solid" className="w-full">
+          Me connecter
+        </Button>
+      </form>
       <p className="text-center text-body-sm text-on-surface-variant">
         Nouveau chez nous ?{" "}
         <button type="button" onClick={onSwitchToSignup} className="-my-3 inline-block py-3 font-bold text-primary hover:underline">
@@ -336,35 +179,164 @@ export function LoginForm({ onAuthenticated, onSwitchToSignup }: { onAuthenticat
   );
 }
 
-// ---------------------------------------------------------------------------- Signup
+// ---------------------------------------------------------------------------- Forgot password
+export function ForgotForm({ onBack }: { onBack: () => void }) {
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState<string>();
+  const [sent, setSent] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
 
-export function SignupForm({ onAuthenticated }: { onAuthenticated: (name: string) => void }) {
-  const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", email: "", password: "", terms: false });
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!isValidEmail(email)) return setError("Adresse email invalide.");
+    if (!token) return setError("Vérification anti-robot en cours : patientez un instant puis réessayez.");
+    setError(undefined);
+    setPending(true);
+    try {
+      const { error: err } = await authClient.requestPasswordReset({ email: email.trim() }, { headers: { [TURNSTILE_HEADER]: token } });
+      // Same neutral answer whether or not the account exists, except for abuse limits (they reveal nothing).
+      const code = err?.code;
+      if (err && (err.status === 429 || code === "RATE_LIMITED" || code === "CAPTCHA_FAILED")) {
+        setError(authErrorMessage(err));
+        turnstile.current?.reset();
+      } else {
+        setSent(true);
+      }
+    } catch {
+      setError("Connexion interrompue. Vérifiez votre réseau puis réessayez.");
+      turnstile.current?.reset();
+    } finally {
+      setPending(false);
+    }
+  };
+
+  if (sent) {
+    return (
+      <div className="flex flex-col gap-4" role="status">
+        <p className="flex items-start gap-3 rounded-2xl bg-primary-fixed/50 p-4 text-body-md text-on-primary-fixed">
+          <Icon name="mail" className="mt-0.5 shrink-0" />
+          <span>Si un compte existe avec cette adresse, un email de réinitialisation vient d&apos;être envoyé. Pensez à vérifier vos courriers indésirables.</span>
+        </p>
+        <Button variant="secondary" onClick={onBack} icon="arrow_back">
+          Retour à la connexion
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Mot de passe oublié">
+      <p className="text-body-md text-on-surface-variant">Saisissez l&apos;adresse de votre compte : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
+      <TextField label="Adresse email" type="email" autoComplete="email" icon="alternate_email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.dz" />
+      <TurnstileWidget ref={turnstile} onToken={setToken} />
+      <FormError message={error} />
+      <Button type="submit" size="lg" icon="send" loading={pending} variant="solid" className="w-full">
+        Envoyer le lien
+      </Button>
+      <button type="button" onClick={onBack} className="mx-auto -my-2 py-2 text-label-lg font-bold text-primary hover:underline">
+        Retour à la connexion
+      </button>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------- Reset (token page)
+export function ResetForm({ token }: { token: string }) {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const [showPassword, setShowPassword] = useState(false);
-  const { pending, run } = useSubmit((r) => onAuthenticated(r.user.firstName));
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+  const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     const next: Errors = {};
-    if (form.firstName.trim().length < 2) next.firstName = "Prénom requis.";
-    if (form.lastName.trim().length < 2) next.lastName = "Nom requis.";
-    if (!isValidAlgerianMobile(form.phone)) next.phone = "Numéro algérien invalide (ex. 550 12 34 56).";
-    if (!isValidEmail(form.email)) next.email = "Adresse email invalide.";
-    if (form.password.length < 8 || !/\d/.test(form.password)) next.password = "8 caractères minimum, dont au moins un chiffre.";
-    if (!form.terms) next.terms = "Veuillez accepter les conditions générales.";
+    if (password.length < 8 || !/\d/.test(password)) next.password = PASSWORD_HINT;
+    if (confirm !== password) next.confirm = "Les deux mots de passe ne correspondent pas.";
     setErrors(next);
-    if (Object.keys(next).length) {
-      const first = Object.keys(next)[0];
-      document.querySelector<HTMLElement>(`[data-field="${first}"] input`)?.focus();
-      return;
+    if (Object.keys(next).length) return;
+    setPending(true);
+    try {
+      const { error } = await authClient.resetPassword({ newPassword: password, token });
+      if (error) setErrors({ form: authErrorMessage(error) });
+      else setDone(true);
+    } catch {
+      setErrors({ form: "Connexion interrompue. Vérifiez votre réseau puis réessayez." });
+    } finally {
+      setPending(false);
     }
-    run(
-      () => signup(form),
-      (r) => setErrors({ [r.field ?? "form"]: r.error }),
+  };
+
+  if (done) {
+    return (
+      <div className="flex flex-col gap-4" role="status">
+        <p className="flex items-start gap-3 rounded-2xl bg-primary-fixed/50 p-4 text-body-md text-on-primary-fixed">
+          <Icon name="check_circle" fill className="mt-0.5 shrink-0" /> Votre mot de passe a été modifié. Vous pouvez vous connecter.
+        </p>
+        <Link href="/connexion" className="inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 text-label-lg font-bold text-on-primary hover:bg-primary-container">
+          Me connecter
+        </Link>
+      </div>
     );
+  }
+
+  return (
+    <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Nouveau mot de passe">
+      <PasswordField label="Nouveau mot de passe" value={password} onChange={setPassword} error={errors.password} hint={PASSWORD_HINT} autoComplete="new-password" />
+      <PasswordField label="Confirmer le mot de passe" value={confirm} onChange={setConfirm} error={errors.confirm} autoComplete="new-password" />
+      <FormError message={errors.form} />
+      <Button type="submit" size="lg" icon="lock" loading={pending} variant="solid" className="w-full">
+        Enregistrer le mot de passe
+      </Button>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------- Signup
+export function SignupForm({ next, onAuthenticated }: { next: string; onAuthenticated: Authenticated }) {
+  const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", email: "", password: "", consent: false });
+  const [errors, setErrors] = useState<Errors>({});
+  const [pending, setPending] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
+  const set = (k: "firstName" | "lastName" | "email") => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const focusFirst = (keys: string[]) => {
+    const first = keys[0];
+    if (first) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-field="${first}"] input`)?.focus());
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const errs: Errors = {};
+    if (form.firstName.trim().length < 2) errs.firstName = "Prénom requis.";
+    if (form.lastName.trim().length < 2) errs.lastName = "Nom requis.";
+    if (!isValidAlgerianMobile(form.phone)) errs.phone = "Numéro algérien invalide (ex. 550 12 34 56).";
+    if (!isValidEmail(form.email)) errs.email = "Adresse email invalide.";
+    if (form.password.length < 8 || !/\d/.test(form.password)) errs.password = PASSWORD_HINT;
+    if (!form.consent) errs.consent = "Acceptez la politique de confidentialité pour créer votre compte.";
+    if (!token) errs.form = "Vérification anti-robot en cours : patientez un instant puis réessayez.";
+    setErrors(errs);
+    if (Object.keys(errs).length) return focusFirst(Object.keys(errs));
+    setPending(true);
+    try {
+      const res = await signUpCustomer({ ...form, consent: true, next, turnstileToken: token ?? undefined });
+      if (res.ok) {
+        setWelcomeCookie();
+        onAuthenticated(res.data.redirectTo);
+        return;
+      }
+      setErrors({ ...(res.fieldErrors ?? {}), form: res.fieldErrors && Object.keys(res.fieldErrors).length ? undefined : res.message });
+      turnstile.current?.reset();
+      focusFirst(Object.keys(res.fieldErrors ?? {}));
+    } catch {
+      setErrors({ form: "Connexion interrompue. Vérifiez votre réseau puis réessayez." });
+      turnstile.current?.reset();
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -379,59 +351,39 @@ export function SignupForm({ onAuthenticated }: { onAuthenticated: (name: string
       </div>
       <div data-field="phone">
         <Field label="Numéro de mobile" error={errors.phone}>
-          {({ id, describedBy, invalid }) => (
-            <PhoneInput id={id} value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} invalid={invalid} describedBy={describedBy} />
-          )}
+          {({ id, describedBy, invalid }) => <PhoneInput id={id} value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} invalid={invalid} describedBy={describedBy} />}
         </Field>
       </div>
       <div data-field="email">
         <TextField label="Adresse email" type="email" autoComplete="email" icon="alternate_email" value={form.email} onChange={set("email")} error={errors.email} placeholder="vous@exemple.dz" />
       </div>
       <div data-field="password">
-        <Field label="Mot de passe" error={errors.password} hint="8 caractères minimum, dont un chiffre.">
-          {({ id, describedBy, invalid }) => (
-            <div className="relative">
-              <input
-                id={id}
-                type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
-                value={form.password}
-                onChange={set("password")}
-                aria-invalid={invalid || undefined}
-                aria-describedby={describedBy}
-                className={cn(inputClasses, "pr-12")}
-              />
-              <button
-                type="button"
-                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                onClick={() => setShowPassword((s) => !s)}
-                className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-outline hover:text-primary"
-              >
-                <Icon name={showPassword ? "visibility_off" : "visibility"} size={20} />
-              </button>
-            </div>
-          )}
-        </Field>
+        <PasswordField label="Mot de passe" value={form.password} onChange={(v) => setForm((f) => ({ ...f, password: v }))} error={errors.password} hint={PASSWORD_HINT} autoComplete="new-password" />
       </div>
-      <div data-field="terms">
+      <div data-field="consent">
         <label className="flex cursor-pointer items-start gap-3 text-body-sm text-on-surface-variant">
           <input
             type="checkbox"
-            checked={form.terms}
-            onChange={set("terms")}
-            aria-invalid={!!errors.terms || undefined}
+            checked={form.consent}
+            onChange={(e) => setForm((f) => ({ ...f, consent: e.target.checked }))}
+            aria-invalid={!!errors.consent || undefined}
             className="mt-0.5 size-5 shrink-0 cursor-pointer appearance-none rounded-md border-[1.5px] border-primary-container bg-surface-container-lowest bg-center bg-no-repeat checked:border-primary-container checked:bg-primary-container checked:bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><path fill=%22none%22 stroke=%22%23fed269%22 stroke-width=%223%22 d=%22M5 12.5l4.5 4.5L19 7.5%22/></svg>')] aria-[invalid=true]:border-error"
           />
           <span>
-            J&apos;accepte les Conditions Générales et la politique de confidentialité de La Dentelle.
+            J&apos;ai lu et j&apos;accepte la{" "}
+            <Link href="/confidentialite" target="_blank" className="font-bold text-primary underline-offset-2 hover:underline">
+              politique de confidentialité
+            </Link>{" "}
+            de La Dentelle.
           </span>
         </label>
-        {errors.terms && (
+        {errors.consent && (
           <p role="alert" className="mt-1.5 text-body-sm text-error">
-            {errors.terms}
+            {errors.consent}
           </p>
         )}
       </div>
+      <TurnstileWidget ref={turnstile} onToken={setToken} />
       <FormError message={errors.form} />
       <Button type="submit" size="lg" icon="person_add" loading={pending} variant="solid" className="w-full">
         Créer mon compte

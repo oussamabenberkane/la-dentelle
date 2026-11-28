@@ -4,13 +4,13 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import type { Product } from "@/lib/types";
+import type { ProductDTO } from "@/lib/contracts/catalogue";
 import { Icon } from "@/components/ui/Icon";
 import { FavoriteButton } from "./ProductActions";
 import { ProductImage } from "./ProductImage";
 
 /** Crossfading gallery with thumbnails (desktop) and swipe + dots (mobile). */
-export function ProductGallery({ product }: { product: Product }) {
+export function ProductGallery({ product }: { product: ProductDTO }) {
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
   const count = Math.max(1, product.images.length);
@@ -47,7 +47,7 @@ export function ProductGallery({ product }: { product: Product }) {
                 fill
                 loading="eager"
                 sizes="(min-width:1024px) 640px, 100vw"
-                className="pointer-events-none object-cover"
+                className={cn("pointer-events-none object-cover", product.availability !== "available" && "grayscale-[0.6]")}
                 draggable={false}
               />
             ) : (
@@ -56,8 +56,10 @@ export function ProductGallery({ product }: { product: Product }) {
           </motion.div>
         </AnimatePresence>
 
-        {product.badge && (
-          <span className="absolute left-4 top-4 rounded-full bg-primary-container px-3 py-1 text-label-md text-on-primary shadow-sm">{product.badge}</span>
+        {product.availability !== "available" ? (
+          <span className="absolute left-4 top-4 rounded-full bg-tertiary-fixed px-3 py-1 text-label-md font-bold text-on-tertiary-fixed-variant shadow-sm">Épuisé aujourd&apos;hui</span>
+        ) : (
+          product.badge && <span className="absolute left-4 top-4 rounded-full bg-primary-container px-3 py-1 text-label-md text-on-primary shadow-sm">{product.badge}</span>
         )}
         <FavoriteButton product={product} size={40} className="absolute right-4 top-4" />
 
