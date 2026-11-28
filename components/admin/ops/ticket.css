@@ -1,0 +1,118 @@
+/* ---------------------------------------------------------------------------
+   80 mm thermal ticket (docs/design/admin-ops.md §7).
+   Screen: a paper-width preview. Print: only the ticket, pure black on white, 72 mm of printable width.
+   Scoped with :has(.ops-ticket) so no other admin page is affected by the print rules.
+   --------------------------------------------------------------------------- */
+@page {
+  size: 80mm auto;
+  margin: 0;
+}
+
+.ops-ticket {
+  width: 80mm;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4mm;
+  background: white;
+  color: black;
+  font-family: inherit;
+  font-size: 10pt;
+  line-height: 1.35;
+}
+.ops-ticket * {
+  box-sizing: border-box;
+}
+.tk-center {
+  text-align: center;
+}
+.tk-brand {
+  font-size: 15pt;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.tk-small {
+  font-size: 8.5pt;
+}
+.tk-id {
+  font-size: 28pt;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.tk-rule {
+  border: 0;
+  border-top: 1.5px dashed black;
+  margin: 2.5mm 0;
+}
+.tk-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 3mm;
+  align-items: baseline;
+}
+.tk-row > :last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tk-qty {
+  font-weight: 800;
+  min-width: 7mm;
+  display: inline-block;
+}
+.tk-note {
+  margin: 0.5mm 0 1.5mm 7mm;
+  font-weight: 700;
+  font-size: 9pt;
+}
+.tk-total {
+  font-size: 14pt;
+  font-weight: 800;
+}
+.tk-change {
+  margin-top: 2mm;
+  border: 2px solid black;
+  padding: 1.5mm 2mm;
+  text-align: center;
+  font-size: 12pt;
+  font-weight: 800;
+}
+.tk-strong {
+  font-weight: 800;
+}
+
+/* On screen the ticket sits on a "table" with a paper shadow. */
+@media screen {
+  .ops-ticket {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 8px 24px rgb(0 0 0 / 0.1);
+  }
+}
+
+@media print {
+  /* Everything that is not the ticket, inside it, or one of its ancestors disappears (no blank pages). */
+  body:has(.ops-ticket) :not(.ops-ticket, .ops-ticket *, :has(.ops-ticket)) {
+    display: none !important;
+  }
+  /* The ancestors stay, stripped of the admin shell's layout (sidebar offset, padding, scroll areas). */
+  html:has(.ops-ticket),
+  body:has(.ops-ticket),
+  body:has(.ops-ticket) :has(.ops-ticket) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+    transform: none !important;
+  }
+  body:has(.ops-ticket) .ops-ticket {
+    width: 80mm;
+    margin: 0;
+    box-shadow: none;
+  }
+}

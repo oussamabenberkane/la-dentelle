@@ -1,0 +1,2 @@
+new-order.wav: synthesised for La Dentelle (two decaying sine partials, E5 then A5).
+No third-party material or sample. Dedicated to the public domain (CC0 1.0).

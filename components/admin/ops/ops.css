@@ -1,0 +1,44 @@
+/* ---------------------------------------------------------------------------
+   Ops screens (docs/design/admin-ops.md). Only what Tailwind utilities cannot express.
+   --------------------------------------------------------------------------- */
+
+/* The new-order moment: one soft ring that breathes until the order is acknowledged.
+   Opacity only (compositor); reduced motion gets a static, thicker ring. */
+.ops-flash {
+  position: relative;
+}
+.ops-flash::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--color-secondary);
+  border-radius: calc(var(--radius-xl) + 3px);
+  pointer-events: none;
+  animation: ops-breathe 1.3s ease-in-out infinite;
+}
+@keyframes ops-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-flash::after {
+    animation: none;
+    opacity: 1;
+    border-width: 4px;
+  }
+}
+
+/* The decision lane uses wider cards than the other bands. */
+.ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0.75rem;
+}
+.ops-grid-wide {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+}
