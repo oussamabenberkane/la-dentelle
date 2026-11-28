@@ -6,6 +6,9 @@ import { getAdminCatalogue, getAdminProduct } from "@/lib/server/catalogue/admin
 
 export const metadata: Metadata = { title: "Modifier un plat" };
 
+/** Dynamic `[id]` route without `generateStaticParams`: blocks on the server (blocking-prerender-client-hook, CR-5). */
+export const instant = false;
+
 export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const gate = await pageGate("catalogue:write", `/admin/carte/${id}`);

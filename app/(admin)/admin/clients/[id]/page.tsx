@@ -12,6 +12,9 @@ import { formatDate, formatPhone, formatPrice, formatTime } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Fiche client" };
 
+/** Dynamic `[id]` route without `generateStaticParams`: blocks on the server (blocking-prerender-client-hook, CR-5). */
+export const instant = false;
+
 const PROVIDER: Record<string, string> = { credential: "Email et mot de passe", google: "Google", facebook: "Facebook" };
 
 export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
