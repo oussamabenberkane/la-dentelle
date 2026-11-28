@@ -39,7 +39,6 @@ export function mobileRoute(pathname: string): MobileRoute {
   if (pathname.startsWith("/commande/confirmation")) return { title: "Confirmation", hideTabBar: true };
   if (pathname.startsWith("/commande")) return { title: "Finalisation", back: "/panier", hideTabBar: true };
   if (pathname === "/compte/commandes") return { title: "Mes Commandes", back: "/compte" };
-  if (pathname === "/compte/confidentialite") return { title: "Mes données", back: "/compte" };
   if (pathname.startsWith("/compte")) return { title: "Profil" };
   if (pathname.startsWith("/suivi")) return { title: "Suivi en Direct", back: "/compte", hideTabBar: true };
   if (pathname.startsWith("/favoris")) return { title: "Mes Favoris", cartPill: true };
