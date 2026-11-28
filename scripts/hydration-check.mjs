@@ -18,6 +18,6 @@ page.on("pageerror", (e) => {
   const diff = lines.filter((l) => /^\s*[+-]\s/.test(l));
   console.log(diff.length ? diff.slice(0, 25).join("\n") : lines.slice(0, 40).join("\n"));
 });
-await page.goto((process.env.BASE ?? "http://localhost:3100") + path, { waitUntil: "networkidle" });
+await page.goto((process.env.BASE ?? "http://localhost:3000") + path, { waitUntil: "networkidle" });
 await page.waitForTimeout(500);
 await browser.close();

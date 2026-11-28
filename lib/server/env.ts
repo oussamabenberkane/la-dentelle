@@ -68,7 +68,7 @@ const shape = {
   CRON_SECRET: prod(secret(16)),
 
   // ---- Public (mirrored for server use) ----
-  NEXT_PUBLIC_SITE_URL: prod(z.url()).transform((v) => v ?? "http://localhost:3100"),
+  NEXT_PUBLIC_SITE_URL: prod(z.url()).transform((v) => v ?? "http://localhost:3000"),
 } satisfies Record<string, z.ZodType>;
 
 export type Env = { [K in keyof typeof shape]: z.output<(typeof shape)[K]> };

@@ -1,5 +1,5 @@
 // Dev helper: node scripts/shot.mjs <path> <out.png> [desktop|tablet|mobile] [fullPage=1] [setupJs]
-//   Env: BASE (default http://localhost:3100)
+//   Env: BASE (default http://localhost:3000)
 //        LOGIN="email:password"  signs in first through Better Auth (demo customer: amine.benali@example.dz:dentelle2025)
 //        W=<px>                  custom viewport width (e.g. 320) instead of the mode preset
 //   setupJs runs in the page before navigating (e.g. seeding the v2 cart:
@@ -11,7 +11,7 @@ const viewport = process.env.W ? { width: Number(process.env.W), height: 800 } :
 const ctx = await browser.newContext(
   viewport ? { viewport } : mode === "mobile" ? { ...devices["Pixel 7"] } : mode === "tablet" ? { viewport: { width: 768, height: 1024 } } : { viewport: { width: 1440, height: 900 } },
 );
-const base = process.env.BASE ?? "http://localhost:3100";
+const base = process.env.BASE ?? "http://localhost:3000";
 if (process.env.LOGIN) {
   const [email, ...rest] = process.env.LOGIN.split(":");
   const res = await ctx.request.post(`${base}/api/auth/sign-in/email`, { data: { email, password: rest.join(":") }, headers: { origin: base } });
