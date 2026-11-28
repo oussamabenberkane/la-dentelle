@@ -1,0 +1,16 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { pageGate } from "@/components/admin/guard";
+import { ProductEditor } from "@/components/admin/views/ProductEditor";
+import { getAdminCatalogue, getAdminProduct } from "@/lib/server/catalogue/admin-queries";
+
+export const metadata: Metadata = { title: "Modifier un plat" };
+
+export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const gate = await pageGate("catalogue:write", `/admin/carte/${id}`);
+  if (!gate.ok) return gate.element;
+  const [product, catalogue] = await Promise.all([getAdminProduct(id), getAdminCatalogue()]);
+  if (!product) notFound();
+  return <ProductEditor key={`${product.id}-${product.updatedAt}`} product={product} categories={catalogue.categories} labels={catalogue.labels} />;
+}

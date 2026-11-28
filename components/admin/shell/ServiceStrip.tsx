@@ -1,0 +1,131 @@
+"use client";
+
+import { useState } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { setOrderingPaused } from "@/app/actions/admin/settings";
+import { cn } from "@/lib/cn";
+import type { OrderingStatusDTO } from "@/lib/contracts/settings";
+import { formatTime } from "@/lib/format";
+import { Btn } from "@/components/admin/ui/Btn";
+import { Dialog } from "@/components/admin/ui/Dialog";
+import { FormError, InputField } from "@/components/admin/ui/Fields";
+import { useAdminAction } from "@/components/admin/ui/use-admin-action";
+
+/** State of the service as a label, a second line and an icon (never a colour alone). */
+function describe(status: OrderingStatusDTO) {
+  if (status.state === "open") {
+    return { icon: "check_circle", title: "Ouvert", detail: status.closesAt ? `Ferme à ${formatTime(status.closesAt)}` : null };
+  }
+  if (status.state === "paused") {
+    return { icon: "pause_circle", title: "Commandes en pause", detail: status.message };
+  }
+  return { icon: "schedule", title: "Fermé", detail: status.message };
+}
+
+/**
+ * The memorable element of the admin: the live state of the service, in the sidebar head and the mobile
+ * top bar, with the pause switch one tap away for the roles allowed to use it.
+ */
+export function ServiceStrip({ status, canPause, variant }: { status: OrderingStatusDTO; canPause: boolean; variant: "sidebar" | "topbar" }) {
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const action = useAdminAction();
+  const info = describe(status);
+  const paused = status.state === "paused";
+
+  const submit = (nextPaused: boolean) =>
+    action.run(() => setOrderingPaused({ paused: nextPaused, message: nextPaused ? message.trim() || null : null }), {
+      done: nextPaused ? "Commandes mises en pause" : "Commandes reprises",
+      onSuccess: () => setOpen(false),
+    });
+
+  const openDialog = () => {
+    action.clear();
+    setMessage(paused ? "" : "");
+    setOpen(true);
+  };
+
+  const dialog = (
+    <Dialog
+      open={open}
+      onClose={() => setOpen(false)}
+      busy={action.pending}
+      title={paused ? "Reprendre les commandes ?" : "Mettre les commandes en pause ?"}
+      description={
+        paused
+          ? "Les clients pourront de nouveau commander dans les horaires d'ouverture."
+          : "Les clients ne peuvent plus commander tant que la pause est active. Les commandes déjà reçues continuent."
+      }
+      footer={
+        <>
+          <Btn variant="secondary" onClick={() => setOpen(false)} disabled={action.pending}>
+            Annuler
+          </Btn>
+          <Btn variant="primary" icon={paused ? "play_arrow" : "pause"} loading={action.pending} onClick={() => submit(!paused)} data-autofocus={paused ? "" : undefined}>
+            {paused ? "Reprendre les commandes" : "Mettre en pause"}
+          </Btn>
+        </>
+      }
+    >
+      <div className="mb-3 flex items-center gap-2 rounded-lg bg-surface-container-low px-3 py-2 text-body-sm">
+        <Icon name={info.icon} size={20} className="text-primary" />
+        <div className="min-w-0">
+          <p className="font-bold text-on-surface">{info.title}</p>
+          {info.detail && <p className="text-on-surface-variant">{info.detail}</p>}
+        </div>
+      </div>
+      {!paused && (
+        <InputField
+          label="Message affiché aux clients"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          maxLength={200}
+          placeholder="Ex. Fort rush en cuisine, reprise dans 20 minutes."
+          hint="Facultatif. Sans message, le texte par défaut est utilisé."
+          error={action.fieldErrors.message}
+          data-autofocus=""
+        />
+      )}
+      <FormError message={action.formError} className="mt-3" />
+    </Dialog>
+  );
+
+  if (variant === "topbar") {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={canPause ? openDialog : undefined}
+          disabled={!canPause}
+          className={cn(
+            "inline-flex min-h-(--adm-ctl-h-sm) max-w-full items-center gap-1.5 rounded-full border px-2.5 text-label-md font-bold",
+            paused ? "border-secondary bg-secondary-container text-on-secondary-fixed" : "border-outline-variant bg-surface-container-lowest text-on-surface",
+          )}
+          aria-label={canPause ? `${info.title}. Gérer la pause des commandes` : info.title}
+        >
+          <Icon name={info.icon} size={16} className={paused ? "" : "text-primary"} />
+          <span className="truncate">{info.title}</span>
+        </button>
+        {canPause && dialog}
+      </>
+    );
+  }
+
+  return (
+    <div className="rounded-xl bg-primary-container/70 p-3">
+      <div className="flex items-start gap-2.5">
+        <Icon name={info.icon} size={22} className={paused ? "text-secondary-container" : "text-inverse-primary"} />
+        <div className="min-w-0 flex-1">
+          <p className="text-label-lg font-bold text-on-primary">{info.title}</p>
+          {info.detail && <p className="text-body-sm text-on-primary-container">{info.detail}</p>}
+        </div>
+      </div>
+      {canPause && (
+        <Btn size="sm" variant="secondary" icon={paused ? "play_arrow" : "pause"} onClick={openDialog} className="mt-2.5 w-full">
+          {paused ? "Reprendre les commandes" : "Mettre en pause"}
+        </Btn>
+      )}
+      {canPause && dialog}
+    </div>
+  );
+}

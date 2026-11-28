@@ -12,7 +12,9 @@ local_fire_department local_shipping location_on lock login logout loyalty lunch
 navigation near_me no_meals notifications notifications_active package_2 payments person person_add phone phone_iphone pin_drop
 receipt_long redeem refresh remove restart_alt restaurant restaurant_menu room_service schedule search search_off security send
 set_meal settings shopping_bag skillet smart_toy sms soup_kitchen spa sports_motorsports star stars storefront support_agent sync
-table_restaurant task_alt thermostat timer tune two_wheeler verified verified_user villa visibility visibility_off workspace_premium`
+table_restaurant task_alt thermostat timer tune two_wheeler verified verified_user villa visibility visibility_off workspace_premium
+add_photo_alternate arrow_downward arrow_upward block cancel download event_busy group history menu monitoring open_in_new pause pause_circle play_arrow restore_from_trash swap_vert terminal unfold_more upload view_carousel
+link`
   .split(/\s+/).filter(Boolean);
 
 const names = [...new Set(ICONS)].sort().join(",");
