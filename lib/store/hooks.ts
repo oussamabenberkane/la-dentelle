@@ -1,28 +1,35 @@
 "use client";
 
 import { useMemo } from "react";
-import { getProduct } from "@/lib/data/products";
-import type { Product } from "@/lib/types";
-import { computeTotals } from "./actions";
+import { useStorefront } from "@/components/providers/StorefrontProvider";
+import type { LeanProduct } from "@/lib/storefront/lean-product";
+import { useSession } from "./session";
 import { useAppState } from "./store";
 
 export interface CartLine {
-  product: Product;
+  product: LeanProduct;
   quantity: number;
-  lineTotal: number;
 }
 
+/**
+ * The cart as the UI sees it: lines resolved against the catalogue, plus a count.
+ * There is deliberately NO price total here: amounts come from the server quote (`useQuote`).
+ * `estimate` is the sum of unit prices from the DTO, used ONLY as a labelled "Estimation" while the
+ * first quote is pending.
+ */
 export function useCart() {
   const { cart } = useAppState();
+  const { products } = useStorefront();
   return useMemo(() => {
+    const bySlug = new Map(products.map((p) => [p.slug, p]));
     const lines: CartLine[] = cart.flatMap((i) => {
-      const product = getProduct(i.slug);
-      return product ? [{ product, quantity: i.quantity, lineTotal: product.price * i.quantity }] : [];
+      const product = bySlug.get(i.slug);
+      return product ? [{ product, quantity: i.quantity }] : [];
     });
     const count = lines.reduce((n, l) => n + l.quantity, 0);
-    const subtotal = lines.reduce((n, l) => n + l.lineTotal, 0);
-    return { lines, count, ...computeTotals(subtotal) };
-  }, [cart]);
+    const estimate = lines.reduce((n, l) => n + l.product.price * l.quantity, 0);
+    return { lines, count, estimate };
+  }, [cart, products]);
 }
 
 export function useCartQuantity(slug: string) {
@@ -30,24 +37,13 @@ export function useCartQuantity(slug: string) {
   return cart.find((i) => i.slug === slug)?.quantity ?? 0;
 }
 
-export function useSessionUser() {
-  const { users, sessionUserId } = useAppState();
-  return useMemo(() => users.find((u) => u.id === sessionUserId) ?? null, [users, sessionUserId]);
+/** Favourite slugs of whoever is looking: the account's list when signed in, the local list otherwise. */
+export function useFavorites(): string[] {
+  const { viewer, favorites } = useSession();
+  const local = useAppState().favorites;
+  return viewer ? favorites : local;
 }
 
 export function useIsFavorite(slug: string) {
-  return useAppState().favorites.includes(slug);
-}
-
-export function useUserOrders() {
-  const { orders, sessionUserId } = useAppState();
-  return useMemo(
-    () => orders.filter((o) => o.userId === sessionUserId).sort((a, b) => b.createdAt - a.createdAt),
-    [orders, sessionUserId],
-  );
-}
-
-export function useOrder(id: string | null) {
-  const { orders } = useAppState();
-  return useMemo(() => (id ? (orders.find((o) => o.id === id) ?? null) : null), [orders, id]);
+  return useFavorites().includes(slug);
 }

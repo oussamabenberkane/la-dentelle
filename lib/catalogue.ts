@@ -1,6 +1,13 @@
-import { CATEGORIES, LABELS, SORTS, type SortId } from "@/lib/data/catalog";
-import { PRODUCTS } from "@/lib/data/products";
-import type { CategoryId, LabelId, Product } from "@/lib/types";
+import type { CatalogueDTO, CategoryId, LabelId, ProductDTO } from "@/lib/contracts/catalogue";
+
+export type SortId = "popularite" | "prix-asc" | "prix-desc" | "temps";
+
+export const SORTS: { id: SortId; name: string }[] = [
+  { id: "popularite", name: "Populaire" },
+  { id: "prix-asc", name: "Prix croissant" },
+  { id: "prix-desc", name: "Prix décroissant" },
+  { id: "temps", name: "Temps de préparation" },
+];
 
 export interface CatalogueQuery {
   q: string;
@@ -18,13 +25,14 @@ export const normalize = (s: string) =>
     .replace(/[̀-ͯ]/g, "")
     .replace(/[’']/g, " ");
 
-export function parseQuery(params: URLSearchParams): CatalogueQuery {
+/** Reads `?q&categorie&labels&tri`; unknown categories/labels (renamed or deleted in the back office) are ignored. */
+export function parseQuery(params: URLSearchParams, catalogue: Pick<CatalogueDTO, "categories" | "labels">): CatalogueQuery {
   const category = params.get("categorie");
   const sort = params.get("tri");
-  const labels = (params.get("labels") ?? "").split(",").filter((l): l is LabelId => LABELS.some((x) => x.id === l));
+  const labels = (params.get("labels") ?? "").split(",").filter((l) => catalogue.labels.some((x) => x.id === l));
   return {
     q: params.get("q") ?? "",
-    category: CATEGORIES.some((c) => c.id === category) ? (category as CategoryId) : "all",
+    category: catalogue.categories.some((c) => c.id === category) ? (category as CategoryId) : "all",
     labels,
     sort: SORTS.some((s) => s.id === sort) ? (sort as SortId) : "popularite",
   };
@@ -44,7 +52,7 @@ export function isDefaultQuery(q: CatalogueQuery) {
   return !q.q.trim() && q.category === "all" && q.labels.length === 0 && q.sort === "popularite";
 }
 
-export function filterProducts(query: CatalogueQuery, products: Product[] = PRODUCTS): Product[] {
+export function filterProducts(query: CatalogueQuery, products: ProductDTO[]): ProductDTO[] {
   const terms = normalize(query.q).split(/\s+/).filter(Boolean);
   const list = products.filter((p) => {
     if (query.category !== "all" && p.category !== query.category) return false;
@@ -67,7 +75,16 @@ export function filterProducts(query: CatalogueQuery, products: Product[] = PROD
       sorted.sort((a, b) => a.prepMinutes - b.prepMinutes);
       break;
     default:
-      sorted.sort((a, b) => b.popularity - a.popularity || b.rating - a.rating);
+      // Popularity = units sold over 30 days (+ seed baseline), computed by the server.
+      sorted.sort((a, b) => b.popularity - a.popularity);
   }
   return sorted;
+}
+
+/** Same-category dishes first, then the most popular of the others (used by "Accords suggérés"). */
+export function suggestionsFor(product: ProductDTO, all: ProductDTO[], count = 4): ProductDTO[] {
+  const others = all.filter((p) => p.slug !== product.slug);
+  const sameCategory = others.filter((p) => p.category === product.category).sort((a, b) => b.popularity - a.popularity);
+  const rest = others.filter((p) => p.category !== product.category).sort((a, b) => b.popularity - a.popularity);
+  return [...sameCategory, ...rest].slice(0, count);
 }

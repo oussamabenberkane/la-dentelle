@@ -5,10 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/cn";
-import { formatPrice } from "@/lib/format";
-import { useCart, useSessionUser } from "@/lib/store/hooks";
+import { useCart } from "@/lib/store/hooks";
+import { useSession } from "@/lib/store/session";
 import { Icon } from "@/components/ui/Icon";
-import { toast } from "@/components/ui/Toast";
 import { backWithTransition, canGoBackInApp } from "./NavDirection";
 import { loginHref, MOBILE_NAV, mobileRoute, navHref } from "./nav";
 
@@ -16,7 +15,7 @@ import { loginHref, MOBILE_NAV, mobileRoute, navHref } from "./nav";
 export function MobileTopBar() {
   const pathname = usePathname();
   const router = useRouter();
-  const user = useSessionUser();
+  const { ready, viewer } = useSession();
   const route = mobileRoute(pathname);
 
   return (
@@ -44,21 +43,17 @@ export function MobileTopBar() {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <button
-            type="button"
-            aria-label="Notifications"
-            onClick={() => toast({ title: "Aucune nouvelle notification", description: "Vous serez alerté à chaque étape de livraison.", tone: "info" })}
-            className="grid size-11 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container"
-          >
-            <Icon name="notifications" />
-          </button>
-          <Link
-            href={user ? "/compte" : loginHref(pathname)}
-            aria-label={user ? "Mon profil" : "Se connecter"}
-            className="ml-1 grid size-9 place-items-center rounded-full bg-primary text-[13px] font-bold text-on-primary shadow-sm"
-          >
-            {user ? `${user.firstName[0]}${user.lastName[0] ?? ""}` : <Icon name="person" size={18} />}
-          </Link>
+          {!ready ? (
+            <span aria-hidden className="ml-1 size-9 animate-pulse rounded-full bg-surface-container-high" />
+          ) : (
+            <Link
+              href={viewer ? "/compte" : loginHref(pathname)}
+              aria-label={viewer ? "Mon profil" : "Se connecter"}
+              className="ml-1 grid size-9 place-items-center rounded-full bg-primary text-[13px] font-bold uppercase text-on-primary shadow-sm"
+            >
+              {viewer ? (viewer.firstName[0] ?? "?") : <Icon name="person" size={18} />}
+            </Link>
+          )}
         </div>
       </div>
     </header>
@@ -68,7 +63,8 @@ export function MobileTopBar() {
 /** Floating pill tab bar (home-page-mobile nav). */
 export function BottomNav() {
   const pathname = usePathname();
-  const user = useSessionUser();
+  const { ready, viewer } = useSession();
+  const signedIn = !ready || !!viewer;
   const route = mobileRoute(pathname);
   if (route.hideTabBar) return null;
   return (
@@ -80,7 +76,7 @@ export function BottomNav() {
             return (
               <Link
                 key={item.href}
-                href={navHref(item.href, !!user)}
+                href={navHref(item.href, signedIn)}
                 aria-label={item.label}
                 aria-current={active ? "page" : undefined}
                 className={cn(
@@ -108,7 +104,7 @@ export function BottomNav() {
 /** Floating "Votre commande" pill (all-products-mobile), above the tab bar. */
 export function MobileCartPill() {
   const pathname = usePathname();
-  const { count, total } = useCart();
+  const { count } = useCart();
   const visible = mobileRoute(pathname).cartPill && count > 0;
   return (
     <AnimatePresence>
@@ -132,7 +128,9 @@ export function MobileCartPill() {
               </span>
               <span className="flex flex-col">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-secondary-fixed">Votre commande</span>
-                <span className="text-[14px] font-bold">{formatPrice(total)}</span>
+                <span className="text-[14px] font-bold">
+                  {count} article{count > 1 ? "s" : ""}
+                </span>
               </span>
             </span>
             <span className="flex items-center gap-1 rounded-full bg-secondary-container px-4 py-1.5 text-label-md font-bold text-on-secondary-fixed">

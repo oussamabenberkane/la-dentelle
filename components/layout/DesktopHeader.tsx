@@ -7,8 +7,8 @@ import { useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { useOnHide } from "@/lib/use-on-hide";
 import { cn } from "@/lib/cn";
-import { formatPrice } from "@/lib/format";
-import { useCart, useSessionUser } from "@/lib/store/hooks";
+import { useCart } from "@/lib/store/hooks";
+import { useSession } from "@/lib/store/session";
 import { Icon } from "@/components/ui/Icon";
 import { DESKTOP_NAV, loginHref, navHref } from "./nav";
 
@@ -28,10 +28,28 @@ export function BrandMark({ compact = false, className }: { compact?: boolean; c
   );
 }
 
+/** Avatar / sign-in link. Same 36 px footprint in every state, so nothing shifts when the session resolves. */
+function AccountButton({ pathname }: { pathname: string }) {
+  const { ready, viewer } = useSession();
+  if (!ready) return <span aria-hidden className="size-9 animate-pulse rounded-full bg-surface-container-high" />;
+  return (
+    <Link
+      href={viewer ? "/compte" : loginHref(pathname)}
+      aria-label={viewer ? `Espace de ${viewer.firstName}` : "Se connecter"}
+      data-testid="header-account"
+      className="grid size-9 place-items-center rounded-full bg-primary text-[13px] font-bold uppercase text-on-primary shadow-sm transition-colors hover:bg-primary-container"
+    >
+      {viewer ? (viewer.firstName[0] ?? "?") : <Icon name="person" size={18} />}
+    </Link>
+  );
+}
+
 export function DesktopHeader() {
   const pathname = usePathname();
-  const { count, total } = useCart();
-  const user = useSessionUser();
+  const { count } = useCart();
+  const { ready, viewer } = useSession();
+  // Until the session resolves we link to /compte (the proxy sends signed-out visitors to the login).
+  const signedIn = !ready || !!viewer;
   const [menuOpen, setMenuOpen] = useState(false);
   useOnHide(() => setMenuOpen(false));
 
@@ -45,7 +63,7 @@ export function DesktopHeader() {
             return (
               <Link
                 key={item.href}
-                href={navHref(item.href, !!user)}
+                href={navHref(item.href, signedIn)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative whitespace-nowrap py-1.5 text-label-lg tracking-normal transition-colors",
@@ -105,17 +123,10 @@ export function DesktopHeader() {
               )}
             </span>
             <span className="whitespace-nowrap text-label-md font-bold text-primary lg:sr-only xl:not-sr-only" data-testid="header-cart-label">
-              {count === 0 ? "Panier" : `${count} article${count > 1 ? "s" : ""} · ${formatPrice(total)}`}
+              {count === 0 ? "Panier" : `${count} article${count > 1 ? "s" : ""}`}
             </span>
           </Link>
-          <Link
-            href={user ? "/compte" : loginHref(pathname)}
-            aria-label={user ? `Espace de ${user.firstName}` : "Se connecter"}
-            data-testid="header-account"
-            className="grid size-9 place-items-center rounded-full bg-primary text-[13px] font-bold text-on-primary shadow-sm transition-colors hover:bg-primary-container"
-          >
-            {user ? `${user.firstName[0]}${user.lastName[0] ?? ""}` : <Icon name="person" size={18} />}
-          </Link>
+          <AccountButton pathname={pathname} />
         </div>
       </div>
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Navigation">
@@ -123,7 +134,7 @@ export function DesktopHeader() {
           {[...DESKTOP_NAV, { href: "/favoris", label: "Mes Favoris", match: (p: string) => p.startsWith("/favoris") }].map((item) => (
             <Link
               key={item.href}
-              href={navHref(item.href, !!user)}
+              href={navHref(item.href, signedIn)}
               onClick={() => setMenuOpen(false)}
               aria-current={item.match(pathname) ? "page" : undefined}
               className={cn(

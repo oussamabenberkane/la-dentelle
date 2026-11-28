@@ -1,52 +1,71 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { SEED_ORDERS, SEED_USER } from "@/lib/data/seed";
-import type { CartItem, Order, UserProfile } from "@/lib/types";
 
 /**
- * Tiny persistent store built on useSyncExternalStore.
+ * Tiny persistent client store built on useSyncExternalStore. It holds ONLY what must survive a
+ * reload for someone who may not have an account: the cart (slug + quantity, never a price) and the
+ * guest favourites. Everything else (profile, orders, addresses, signed-in favourites) lives on the
+ * server and reaches the UI as props.
  *
- * - The server snapshot is the deterministic INITIAL_STATE, so SSR/prerender output never
- *   depends on the browser. After hydration React re-renders with the persisted client state.
- * - State is persisted to localStorage and synchronised across tabs via the `storage` event.
- * - Swap the action implementations (lib/store/actions.ts) for API calls when a backend exists.
+ * - The server snapshot is the deterministic INITIAL_STATE, so prerender never depends on the browser.
+ * - Persisted to localStorage and synchronised across tabs via the `storage` event.
  */
 
-export interface AppState {
-  version: 1;
-  cart: CartItem[];
-  favorites: string[];
-  users: UserProfile[];
-  sessionUserId: string | null;
-  orders: Order[];
+export interface CartItem {
+  slug: string;
+  quantity: number;
 }
 
-export const STORAGE_KEY = "ladentelle:v1";
+export interface AppState {
+  version: 2;
+  cart: CartItem[];
+  /** Guest favourites (slugs). Signed-in favourites come from the server (see `session.ts`). */
+  favorites: string[];
+}
 
-export const INITIAL_STATE: AppState = {
-  version: 1,
-  cart: [],
-  favorites: [],
-  users: [SEED_USER],
-  sessionUserId: null,
-  orders: SEED_ORDERS,
-};
+export const STORAGE_KEY = "ladentelle:v2";
+/** One-time migration: the mock era stored a v1 state; only its cart is carried over, then the key is deleted. */
+const LEGACY_KEY = "ladentelle:v1";
+
+export const INITIAL_STATE: AppState = { version: 2, cart: [], favorites: [] };
 
 let state: AppState = INITIAL_STATE;
 let loaded = false;
 const listeners = new Set<() => void>();
 
+function cleanCart(value: unknown): CartItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((i): CartItem[] => {
+    const item = i as Partial<CartItem> | null;
+    if (!item || typeof item.slug !== "string" || typeof item.quantity !== "number") return [];
+    return [{ slug: item.slug, quantity: Math.max(1, Math.round(item.quantity)) }];
+  });
+}
+
+function cleanSlugs(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((s): s is string => typeof s === "string") : [];
+}
+
 function readStorage(): AppState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_STATE;
-    const parsed = JSON.parse(raw) as Partial<AppState>;
-    if (parsed.version !== 1) return INITIAL_STATE;
-    return { ...INITIAL_STATE, ...parsed };
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<AppState>;
+      if (parsed.version === 2) return { version: 2, cart: cleanCart(parsed.cart), favorites: cleanSlugs(parsed.favorites) };
+    }
+    const legacy = window.localStorage.getItem(LEGACY_KEY);
+    if (legacy) {
+      const parsed = JSON.parse(legacy) as { cart?: unknown };
+      const migrated: AppState = { version: 2, cart: cleanCart(parsed.cart), favorites: [] };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      window.localStorage.removeItem(LEGACY_KEY);
+      return migrated;
+    }
   } catch {
-    return INITIAL_STATE;
+    /* corrupt or unavailable storage: start empty */
   }
+  return INITIAL_STATE;
 }
 
 function ensureLoaded() {
