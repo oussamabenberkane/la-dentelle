@@ -1,3 +1,4 @@
+import "server-only";
 import { MAX_QUANTITY } from "@/lib/contracts/primitives";
 import type { ProductAvailability, PromoKind } from "@/lib/contracts/enums";
 import type { QuoteLineDTO, QuoteLineStatus } from "@/lib/contracts/orders";

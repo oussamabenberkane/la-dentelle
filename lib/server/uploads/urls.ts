@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * Image source rules. Pure (no `server-only`): used by the admin actions and the upload route.
  *

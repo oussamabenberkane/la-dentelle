@@ -1,3 +1,4 @@
+import "server-only";
 import type { PromoKind } from "@/lib/contracts/enums";
 import type { PromoStatus } from "@/lib/contracts/promos";
 import { formatPrice } from "@/lib/format";

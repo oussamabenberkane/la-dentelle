@@ -1,3 +1,4 @@
+import "server-only";
 import { CUSTOMER_STEPS } from "@/lib/contracts/order-status";
 import type { OrderStepDTO } from "@/lib/contracts/orders";
 

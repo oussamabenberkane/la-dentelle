@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * Ordering state (open / closed / paused) from the settings: PURE, no `server-only`, no clock read.
  * The caller passes `nowMs`, which is what keeps request-time data out of cached scopes:

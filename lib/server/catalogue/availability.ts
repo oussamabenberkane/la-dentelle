@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * Product availability rules, shared by CATALOGUE (storefront DTOs, admin) and ORDERS (placement).
  *
