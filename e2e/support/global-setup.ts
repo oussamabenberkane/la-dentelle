@@ -1,0 +1,16 @@
+import { loadTestEnv } from "./env";
+import { migrate, openAllDay, removeClosures, seed, setPaused } from "./db";
+
+/**
+ * Runs once before the web server's first test: guard, migrate the TEST branch, seed it, then make the
+ * restaurant open 24 h a day so order specs never depend on the clock. The closed-state spec sets
+ * real hours itself (`closeNow()`) and restores `openAllDay()` afterwards.
+ */
+export default async function globalSetup(): Promise<void> {
+  loadTestEnv(); // throws if .env.test.local is missing or points at the dev database
+  migrate();
+  seed();
+  await openAllDay();
+  await removeClosures();
+  await setPaused(false);
+}

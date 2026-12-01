@@ -11,7 +11,10 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx db/seed/index.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "e2e": "playwright test --project=desktop --project=tablet --project=mobile --project=mobile-small",
+    "e2e:audit": "playwright test --project=audit",
+    "e2e:ui": "playwright test --ui --project=desktop"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
@@ -31,6 +34,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@next/env": "^16.4.6",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
