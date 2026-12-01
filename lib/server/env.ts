@@ -35,8 +35,6 @@ const shape = {
   BETTER_AUTH_URL: z.url(),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
-  FACEBOOK_CLIENT_ID: z.string().min(1).optional(),
-  FACEBOOK_CLIENT_SECRET: z.string().min(1).optional(),
 
   // ---- Staff bootstrap ----
   /** Email of the first owner (inserted in `staff_members` by the seed / first login). */

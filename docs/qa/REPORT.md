@@ -79,7 +79,7 @@ Tests changed demo data: order `LD-90101` is now `confirmee`; the handover limit
 - **Owner role** through a session (Google only; the dev login only accepts seeded `@dev.local` staff, and `owner@dev.local` is not one), **deactivated-staff** call, and `audit:read`.
 - **Cache correctness after admin mutations on a production build:** staff cannot sign in to a production build (dev login is correctly 404). Relies on CATALOGUE's own production run (52/52). The Vercel multi-instance staleness question in §9 is still open.
 - Concurrent placement with the **same promo**, sold-out and paused placement, guest placement + claim end to end, and brute-force on a fresh code: covered by ORDERS' PGlite harness and by code reading, not re-run over HTTP.
-- Google/Facebook OAuth, Resend delivery, real Turnstile (dummy keys only), Upstash (memory fallback only), Blob upload auth (503 first because no token in dev), `Secure`/`__Secure-` cookie flags over HTTPS, real phone and GPS, Vercel `x-real-ip` behaviour.
+- Google OAuth, Resend delivery, real Turnstile (dummy keys only), Upstash (memory fallback only), Blob upload auth (503 first because no token in dev), `Secure`/`__Secure-` cookie flags over HTTPS, real phone and GPS, Vercel `x-real-ip` behaviour.
 
 ## 7. Open change requests
 
@@ -98,7 +98,7 @@ CR-1, CR-2, CR-3, CR-4, CR-6 (existing). New: **CR-7** fail-closed limiter (QA-0
 1. **Neon:** production DB; `db:migrate`, then `db:seed` only if wanted (`-- --force` for prod). Set `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED`.
 2. **Secrets (Vercel env):** `BETTER_AUTH_SECRET` (32+), `GUEST_TOKEN_SECRET` (32+), `CRON_SECRET` (16+), `OWNER_EMAIL`, `EMAIL_FROM`. `ALLOW_DEV_STAFF_LOGIN` must stay unset (forced off in production anyway).
 3. **URLs:** `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` = the final https domain (no trailing slash). Fix the 3000/3100 inconsistency (QA-13) first.
-4. **Google / Facebook OAuth:** redirect URIs `https://<domain>/api/auth/callback/google` and `/facebook`; staff sign in with Google only.
+4. **Google OAuth:** redirect URI `https://<domain>/api/auth/callback/google` (Facebook sign-in was removed 2026-12-01); staff sign in with Google only.
 5. **Upstash Redis:** `UPSTASH_REDIS_REST_URL` / `_TOKEN` (required in production). Decide QA-02.
 6. **Turnstile:** `TURNSTILE_SECRET_KEY` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, with the production hostname allowed.
 7. **Resend:** verified sending domain, `RESEND_API_KEY`.

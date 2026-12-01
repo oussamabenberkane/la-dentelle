@@ -26,7 +26,7 @@ export interface AddressDTO {
   isDefault: boolean;
 }
 
-export type AuthProvider = "credential" | "google" | "facebook";
+export type AuthProvider = "credential" | "google";
 
 export interface CustomerProfileDTO {
   id: string;
