@@ -4,7 +4,7 @@ import { promoCodes, promoRedemptions } from "@/db/schema";
 import type { PromoDTO } from "@/lib/contracts/promos";
 import { requireCustomer } from "../auth/dal";
 import { getDb } from "../db";
-import { describePromo } from "./describe";
+import { describePromo, showcaseTextOf, showcaseWindowOpen } from "./describe";
 
 /**
  * The signed-in customer's codes (uncached, personal data): their personal codes (the welcome code,
@@ -64,7 +64,8 @@ export async function getMyPromos(): Promise<PromoDTO[]> {
       isWelcome: r.isWelcome,
       label: describePromo(r),
       usable,
+      showcase: usable && showcaseWindowOpen(r, t) ? showcaseTextOf(r) : null,
     });
   }
-  return out.sort((a, b) => Number(b.usable) - Number(a.usable) || Number(b.isWelcome) - Number(a.isWelcome) || a.code.localeCompare(b.code));
+  return out.sort((a, b) => Number(b.usable) - Number(a.usable) || Number(b.showcase !== null) - Number(a.showcase !== null) || Number(b.isWelcome) - Number(a.isWelcome) || a.code.localeCompare(b.code));
 }

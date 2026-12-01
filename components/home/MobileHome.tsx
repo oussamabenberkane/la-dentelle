@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { CatalogueDTO } from "@/lib/contracts/catalogue";
 import type { HomeContentDTO } from "@/lib/contracts/content";
@@ -51,7 +51,7 @@ function Greeting() {
 }
 
 /** Mobile home (home-page-mobile). Hero card, chips and picks all follow the back-office content. */
-export function MobileHome({ content, catalogue, restaurant }: { content: HomeContentDTO; catalogue: CatalogueDTO; restaurant: RestaurantInfoDTO }) {
+export function MobileHome({ content, catalogue, restaurant, banner }: { content: HomeContentDTO; catalogue: CatalogueDTO; restaurant: RestaurantInfoDTO; banner?: ReactNode }) {
   const router = useRouter();
   const [q, setQ] = useState("");
 
@@ -90,6 +90,8 @@ export function MobileHome({ content, catalogue, restaurant }: { content: HomeCo
           />
         </label>
       </form>
+
+      {banner}
 
       {hero && (
         <div className="relative mb-4 overflow-hidden rounded-3xl bg-primary p-4 text-on-primary shadow-[0_12px_28px_-6px_rgba(0,68,61,0.28)]">

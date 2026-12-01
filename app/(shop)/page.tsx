@@ -14,6 +14,7 @@ import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { CategoryBar } from "@/components/home/CategoryBar";
 import { DeliveryEstimator } from "@/components/home/DeliveryEstimator";
 import { DrinksBanner } from "@/components/home/DrinksBanner";
+import { PromoShowcase } from "@/components/home/PromoShowcase";
 import { MobileHome } from "@/components/home/MobileHome";
 import { PageTransition } from "@/components/layout/PageTransition";
 
@@ -41,6 +42,7 @@ function DesktopHome({ content, catalogue, zones }: { content: HomeContentDTO; c
         </div>
       )}
       <HeroCarousel slides={slides} />
+      <PromoShowcase className="mx-auto max-w-7xl px-6 pt-6 lg:px-8" />
       <CategoryBar
         items={[
           ...sections.map((s) => ({ id: s.key, label: s.kicker.label, icon: s.meta?.icon })),
@@ -97,7 +99,7 @@ export default async function HomePage() {
   return (
     <PageTransition>
       <DesktopHome content={content} catalogue={catalogue} zones={zones} />
-      <MobileHome content={content} catalogue={catalogue} restaurant={settings.restaurant} />
+      <MobileHome content={content} catalogue={catalogue} restaurant={settings.restaurant} banner={<PromoShowcase className="mb-4" />} />
     </PageTransition>
   );
 }

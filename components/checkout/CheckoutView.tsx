@@ -193,10 +193,16 @@ function PromoField({
                   setOpen(true);
                   onApply(p.code);
                 }}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-secondary-fixed/60 px-3 py-1 text-label-md font-bold text-on-secondary-fixed-variant hover:bg-secondary-fixed"
+                data-testid={p.showcase ? "checkout-promo-chip-showcase" : "checkout-promo-chip"}
+                data-code={p.code}
+                className={cn(
+                  "inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-label-md font-bold text-on-secondary-fixed-variant",
+                  p.showcase ? "bg-secondary-container hover:bg-secondary-fixed-dim" : "bg-secondary-fixed/60 hover:bg-secondary-fixed",
+                )}
                 title={p.label}
               >
-                <Icon name="redeem" size={14} /> {p.code}
+                <Icon name="redeem" size={14} className="shrink-0" /> {p.code}
+                {p.showcase && <span className="min-w-0 truncate font-medium">{p.showcase.title}</span>}
               </button>
             ))}
           </div>
