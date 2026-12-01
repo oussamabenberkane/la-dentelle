@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { isAuthError } from "@/lib/server/auth/errors";
 import { getMyOrders, getOrderForViewer } from "@/lib/server/orders/queries";
 import { getTrackingForViewer } from "@/lib/server/tracking/tracking";
@@ -10,6 +11,8 @@ import { TrackingEmpty, TrackingView } from "./TrackingView";
  * a signed-in customer is sent to their most recent active order.
  */
 export async function TrackingData({ id, token }: { id?: string; token?: string }) {
+  // Live order data and timestamps: never part of the prerendered shell.
+  await connection();
   if (!id) {
     const mine = await getMyOrders().catch((error: unknown) => {
       if (isAuthError(error)) return null;

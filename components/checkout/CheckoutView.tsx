@@ -424,7 +424,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
   const showTotal = quote && quote.deliveryFee !== null;
   const confirmLabel = (
     <>
-      <span>Confirmer la Commande</span>
+      <span>Confirmer la commande</span>
       {showTotal && (
         <>
           <span className="opacity-60">•</span>
@@ -444,19 +444,11 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
       {/* Heading */}
       <div className="mb-6 flex flex-col justify-between gap-6 md:mb-10 lg:flex-row lg:items-center">
         <div className="text-center md:text-left">
-          <div className="mb-2 hidden items-center gap-2 md:flex">
-            <span className="rounded-full bg-secondary-fixed px-2.5 py-0.5 text-label-sm uppercase tracking-wider text-on-secondary-fixed">Commande rapide &amp; directe</span>
-            <span className="text-outline-variant">•</span>
-            <span className="text-label-md text-on-surface-variant">Alger &amp; Environs</span>
-          </div>
-          <span className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-surface-container text-primary md:hidden">
-            <Icon name="verified" />
-          </span>
-          <h1 className="text-headline-lg-mobile font-semibold text-on-surface md:text-headline-lg md:font-bold md:text-primary">Finalisation de Commande</h1>
+          <h1 className="text-headline-lg-mobile font-semibold text-on-surface md:text-headline-lg md:font-bold md:text-primary">Finaliser la commande</h1>
           <p className="mt-1 text-body-sm text-on-surface-variant md:hidden">Paiement sécurisé en espèces à la livraison (DZD)</p>
         </div>
         <ol className="hidden items-center gap-3 md:flex" aria-label="Étapes">
-          {["Coordonnées", "Livraison", "Paiement Espèces"].map((s, i) => (
+          {["Coordonnées", "Livraison", "Paiement"].map((s, i) => (
             <li key={s} className="flex items-center gap-3">
               {i > 0 && <span className="h-[2px] w-8 bg-primary" aria-hidden />}
               <span className="flex items-center gap-2">
@@ -503,13 +495,8 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
           <Section
             step={1}
             icon="person"
-            title="Vos Coordonnées"
+            title="Vos coordonnées"
             subtitle="Uniquement les informations essentielles pour vous joindre"
-            badge={
-              <span className="hidden items-center gap-1.5 rounded-full bg-primary-fixed/50 px-2.5 py-1 text-label-sm text-on-primary-fixed sm:inline-flex">
-                <Icon name="check_circle" size={14} /> Rapide
-              </span>
-            }
           >
             <div className="grid gap-4 md:grid-cols-2">
               <TextField label="Nom et Prénom *" icon="badge" autoComplete="name" value={f.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} placeholder="Ex : Amine Benali" />
@@ -556,13 +543,8 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
           <Section
             step={2}
             icon="location_on"
-            title="Adresse de Livraison à Alger"
+            title="Adresse de livraison à Alger"
             subtitle="Livraison directe à votre domicile ou bureau"
-            badge={
-              <span className="hidden items-center gap-1.5 rounded-full bg-secondary-container px-2.5 py-1 text-label-sm text-on-secondary-fixed sm:inline-flex">
-                <span className="size-1.5 rounded-full bg-secondary" /> Grand Alger
-              </span>
-            }
           >
             {profile && profile.addresses.length > 0 && (
               <div className="mb-5 flex flex-wrap gap-2" role="radiogroup" aria-label="Adresses enregistrées">
@@ -662,7 +644,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
               <div className="flex items-center gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-low p-3.5">
                 <Icon name="schedule" size={22} className="text-primary" />
                 <div className="flex-1">
-                  <span className="text-label-md font-bold text-primary">{zone ? `Livraison Express Alger (${etaLabel(zone)})` : "Livraison Express Alger"}</span>
+                  <span className="text-label-md font-bold text-primary">{zone ? `Livraison à Alger (${etaLabel(zone)})` : "Livraison à Alger"}</span>
                   <p className="text-body-sm text-on-surface-variant">
                     {zone ? "Préparation immédiate en cuisine et départ direct de notre atelier d'Hydra." : "Choisissez votre commune pour connaître le délai et les frais de livraison."}
                   </p>
@@ -674,14 +656,9 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
           <Section
             step={3}
             icon="payments"
-            title="Mode de Règlement"
+            title="Paiement"
             subtitle="Simple, sécurisé et 100% sans paiement en ligne"
             highlight
-            badge={
-              <span className="hidden items-center gap-1.5 rounded-full bg-secondary-container px-2.5 py-1 text-label-sm text-on-secondary-fixed sm:inline-flex">
-                <Icon name="verified" size={14} /> Paiement garanti
-              </span>
-            }
           >
             <div className="rounded-xl border-2 border-primary/20 bg-surface-container-low/60 p-4 md:p-6">
               <div className="flex items-start gap-3">
@@ -733,7 +710,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
           <div className="rounded-xl bg-surface-container-lowest p-6 shadow-card">
             <div className="mb-5 flex items-center justify-between border-b border-outline-variant/20 pb-4">
               <h2 className="flex items-center gap-2 text-headline-sm font-semibold text-primary">
-                <Icon name="restaurant" /> Détail de la Commande
+                <Icon name="restaurant" /> Votre commande
               </h2>
               <Link href="/panier" className="text-label-md font-bold text-secondary hover:underline">
                 {cart.count} plat{cart.count > 1 ? "s" : ""} · Modifier
@@ -774,9 +751,9 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
             )}
             <Button type="submit" variant="solid" loading={submitting} disabled={!!blockedReason} className="mt-5 h-auto w-full flex-col gap-0.5 rounded-xl py-4 text-headline-sm shadow-lg">
               <span className="flex items-center gap-2">
-                Confirmer la Commande <Icon name="arrow_forward" />
+                Confirmer la commande
               </span>
-              <span className="text-label-sm uppercase tracking-wider text-primary-fixed">Paiement à la livraison en espèces</span>
+              <span className="text-label-md font-normal text-primary-fixed">Paiement en espèces à la livraison</span>
             </Button>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <span className="flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low p-3 text-label-md text-on-surface">
