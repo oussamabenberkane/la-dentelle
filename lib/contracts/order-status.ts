@@ -152,3 +152,34 @@ export function transitionsFrom(from: OrderStatus): TransitionRule[] {
 export const ASSIGNABLE_STATUSES = ["en_attente", "confirmee", "preparation", "prete"] as const satisfies readonly OrderStatus[];
 
 export const canAssignCourier = (status: OrderStatus): boolean => (ASSIGNABLE_STATUSES as readonly OrderStatus[]).includes(status);
+
+// ------------------------------------------------------------------ Guest link expiry (CR-8)
+
+/**
+ * Privacy: a GUEST tracking link (`?t=` token) stops granting access this many hours after the order
+ * reached a final status (`livree`, `refusee`, `annulee`). Customers and staff are not affected, and
+ * the link is untouched while the order is in progress.
+ */
+export const GUEST_LINK_TTL_HOURS = 5;
+
+/** When the order reached its final status, from the status timestamps already stored (null while live). */
+export function terminalAt(o: {
+  status: OrderStatus;
+  deliveredAt: Date | null;
+  refusedAt: Date | null;
+  cancelledAt: Date | null;
+  updatedAt: Date;
+}): Date | null {
+  if (!isTerminalStatus(o.status)) return null;
+  const at = o.status === "livree" ? o.deliveredAt : o.status === "refusee" ? o.refusedAt : o.cancelledAt;
+  return at ?? o.updatedAt;
+}
+
+/** True when a guest link no longer grants access to this order. */
+export function isGuestLinkExpired(
+  o: Parameters<typeof terminalAt>[0],
+  now: number = Date.now(),
+): boolean {
+  const at = terminalAt(o);
+  return at !== null && now - at.getTime() > GUEST_LINK_TTL_HOURS * 3_600_000;
+}

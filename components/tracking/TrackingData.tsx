@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { isAuthError } from "@/lib/server/auth/errors";
-import { getMyOrders, getOrderForViewer } from "@/lib/server/orders/queries";
+import { getMyOrders, getOrderForViewer, isGuestLinkExpiredFor } from "@/lib/server/orders/queries";
 import { getTrackingForViewer } from "@/lib/server/tracking/tracking";
+import { LinkExpired } from "./LinkExpired";
 import { TrackingEmpty, TrackingView } from "./TrackingView";
 
 /**
@@ -24,7 +25,10 @@ export async function TrackingData({ id, token }: { id?: string; token?: string 
     return <TrackingEmpty reason="none" signedIn />;
   }
   const order = await getOrderForViewer(id, token ?? null);
-  if (!order) return <TrackingEmpty reason="unknown" signedIn={false} />;
+  if (!order) {
+    if (await isGuestLinkExpiredFor(id, token ?? null)) return <LinkExpired next={`/suivi?id=${encodeURIComponent(id)}`} />;
+    return <TrackingEmpty reason="unknown" signedIn={false} />;
+  }
   const tracking = await getTrackingForViewer(order.id, token ?? null);
   return <TrackingView order={order} initial={tracking} token={token ?? null} />;
 }

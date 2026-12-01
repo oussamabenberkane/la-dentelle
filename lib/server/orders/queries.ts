@@ -1,7 +1,7 @@
 import "server-only";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { orderLines, orders, promoCodes, staffMembers } from "@/db/schema";
-import { isTerminalStatus } from "@/lib/contracts/order-status";
+import { isGuestLinkExpired, isTerminalStatus } from "@/lib/contracts/order-status";
 import type { OrderDTO, OrderSummaryDTO } from "@/lib/contracts/orders";
 import { orderIdSchema } from "@/lib/contracts/primitives";
 import { requireCustomer } from "../auth/dal";
@@ -21,8 +21,24 @@ type OrderRow = typeof orders.$inferSelect;
 export async function resolveOrderAccess(order: OrderRow, token?: string | null): Promise<"account" | "guest" | null> {
   const viewer = await optionalCustomer();
   if (viewer && order.userId === viewer.userId) return "account";
-  if (order.userId === null && verifyGuestToken(token, order.guestTokenHash)) return "guest";
+  if (order.userId === null && verifyGuestToken(token, order.guestTokenHash) && !isGuestLinkExpired(order)) return "guest";
   return null;
+}
+
+/**
+ * True only when the caller holds the order's valid guest token AND the link has expired (CR-8).
+ * Reveals nothing to someone without the token: they get the usual "not found".
+ */
+export function hasExpiredGuestLink(order: OrderRow, token?: string | null): boolean {
+  return order.userId === null && verifyGuestToken(token, order.guestTokenHash) && isGuestLinkExpired(order);
+}
+
+/** Lookup used by pages and the tracking route to tell an expired link from an unknown one. */
+export async function isGuestLinkExpiredFor(orderId: string, token?: string | null): Promise<boolean> {
+  const id = orderIdSchema.safeParse(orderId);
+  if (!id.success || !token) return false;
+  const [order] = await getDb().select().from(orders).where(eq(orders.id, id.data)).limit(1);
+  return !!order && hasExpiredGuestLink(order, token);
 }
 
 export async function getOrderForViewer(orderId: string, token?: string | null): Promise<OrderDTO | null> {

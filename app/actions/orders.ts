@@ -21,6 +21,7 @@ import { requireCustomer } from "@/lib/server/auth/dal";
 import { guard } from "@/lib/server/auth/errors";
 import { getDb } from "@/lib/server/db";
 import { sendOrderEmail } from "@/lib/server/orders/emails/send";
+import { isGuestLinkExpiredFor } from "@/lib/server/orders/queries";
 import { placeOrderCore } from "@/lib/server/orders/place";
 import { buildQuote } from "@/lib/server/orders/quote";
 import { hashGuestToken } from "@/lib/server/orders/tokens";
@@ -96,6 +97,9 @@ export async function claimGuestOrder(input: ClaimGuestOrderInput): Promise<Acti
     const parsed = ClaimGuestOrderInputSchema.safeParse(input);
     if (!parsed.success) return failValidation(parsed.error);
     const { orderId, token } = parsed.data;
+
+    // CR-8: an expired guest link can no longer be claimed.
+    if (await isGuestLinkExpiredFor(orderId, token)) return fail("NOT_FOUND", MSG.claimInvalid);
 
     const [row] = await getDb()
       .update(orders)
