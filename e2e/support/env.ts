@@ -76,6 +76,8 @@ export function loadTestEnv(): TestEnv {
   const merged: Record<string, string> = {
     // Only honoured by `next dev`: production builds force the dev staff login off (see docs/qa/E2E.md).
     ALLOW_DEV_STAFF_LOGIN: "true",
+    // Test-only cache-busting route (/api/test/revalidate); forced off in production builds.
+    E2E_TEST_HOOKS: "true",
     ...vars,
     BETTER_AUTH_URL: vars.BETTER_AUTH_URL || `http://localhost:${port}`,
     NEXT_PUBLIC_SITE_URL: vars.NEXT_PUBLIC_SITE_URL || `http://localhost:${port}`,

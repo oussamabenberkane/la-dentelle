@@ -35,7 +35,7 @@ export const HERO_SLIDES = [
     image: "/images/products/rechta-1.jpg",
     alt: "Rechta algéroise impériale",
     badgeIcon: "electric_moped",
-    badgeLabel: "35 min chrono",
+    badgeLabel: "Livraison à domicile",
     badgeTone: "primary",
     title: "Livraison Express sur Tout Alger",
     text: "Vos plats emblématiques (Rechta impériale, Couscous Constantinois, Tajines) livrés à votre porte pour une dégustation restaurant à domicile.",
