@@ -34,7 +34,7 @@ export default async function MenuPage() {
             </span>
             <div className="flex flex-col">
               <span className="text-label-md font-bold leading-tight text-on-surface">100% Viandes Locales &amp; Épices Nobles</span>
-              <span className="mt-0.5 text-body-sm leading-tight text-on-surface-variant">Livraison isotherme express Alger &amp; Hydra</span>
+              <span className="mt-0.5 text-body-sm leading-tight text-on-surface-variant">Livraison à Alger &amp; Hydra</span>
             </div>
           </div>
         </div>

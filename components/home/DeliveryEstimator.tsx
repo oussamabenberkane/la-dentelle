@@ -42,7 +42,7 @@ export function DeliveryEstimator({ zones }: { zones: ZoneDTO[] }) {
           </span>
           <h2 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">Estimez votre heure de dégustation à Alger</h2>
           <p className="text-sm text-white/80">
-            Nos livreurs équipés de caissons thermiques livrent directement à votre porte{names.length > 0 ? ` : ${names.join(", ")} et environs.` : "."}
+            Nos livreurs vous livrent directement à votre porte{names.length > 0 ? ` : ${names.join(", ")} et environs.` : "."}
           </p>
         </div>
         <form

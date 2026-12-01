@@ -24,9 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/menu/[slug]">): P
 }
 
 const ASSURANCES = [
-  { icon: "thermostat", title: "Caisson isotherme 65°C", text: "Servi chaud comme au restaurant" },
   { icon: "payments", title: "Paiement en espèces", text: "Réglez au livreur, en dinars" },
-  { icon: "verified", title: "Viandes 100% halal", text: "Traçabilité intégrale" },
 ];
 
 export default function ProductPage({ params }: PageProps<"/menu/[slug]">) {
@@ -160,7 +158,7 @@ async function ProductDetail({ slug }: { slug: string }) {
             </div>
           </div>
 
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-2">
             {ASSURANCES.map((a) => (
               <li key={a.title} className="flex items-center gap-3 rounded-xl bg-surface-container-low p-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-container-lowest text-primary">

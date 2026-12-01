@@ -194,10 +194,6 @@ export function TotalsBlock({ quote, pending, count, estimate, feeHint = "Calcul
           </span>
         )}
       </div>
-      <div className="flex items-center justify-between text-body-md">
-        <span className="text-on-surface-variant">Emballage isotherme thermorégulé</span>
-        <span className="text-label-md font-bold text-primary-container">Inclus</span>
-      </div>
       <div className="flex items-end justify-between gap-3 border-t border-outline-variant/30 pt-4">
         <div>
           <p className="text-headline-sm font-semibold text-primary">{quote && !feeKnown ? "Total avant livraison" : "Total net à régler"}</p>

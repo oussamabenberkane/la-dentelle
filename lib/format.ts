@@ -24,10 +24,11 @@ export function formatPhone(national: string): string {
   return `${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5, 7)} ${d.slice(7, 9)}`;
 }
 
-/** Normalises user input like "+213 550 48 92 11" / "0550489211" to 9 national digits */
+/** Normalises user input like "+213 550 48 92 11" / "00213550489211" / "0550489211" to 9 national digits */
 export function normalizePhone(input: string): string {
   let d = input.replace(/\D/g, "");
-  if (d.startsWith("213")) d = d.slice(3);
+  if (d.startsWith("00213")) d = d.slice(5);
+  else if (d.startsWith("213")) d = d.slice(3);
   if (d.startsWith("0")) d = d.slice(1);
   return d;
 }

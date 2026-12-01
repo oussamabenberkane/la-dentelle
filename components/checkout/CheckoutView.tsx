@@ -8,10 +8,10 @@ import { placeOrder } from "@/app/actions/orders";
 import { updateProfile } from "@/app/actions/account";
 import { cn } from "@/lib/cn";
 import type { ChangePreference, CustomerProfileDTO } from "@/lib/contracts/account";
-import type { PromoDTO } from "@/lib/contracts/promos";
+import { promoCodeSchema, type PromoDTO } from "@/lib/contracts/promos";
 import type { QuoteDTO } from "@/lib/contracts/orders";
 import type { ZoneDTO } from "@/lib/contracts/settings";
-import { formatNumber, formatPhone, formatPrice, isValidAlgerianMobile, isValidEmail } from "@/lib/format";
+import { formatNumber, formatPhone, formatPrice, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
 import { clearCart } from "@/lib/store/actions";
 import { useCart } from "@/lib/store/hooks";
 import { useAppState, useHydrated } from "@/lib/store/store";
@@ -130,6 +130,7 @@ function PromoField({
   applied,
   onApply,
   fieldError,
+  quoteError,
   loginHref,
 }: {
   member: boolean;
@@ -139,10 +140,12 @@ function PromoField({
   applied: string;
   onApply: (code: string) => void;
   fieldError?: string;
+  quoteError?: string | null;
   loginHref: string;
 }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
+  const [localError, setLocalError] = useState<string | null>(null);
   const inputId = useId();
 
   if (!member) {
@@ -159,6 +162,19 @@ function PromoField({
   const usable = promos.filter((p) => p.usable);
   const result = applied && quote?.promo?.code === applied ? quote.promo : null;
   const rejected = result?.status === "invalid" || result?.status === "account_required";
+  // The quote action refused the whole request (e.g. malformed code): still tell the diner why.
+  const quoteFailure = applied && !pending && !result && quoteError ? quoteError : null;
+
+  function apply() {
+    const parsed = promoCodeSchema.safeParse(value);
+    if (!parsed.success) {
+      setLocalError(parsed.error.issues[0]?.message ?? "Code promo invalide.");
+      return;
+    }
+    setLocalError(null);
+    setValue(parsed.data);
+    onApply(parsed.data);
+  }
 
   if (!open && !applied) {
     return (
@@ -191,13 +207,8 @@ function PromoField({
 
   return (
     <div className="flex flex-col gap-2">
-      <form
-        className="flex items-start gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onApply(value.trim().toUpperCase());
-        }}
-      >
+      {/* Not a <form>: this block sits inside the checkout form, and forms cannot nest. */}
+      <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <label htmlFor={inputId} className="sr-only">
             Code promo
@@ -205,24 +216,34 @@ function PromoField({
           <input
             id={inputId}
             value={value}
-            onChange={(e) => setValue(e.target.value.toUpperCase())}
+            onChange={(e) => {
+              setValue(e.target.value.toUpperCase());
+              setLocalError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                apply();
+              }
+            }}
             placeholder="Code promo"
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            aria-invalid={!!fieldError || rejected || undefined}
+            enterKeyHint="done"
+            aria-invalid={!!fieldError || !!localError || rejected || !!quoteFailure || undefined}
             aria-describedby={`${inputId}-msg`}
             className={cn(inputClasses, "h-11 uppercase tracking-wide")}
           />
         </div>
-        <Button type="submit" variant="secondary" size="md" loading={!!applied && pending} className="shrink-0">
+        <Button type="button" variant="secondary" size="md" loading={!!applied && pending} onClick={apply} className="shrink-0">
           Appliquer
         </Button>
-      </form>
+      </div>
       <div id={`${inputId}-msg`} aria-live="polite" className="min-h-5 text-body-sm">
-        {fieldError ? (
+        {fieldError || localError ? (
           <p role="alert" className="flex items-start gap-1 text-error">
-            <Icon name="error" size={16} className="mt-0.5" /> {fieldError}
+            <Icon name="error" size={16} className="mt-0.5" /> {fieldError ?? localError}
           </p>
         ) : result?.status === "applied" ? (
           <p className="flex flex-wrap items-center gap-x-2 text-primary-container">
@@ -245,6 +266,10 @@ function PromoField({
         ) : rejected ? (
           <p role="alert" className="flex items-start gap-1 text-error">
             <Icon name="error" size={16} className="mt-0.5" /> {result?.message ?? "Ce code n'est pas valide."}
+          </p>
+        ) : quoteFailure ? (
+          <p role="alert" className="flex items-start gap-1 text-error">
+            <Icon name="error" size={16} className="mt-0.5" /> {quoteFailure}
           </p>
         ) : null}
       </div>
@@ -435,7 +460,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
   );
 
   const promoBlock = (
-    <PromoField member={member} promos={promos} quote={quote} pending={pending} applied={promoCode} onApply={setPromoCode} fieldError={errors.promo} loginHref={loginHref} />
+    <PromoField member={member} promos={promos} quote={quote} pending={pending} applied={promoCode} onApply={setPromoCode} fieldError={errors.promo} quoteError={quoteError} loginHref={loginHref} />
   );
   const totals = <TotalsBlock quote={quote} pending={pending} count={cart.count} estimate={cart.estimate} feeHint="Choisissez votre commune" />;
 
@@ -590,7 +615,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
                   <p className="text-body-sm text-on-surface-variant">
                     {f.street}, {zone?.name}
                   </p>
-                  <p className="text-[11px] tracking-wide text-on-surface-variant">+213 {f.phone}</p>
+                  <p className="text-[11px] tracking-wide text-on-surface-variant">+213 {formatPhone(normalizePhone(f.phone))}</p>
                 </div>
                 <button type="button" onClick={() => setEditingAddress(true)} className="-my-2 py-2 text-label-md font-bold text-secondary">
                   Modifier
@@ -755,14 +780,13 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
               </span>
               <span className="text-label-md font-normal text-primary-fixed">Paiement en espèces à la livraison</span>
             </Button>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <span className="flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low p-3 text-label-md text-on-surface">
-                <Icon name="local_shipping" size={20} className="text-primary" /> Livraison rapide · {zone ? etaLabel(zone) : "35–50 min"}
-              </span>
-              <span className="flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low p-3 text-label-md text-on-surface">
-                <Icon name="receipt_long" size={20} className="text-primary" /> Reçu officiel délivré sur place
-              </span>
-            </div>
+            {zone && (
+              <div className="mt-4">
+                <span className="flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low p-3 text-label-md text-on-surface">
+                  <Icon name="local_shipping" size={20} className="text-primary" /> Livraison estimée : {etaLabel(zone)}
+                </span>
+              </div>
+            )}
           </div>
           {restaurant && (
             <div className="flex items-start gap-3 rounded-xl bg-surface-container p-5">

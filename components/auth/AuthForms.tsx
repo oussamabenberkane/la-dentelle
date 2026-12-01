@@ -44,7 +44,7 @@ export function PhoneInput({ id, value, onChange, invalid, describedBy }: { id: 
         value={value}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        onChange={(e) => onChange(e.target.value.replace(/[^\d\s+]/g, "").slice(0, 16))}
+        onChange={(e) => onChange(e.target.value.replace(/[^\d\s+]/g, "").slice(0, 20))}
         className={cn(inputClasses, "min-w-0 tabular tracking-wide")}
       />
     </div>
