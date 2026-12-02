@@ -251,13 +251,13 @@ export function Catalogue({ catalogue }: { catalogue: CatalogueDTO }) {
               </div>
             </div>
             <div className="flex items-start gap-3 border-t border-outline-variant/15 pt-3">
-              <span className="mt-1.5 flex shrink-0 items-center gap-1 text-label-sm uppercase tracking-wider text-outline">
+              <span className="mt-1.5 flex shrink-0 items-center gap-1 text-label-sm uppercase tracking-wider text-on-surface-variant">
                 <Icon name="label" size={16} className="text-secondary" /> Labels :
               </span>
               <div className="flex-1">
                 <LabelFilters labels={catalogue.labels} value={query.labels} onToggle={toggleLabel} onClear={() => update({ labels: [] })} />
               </div>
-              <p className="mt-1.5 hidden shrink-0 text-label-sm normal-case tracking-normal text-outline lg:block" aria-live="polite">
+              <p className="mt-1.5 hidden shrink-0 text-label-sm normal-case tracking-normal text-on-surface-variant lg:block" aria-live="polite">
                 <span className="mr-1 font-bold text-primary" data-testid="results-count">
                   {results.length}
                 </span>
@@ -432,7 +432,7 @@ export function Catalogue({ catalogue }: { catalogue: CatalogueDTO }) {
 
 export function CatalogueSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[1320px] px-4 py-6 md:px-6" aria-busy="true" aria-label="Chargement de la carte">
+    <div className="mx-auto w-full max-w-[1320px] px-4 py-6 md:px-6" role="status" aria-busy="true" aria-label="Chargement de la carte">
       <div className="mb-6 flex gap-2 overflow-hidden">
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="h-9 w-36 shrink-0 animate-pulse rounded-xl bg-surface-container" />

@@ -114,8 +114,8 @@ function Timeline({ tracking }: { tracking: TrackingDTO }) {
               {current && <span className="absolute inset-0 animate-ping rounded-full bg-secondary-container/40 motion-reduce:hidden" />}
               <Icon name={done && i === 0 ? "check" : s.icon} size={22} className="relative" />
             </span>
-            <span className={cn("mt-3 text-label-md", done ? "text-on-surface" : current ? "text-secondary" : "text-outline")}>{s.label}</span>
-            <span className={cn("text-body-sm", current ? "font-bold text-secondary" : "text-on-surface-variant", !done && !current && "text-outline")}>{at ? formatTime(at) : current ? "En cours" : "Bientôt"}</span>
+            <span className={cn("mt-3 text-label-md", done ? "text-on-surface" : current ? "text-secondary" : "text-on-surface-variant")}>{s.label}</span>
+            <span className={cn("text-body-sm", current ? "font-bold text-secondary" : "text-on-surface-variant", !done && !current && "text-on-surface-variant")}>{at ? formatTime(at) : current ? "En cours" : "Bientôt"}</span>
           </li>
         );
       })}
@@ -444,7 +444,7 @@ export function TrackingView({ order, initial, token }: { order: OrderDTO; initi
                   return (
                     <li key={s.status} className="flex flex-col items-center gap-2" data-state={i < idx || status === "livree" ? "done" : current ? "current" : "todo"}>
                       <span className={cn("h-1.5 w-full rounded-full", reached ? (current ? "bg-secondary" : "bg-primary") : "bg-surface-container-high")} />
-                      <span className={cn("text-center text-[10px] font-bold leading-tight tracking-wide", reached ? (current ? "text-secondary" : "text-on-surface") : "text-outline")}>{s.short}</span>
+                      <span className={cn("text-center text-[11px] font-bold leading-tight tracking-wide", reached ? (current ? "text-secondary" : "text-on-surface") : "text-on-surface-variant")}>{s.short}</span>
                     </li>
                   );
                 })}

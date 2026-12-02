@@ -13,7 +13,7 @@ import type { TrackingMapProps } from "./map-types";
 // MapLibre is ~800 KB: it loads only on /suivi, only for account owners, only in the browser.
 const LiveMap = dynamic(() => import("./LiveMap"), {
   ssr: false,
-  loading: () => <div aria-busy="true" aria-label="Chargement de la carte" className="absolute inset-0 animate-pulse bg-surface-container-high" />,
+  loading: () => <div role="status" aria-busy="true" aria-label="Chargement de la carte" className="absolute inset-0 animate-pulse bg-surface-container-high" />,
 });
 
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;

@@ -202,9 +202,9 @@ export function CompactCard({ product, priority, variant = "home" }: { product: 
       </div>
       <div className="mt-auto flex flex-wrap items-end justify-between gap-x-1 gap-y-2 pt-1">
         <div className="flex min-w-0 flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-outline">Prix</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Prix</span>
           <span className="whitespace-nowrap text-[15px] font-bold leading-tight text-primary xs:text-[17px]" data-testid="product-price">
-            {formatNumber(product.price)} <span className="text-[11px] font-semibold text-outline">DA</span>
+            {formatNumber(product.price)} <span className="text-[11px] font-semibold text-on-surface-variant">DA</span>
           </span>
         </div>
         <AddToCartButton product={product} size="xs" shape="pill" />

@@ -38,7 +38,7 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function PageSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[1320px] px-margin py-8 md:px-6" aria-busy="true" aria-label="Chargement">
+    <div className="mx-auto w-full max-w-[1320px] px-margin py-8 md:px-6" role="status" aria-busy="true" aria-label="Chargement">
       <Skeleton className="h-8 w-64" />
       <Skeleton className="mt-3 h-4 w-96 max-w-full" />
       <div className="mt-8 grid gap-6 md:grid-cols-3">

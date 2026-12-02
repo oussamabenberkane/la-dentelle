@@ -125,7 +125,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlideDTO[] }) {
                   aria-label={`Aller au slide ${i + 1}`}
                   aria-current={i === index}
                   onClick={() => go(i)}
-                  className="grid h-6 place-items-center px-0.5"
+                  className="grid h-6 min-w-6 place-items-center px-0.5"
                 >
                   <span className={cn("block h-2 rounded-full transition-all duration-300", i === index ? "w-8 bg-secondary-container" : "w-2.5 bg-white/50 hover:bg-white")} />
                 </button>

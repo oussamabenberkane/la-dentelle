@@ -123,7 +123,7 @@ export function TurnstileWidget({
 
   return (
     <div className={cn("w-full", className)}>
-      <div ref={container} aria-label="Vérification anti-robot" />
+      <div ref={container} role="group" aria-label="Vérification anti-robot" />
       {failed && (
         <p role="alert" className="flex items-start gap-2 rounded-lg bg-error-container px-3 py-2.5 text-body-sm text-on-error-container">
           <Icon name="error" size={18} className="mt-px shrink-0" />

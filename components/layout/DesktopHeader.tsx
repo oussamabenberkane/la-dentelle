@@ -14,7 +14,7 @@ import { DESKTOP_NAV, loginHref, navHref } from "./nav";
 
 export function BrandMark({ compact = false, className }: { compact?: boolean; className?: string }) {
   return (
-    <Link href="/" className={cn("group flex shrink-0 items-center gap-3", className)} aria-label="La Dentelle — Accueil">
+    <Link href="/" className={cn("group flex shrink-0 items-center gap-3", className)}>
       <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-fixed shadow-sm transition-transform group-hover:scale-105">
         <Icon name="restaurant" size={24} />
       </span>
@@ -23,6 +23,7 @@ export function BrandMark({ compact = false, className }: { compact?: boolean; c
         {!compact && (
           <span className="mt-1 text-label-sm uppercase tracking-[0.14em] text-secondary">Gastronomie Algérienne</span>
         )}
+        <span className="sr-only">, accueil</span>
       </span>
     </Link>
   );
