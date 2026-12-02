@@ -16,8 +16,27 @@ import { DEV_STAFF_DOMAIN, isDevStaffLoginAllowed } from "./staff";
  *  1. `getAuth()` only registers this plugin when `isDevStaffLoginAllowed()` is true
  *     (NODE_ENV === "development" AND ALLOW_DEV_STAFF_LOGIN=true; env.ts forces false in production);
  *  2. the endpoint re-checks the same gate on every call and fails closed (404);
- *  3. only an ACTIVE allowlisted `@dev.local` address can sign in this way.
+ *  3. only an ACTIVE allowlisted `@dev.local` address can sign in this way;
+ *  4. like the regular Better Auth endpoints it refuses a cross-site browser request: an `Origin` header that is
+ *     not the site's own (or a trusted origin) answers 403, and so does `Sec-Fetch-Site: cross-site`.
  */
+/** Refuses cross-site browser requests (CSRF). Requests without an Origin header (scripts, curl) are not browser requests. */
+function assertSameSite(headers: Headers | undefined, baseURL: string, trusted: string[]): void {
+  const origin = headers?.get("origin");
+  if (origin && origin !== "null") {
+    let own = "";
+    try {
+      own = new URL(baseURL).origin;
+    } catch {
+      own = "";
+    }
+    if (origin !== own && !trusted.includes(origin)) throw new APIError("FORBIDDEN", { message: "Origine non autorisée." });
+  } else if (origin === "null") {
+    throw new APIError("FORBIDDEN", { message: "Origine non autorisée." });
+  }
+  if (headers?.get("sec-fetch-site") === "cross-site") throw new APIError("FORBIDDEN", { message: "Origine non autorisée." });
+}
+
 export function devStaffLogin(): BetterAuthPlugin {
   return {
     id: "dev-staff-login",
@@ -27,6 +46,7 @@ export function devStaffLogin(): BetterAuthPlugin {
         { method: "POST", body: z.object({ email: z.string().max(254) }) },
         async (ctx) => {
           if (!isDevStaffLoginAllowed()) throw new APIError("NOT_FOUND", { message: "Not found" });
+          assertSameSite(ctx.request?.headers ?? ctx.headers, ctx.context.baseURL, ctx.context.trustedOrigins);
           const email = ctx.body.email.trim().toLowerCase();
           if (!email.endsWith(DEV_STAFF_DOMAIN)) {
             throw new APIError("FORBIDDEN", { message: "Seuls les comptes de développement @dev.local sont acceptés." });

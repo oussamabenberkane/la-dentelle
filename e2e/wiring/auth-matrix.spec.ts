@@ -293,7 +293,6 @@ test.describe("IDOR: order ids and tracking links", () => {
 
 test.describe("cross-site requests (kept last: a failure here must not hide the checks above)", () => {
   test("a form posted from another origin cannot sign a dev staff member in (dev-only endpoint, 404 in production)", async () => {
-    test.fail(true, "TODO: /api/auth/dev-staff/sign-in does not check Origin (dev-only; the route is 404 in production builds)");
     const res = await anon.post("/api/auth/dev-staff/sign-in", { data: { email: STAFF.manager }, headers: { ...json, origin: "https://evil.example" } });
     expect(res.status(), "the dev staff sign-in skips Better Auth's origin check").toBeGreaterThanOrEqual(400);
     expect(res.headersArray().filter((h) => h.name.toLowerCase() === "set-cookie")).toHaveLength(0);
