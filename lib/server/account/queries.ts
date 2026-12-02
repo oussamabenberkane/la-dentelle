@@ -12,7 +12,7 @@ import { getDb } from "../db";
  * normally check `getViewer()` first and redirect to `/connexion`).
  */
 
-const PROVIDERS: readonly AuthProvider[] = ["credential", "google", "facebook"];
+const PROVIDERS: readonly AuthProvider[] = ["credential", "google"];
 
 /** Builds the profile DTO for a user id (no authorization: callers have already authorized). */
 export async function loadCustomerProfile(userId: string): Promise<CustomerProfileDTO> {

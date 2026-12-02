@@ -6,9 +6,9 @@ export { ADDRESS_ICONS, CHANGE_PREFERENCES, type AddressIcon, type ChangePrefere
 
 export const CHANGE_PREFERENCE_LABEL: Record<ChangePreference, string> = {
   exact: "Je fais l'appoint",
-  "2000": "Monnaie sur 2 000 DA",
-  "1000": "Monnaie sur 1 000 DA",
-  "5000": "Monnaie sur 5 000 DA",
+  "2000": "Monnaie sur 2 000 DA",
+  "1000": "Monnaie sur 1 000 DA",
+  "5000": "Monnaie sur 5 000 DA",
 };
 
 // ------------------------------------------------------------------ DTOs
@@ -26,7 +26,7 @@ export interface AddressDTO {
   isDefault: boolean;
 }
 
-export type AuthProvider = "credential" | "google" | "facebook";
+export type AuthProvider = "credential" | "google";
 
 export interface CustomerProfileDTO {
   id: string;

@@ -22,7 +22,7 @@ corepack pnpm exec tsc --noEmit      # type check
 # Added by FOUNDATION (wave 1) — check package.json for the exact names:
 corepack pnpm db:generate | db:migrate | db:seed | db:studio
 ```
-**No automated tests.** The owner decided (2026-11-24) to delete the Playwright suite (`e2e/`, `playwright.config.ts`) in wave 1. Do not add test frameworks or specs. `@playwright/test` stays only for the dev scripts below. Verify with lint + tsc + build + the manual checks in "Definition of done".
+**Automated e2e tests (reinstated).** The owner deleted the Playwright suite on 2026-11-24 and **reversed that decision on 2026-11-29**: a new storefront e2e suite is being built (design: `TEST_PLAN.md` Part B; streams E2E_FOUNDATION, E2E_FLOWS, E2E_WIRING, E2E_AUDIT, E2E_REPORT in `ORCHESTRATION.md`). Until E2E_FOUNDATION lands, verify with lint + tsc + build + the manual checks in "Definition of done". Once it lands: tests live in `e2e/**` with `playwright.config.ts`, run against a **separate Neon test branch** (never the dev DB), `corepack pnpm e2e` (assertions) and `corepack pnpm e2e:audit` (findings reports); only the E2E_* agents add specs, and test code never edits product code. `@playwright/test` is also used by the dev scripts below.
 
 Dev helpers in `scripts/` (dev server on :3100):
 - `node scripts/shot.mjs <path> <out.png> [desktop|tablet|mobile] [fullPage] [setupJs]`: screenshot + horizontal-overflow report. On Git Bash prefix with `MSYS_NO_PATHCONV=1`.
@@ -104,7 +104,7 @@ The admin is a **tool surface**: clarity, density and speed come before decorati
 
 ## Definition of done
 1. `corepack pnpm lint`, `corepack pnpm exec tsc --noEmit` and `corepack pnpm build` pass. Report what you actually ran and its result; never claim a check you didn't run.
-2. Manual UI checks on touched screens (use `scripts/shot.mjs` at 360/768/1024/1440 px). These carry over what the deleted `layout.spec.ts`/`ux-audit.spec.ts` enforced: no horizontal overflow or clipped content at 320–390 px; no console or hydration errors; internal links resolve; every control has an accessible name; images load; tap targets ≥ 32 px on phones; sheets trap focus and close on Escape without popping the keyboard; sign-in returns to the originating page (`?next=`); empty and unknown states offer a way forward; view transitions still run and reduced motion drops the slide.
+2. Manual UI checks on touched screens (use `scripts/shot.mjs` at 360/768/1024/1440 px; the e2e suite covers the same ground once it exists). These carry over what the deleted `layout.spec.ts`/`ux-audit.spec.ts` enforced: no horizontal overflow or clipped content at 320–390 px; no console or hydration errors; internal links resolve; every control has an accessible name; images load; tap targets ≥ 32 px on phones; sheets trap focus and close on Escape without popping the keyboard; sign-in returns to the originating page (`?next=`); empty and unknown states offer a way forward; view transitions still run and reduced motion drops the slide.
 3. Server checks: unauthenticated and wrong-role calls are rejected inside the action/handler; inputs are validated; cache tags are invalidated after mutations.
 4. `.env.example` and `ORCHESTRATION.md` (status board, API table, decisions) are up to date.
 

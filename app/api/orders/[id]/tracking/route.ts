@@ -1,5 +1,6 @@
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { TrackingQuerySchema } from "@/lib/contracts/orders";
+import { isGuestLinkExpiredFor } from "@/lib/server/orders/queries";
 import { getTrackingForViewer } from "@/lib/server/tracking/tracking";
 
 /**
@@ -15,7 +16,13 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
   if (!parsed.success) return NextResponse.json({ message: "Commande introuvable." }, { status: 404, headers: NO_STORE });
   try {
     const tracking = await getTrackingForViewer(parsed.data.id, parsed.data.t ?? null);
-    if (!tracking) return NextResponse.json({ message: "Commande introuvable." }, { status: 404, headers: NO_STORE });
+    if (!tracking) {
+      // CR-8: only a holder of the valid token learns the link expired; everyone else gets the plain 404.
+      if (await isGuestLinkExpiredFor(parsed.data.id, parsed.data.t ?? null)) {
+        return NextResponse.json({ message: "Ce lien de suivi a expiré.", expired: true }, { status: 404, headers: NO_STORE });
+      }
+      return NextResponse.json({ message: "Commande introuvable." }, { status: 404, headers: NO_STORE });
+    }
     return NextResponse.json(tracking, { headers: NO_STORE });
   } catch (error) {
     console.error("[tracking] failed:", error instanceof Error ? error.message : "unknown");

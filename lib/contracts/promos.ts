@@ -15,6 +15,36 @@ export const promoCodeSchema = z
 
 export type PromoStatus = "active" | "scheduled" | "expired" | "used_up" | "disabled";
 
+/** State of a code's storefront showcase (back office). */
+export type ShowcaseState = "live" | "scheduled" | "ended" | "off";
+
+export const SHOWCASE_TITLE_MAX = 80;
+export const SHOWCASE_MESSAGE_MAX = 160;
+
+/** Customer-facing text of a showcased code. */
+export interface ShowcaseTextDTO {
+  /** Headline, e.g. "-20 % ce week-end" (generated from the code when the admin left it empty). */
+  title: string;
+  message: string | null;
+}
+
+/** A showcased code as the home banner shows it. Display only: the checkout revalidates the code. */
+export interface ShowcaseDTO extends ShowcaseTextDTO {
+  id: string;
+  code: string;
+  /** Short French description of the discount ("500 DA offerts dès 2 000 DA d'achat"). */
+  label: string;
+  minSubtotal: number;
+  /** End of the CODE's validity (epoch ms), null = no expiry. */
+  endsAt: number | null;
+  /** Personal code, visible only to its owner. */
+  personal: boolean;
+  /** Ordering key (epoch ms): the most recently showcased wins. */
+  sortKey: number;
+  /** Max uses per customer (null = unlimited): lets the page hide codes a signed-in customer used up. */
+  perCustomerLimit: number | null;
+}
+
 /** A code as the customer sees it (`getMyPromos`). Timestamps are epoch ms. */
 export interface PromoDTO {
   id: string;
@@ -29,6 +59,8 @@ export interface PromoDTO {
   label: string;
   /** False when expired, used up by this customer, or not started. */
   usable: boolean;
+  /** Set while the code is showcased on the storefront (window open): the checkout highlights it. */
+  showcase: ShowcaseTextDTO | null;
 }
 
 /** Back-office view of a code. */
@@ -49,6 +81,12 @@ export interface PromoAdminDTO {
   status: PromoStatus;
   redemptionCount: number;
   createdAt: number;
+  showcaseActive: boolean;
+  showcaseStartsAt: number | null;
+  showcaseEndsAt: number | null;
+  showcaseTitle: string | null;
+  showcaseMessage: string | null;
+  showcaseState: ShowcaseState;
 }
 
 export interface PromoUsageDTO {
@@ -68,7 +106,33 @@ export interface WelcomePromoConfigDTO {
 
 // ------------------------------------------------------------------ Inputs (promos:write)
 
+const optionalText = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${label} : ${max} caractères au maximum.`)
+    .nullish();
+
+/** Showcase settings sent with a code (create) or on their own (`setPromoShowcase`). */
+const showcaseFields = {
+  startsAt: z.number().int().positive().nullish(),
+  endsAt: z.number().int().positive().nullish(),
+  title: optionalText(SHOWCASE_TITLE_MAX, "Le titre"),
+  message: optionalText(SHOWCASE_MESSAGE_MAX, "Le message"),
+};
+
+const checkShowcaseDates = (p: { startsAt?: number | null; endsAt?: number | null }, ctx: z.RefinementCtx) => {
+  if (p.startsAt && p.endsAt && p.endsAt <= p.startsAt) {
+    ctx.addIssue({ code: "custom", path: ["endsAt"], message: "La fin de la mise en avant doit être postérieure au début." });
+  }
+};
+
 const promoShape = z.object({
+  /** Create and showcase: omit to leave the showcase untouched (an edit never changes it). */
+  showcase: z
+    .object(showcaseFields)
+    .superRefine(checkShowcaseDates)
+    .optional(),
   id: uuidSchema.optional(),
   code: promoCodeSchema,
   kind: z.enum(PROMO_KINDS),
@@ -96,6 +160,19 @@ const checkPromo = (p: { kind: PromoKind; value: number; startsAt: number | null
 
 export const PromoInputSchema = promoShape.superRefine(checkPromo);
 export type PromoInput = z.input<typeof PromoInputSchema>;
+
+/**
+ * Switch the showcase on/off and/or (re)schedule it. `undefined` keeps the stored value, `null` clears
+ * the date (open side). Re-running = `active: true` with new dates.
+ */
+export const SetPromoShowcaseInputSchema = z
+  .object({
+    id: uuidSchema,
+    active: z.boolean(),
+    ...showcaseFields,
+  })
+  .superRefine(checkShowcaseDates);
+export type SetPromoShowcaseInput = z.input<typeof SetPromoShowcaseInputSchema>;
 
 export const SetPromoActiveInputSchema = z.object({ id: uuidSchema, active: z.boolean() });
 export type SetPromoActiveInput = z.input<typeof SetPromoActiveInputSchema>;

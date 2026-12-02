@@ -24,7 +24,9 @@ export async function SessionData() {
       }
     }
   } catch (error) {
-    console.error("[storefront] session read failed:", error instanceof Error ? error.message : error);
+    const message = error instanceof Error ? error.message : String(error);
+    // While prerendering the static shell, `use cache: private` always rejects: expected, not a failure.
+    if (!message.includes('"use cache: private" rejects')) console.error("[storefront] session read failed:", message);
     viewer = null;
     favorites = [];
   }

@@ -9,7 +9,7 @@ import type { AddressDTO, CustomerProfileDTO } from "@/lib/contracts/account";
 import type { OrderSummaryDTO } from "@/lib/contracts/orders";
 import type { PromoDTO } from "@/lib/contracts/promos";
 import type { ZoneDTO } from "@/lib/contracts/settings";
-import { formatPhone, formatPrice } from "@/lib/format";
+import { formatPhoneIntl, formatPrice } from "@/lib/format";
 import { telHref, whatsappHref } from "@/lib/storefront/phone-links";
 import { useFavorites } from "@/lib/store/hooks";
 import { setSession } from "@/lib/store/session";
@@ -166,8 +166,8 @@ export function AccountView({ profile, orders, promos, zones, isStaff }: { profi
                   <p className="mt-1 text-body-sm text-on-surface-variant">Client depuis {new Date(profile.memberSince).getUTCFullYear()}</p>
                   <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-body-sm text-on-surface">
                     {profile.phone && (
-                      <span className="flex items-center gap-1.5" data-testid="profile-phone">
-                        <Icon name="phone_iphone" size={16} /> +213 {formatPhone(profile.phone)}
+                      <span className="flex items-center gap-1.5 whitespace-nowrap" data-testid="profile-phone">
+                        <Icon name="phone_iphone" size={16} /> {formatPhoneIntl(profile.phone)}
                       </span>
                     )}
                     <span className="flex items-center gap-1.5">
@@ -272,7 +272,7 @@ export function AccountView({ profile, orders, promos, zones, isStaff }: { profi
               <p className="truncate text-headline-sm font-bold text-on-surface" data-testid="profile-name-mobile">
                 {fullName}
               </p>
-              <p className="text-body-sm text-on-surface-variant">{profile.phone ? `+213 ${formatPhone(profile.phone)}` : profile.email}</p>
+              <p className="text-body-sm text-on-surface-variant">{profile.phone ? <span className="whitespace-nowrap">{formatPhoneIntl(profile.phone)}</span> : profile.email}</p>
               <p className="mt-1 text-label-sm uppercase text-secondary">Client depuis {new Date(profile.memberSince).getUTCFullYear()}</p>
             </div>
             <button type="button" aria-label="Modifier mes informations" onClick={() => setProfileOpen(profileOpen + 1)} className="grid size-11 place-items-center rounded-full text-outline hover:bg-surface-container hover:text-primary">

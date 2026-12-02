@@ -25,6 +25,15 @@ export const promoCodes = pgTable(
     /** Personal code (welcome code): only this customer can use it. */
     ownerUserId: text("owner_user_id").references(() => user.id, { onDelete: "cascade" }),
     isWelcome: boolean("is_welcome").notNull().default(false),
+    /** Showcase: the code is announced on the storefront (home banner + checkout chip). Display only. */
+    showcaseActive: boolean("showcase_active").notNull().default(false),
+    /** Showcase window (null = open on that side). The code's own validity still applies. */
+    showcaseStartsAt: tstz("showcase_starts_at"),
+    showcaseEndsAt: tstz("showcase_ends_at"),
+    /** Customer-facing headline (<= 80 chars); null = generated from the code (describePromo). */
+    showcaseTitle: text("showcase_title"),
+    /** Optional one-line message under the headline (<= 160 chars). */
+    showcaseMessage: text("showcase_message"),
     ...timestamps(),
   },
   (t) => [

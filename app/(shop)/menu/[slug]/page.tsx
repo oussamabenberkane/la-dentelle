@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { suggestionsFor } from "@/lib/catalogue";
 import { formatPrice } from "@/lib/format";
 import { getCatalogue, getProductBySlug, getProductSlugs } from "@/lib/server/catalogue/queries";
@@ -24,34 +23,21 @@ export async function generateMetadata({ params }: PageProps<"/menu/[slug]">): P
 }
 
 const ASSURANCES = [
-  { icon: "thermostat", title: "Caisson isotherme 65°C", text: "Servi chaud comme au restaurant" },
   { icon: "payments", title: "Paiement en espèces", text: "Réglez au livreur, en dinars" },
-  { icon: "verified", title: "Viandes 100% halal", text: "Traçabilité intégrale" },
 ];
 
-export default function ProductPage({ params }: PageProps<"/menu/[slug]">) {
+export default async function ProductPage({ params }: PageProps<"/menu/[slug]">) {
+  // Unknown, hidden or archived slug: `notFound()` must run BEFORE any <Suspense> boundary of this
+  // page so the response has not started streaming yet and the status can still be 404.
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product) notFound();
+  // No <Suspense> + skeleton here: swapping a short skeleton for the full page moved the footer
+  // (CLS 0.2 on desktop). Every read below is cached, and the known slugs are prerendered.
   return (
     <PageTransition>
-      <Suspense fallback={<ProductSkeleton />}>
-        {params.then(({ slug }) => (
-          <ProductDetail slug={slug} />
-        ))}
-      </Suspense>
+      <ProductDetail slug={slug} />
     </PageTransition>
-  );
-}
-
-function ProductSkeleton() {
-  return (
-    <div className="mx-auto grid w-full max-w-[1320px] gap-10 md:grid-cols-2 md:px-6 md:pt-14" aria-busy="true" aria-label="Chargement du plat">
-      <div className="aspect-[4/3] animate-pulse bg-surface-container md:rounded-3xl" />
-      <div className="space-y-4 px-4 md:px-0">
-        <div className="h-5 w-40 animate-pulse rounded-full bg-surface-container" />
-        <div className="h-10 w-3/4 animate-pulse rounded-xl bg-surface-container" />
-        <div className="h-24 animate-pulse rounded-xl bg-surface-container" />
-        <div className="h-12 animate-pulse rounded-xl bg-surface-container" />
-      </div>
-    </div>
   );
 }
 
@@ -160,7 +146,7 @@ async function ProductDetail({ slug }: { slug: string }) {
             </div>
           </div>
 
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-2">
             {ASSURANCES.map((a) => (
               <li key={a.title} className="flex items-center gap-3 rounded-xl bg-surface-container-low p-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-container-lowest text-primary">

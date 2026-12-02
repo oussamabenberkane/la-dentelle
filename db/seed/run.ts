@@ -191,7 +191,7 @@ async function seedContent(tx: SeedTx) {
         title: s.title,
         text: s.text,
         metaIcon: "metaIcon" in s ? s.metaIcon : null,
-        metaText: s.metaText,
+        metaText: "metaText" in s ? s.metaText : null,
         asideText: s.asideText,
         asideHref: "asideHref" in s ? s.asideHref : null,
         sort: i,

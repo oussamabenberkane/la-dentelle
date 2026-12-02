@@ -24,10 +24,18 @@ export function formatPhone(national: string): string {
   return `${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5, 7)} ${d.slice(7, 9)}`;
 }
 
-/** Normalises user input like "+213 550 48 92 11" / "0550489211" to 9 national digits */
+/** "550489211" -> "+213 550 48 92 11", every space non-breaking so the number never wraps. */
+export function formatPhoneIntl(national: string): string {
+  const d = national.replace(/\D/g, "").slice(-9);
+  if (d.length !== 9) return national;
+  return `+213${NBSP}${d.slice(0, 3)}${NBSP}${d.slice(3, 5)}${NBSP}${d.slice(5, 7)}${NBSP}${d.slice(7, 9)}`;
+}
+
+/** Normalises user input like "+213 550 48 92 11" / "00213550489211" / "0550489211" to 9 national digits */
 export function normalizePhone(input: string): string {
   let d = input.replace(/\D/g, "");
-  if (d.startsWith("213")) d = d.slice(3);
+  if (d.startsWith("00213")) d = d.slice(5);
+  else if (d.startsWith("213")) d = d.slice(3);
   if (d.startsWith("0")) d = d.slice(1);
   return d;
 }
@@ -62,6 +70,26 @@ export function formatDate(ts: number): string {
 export function formatTime(ts: number): string {
   const d = algiers(ts);
   return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
+
+/** "14 octobre 2026 à 20:20" in Algiers time */
+export function formatDateTime(ts: number): string {
+  return `${formatDate(ts)} à ${formatTime(ts)}`;
+}
+
+/** Algiers wall-clock value for an `<input type="datetime-local">` ("2026-10-14T20:20"), "" when null. */
+export function toAlgiersInput(ts: number | null): string {
+  if (ts === null) return "";
+  const d = algiers(ts);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}T${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
+/** Inverse of `toAlgiersInput`: epoch ms of that Algiers wall-clock time, null when empty or invalid. */
+export function fromAlgiersInput(value: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const ms = Date.parse(`${value}:00+01:00`);
+  return Number.isNaN(ms) ? null : ms;
 }
 
 export function pluralize(n: number, one: string, many: string) {

@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { saveWelcomePromoConfig, setPromoActive, upsertPromo } from "@/app/actions/admin/promos";
+import { saveWelcomePromoConfig, setPromoActive, setPromoShowcase, upsertPromo } from "@/app/actions/admin/promos";
 import { toast } from "@/components/ui/Toast";
 import { algiersDateKey } from "@/lib/contracts/opening-hours";
 import { PROMO_KINDS, type PromoKind } from "@/lib/contracts/enums";
-import type { PromoAdminDTO, PromoStatus, WelcomePromoConfigDTO } from "@/lib/contracts/promos";
-import { formatDate, formatPrice } from "@/lib/format";
+import { SHOWCASE_MESSAGE_MAX, SHOWCASE_TITLE_MAX, type PromoAdminDTO, type PromoStatus, type ShowcaseState, type WelcomePromoConfigDTO } from "@/lib/contracts/promos";
+import { formatDate, formatDateTime, formatPrice, fromAlgiersInput, toAlgiersInput } from "@/lib/format";
 import { Btn } from "@/components/admin/ui/Btn";
 import { DataTable, type Column } from "@/components/admin/ui/DataTable";
 import { Dialog } from "@/components/admin/ui/Dialog";
@@ -27,6 +27,19 @@ const STATUS: Record<PromoStatus, { label: string; tone: BadgeTone; icon: string
   disabled: { label: "Désactivée", tone: "neutral", icon: "pause_circle" },
 };
 
+const SHOWCASE: Record<ShowcaseState, { label: string; tone: BadgeTone; icon: string }> = {
+  live: { label: "En ligne", tone: "primary", icon: "campaign" },
+  scheduled: { label: "Programmée", tone: "attention", icon: "schedule" },
+  ended: { label: "Terminée", tone: "neutral", icon: "history" },
+  off: { label: "Hors ligne", tone: "neutral", icon: "pause_circle" },
+};
+
+/** "Du 1 décembre 2026 à 10:00 au 8 décembre 2026 à 23:59", or the open side only. */
+const showcaseWindow = (p: Pick<PromoAdminDTO, "showcaseStartsAt" | "showcaseEndsAt">) =>
+  p.showcaseStartsAt || p.showcaseEndsAt
+    ? [p.showcaseStartsAt ? `Du ${formatDateTime(p.showcaseStartsAt)}` : null, p.showcaseEndsAt ? `${p.showcaseStartsAt ? "au" : "Jusqu'au"} ${formatDateTime(p.showcaseEndsAt)}` : null].filter(Boolean).join(" ")
+    : "Sans dates";
+
 const describeValue = (p: Pick<PromoAdminDTO, "kind" | "value">) => (p.kind === "percent" ? `${p.value} %` : p.kind === "fixed" ? formatPrice(p.value) : "Livraison offerte");
 
 /** `YYYY-MM-DD` (Algiers) ⇄ epoch ms at the start / end of that day. */
@@ -39,6 +52,7 @@ type Scope = "public" | "personal";
 export function PromosView({ promos, welcome }: { promos: PromoAdminDTO[]; welcome: WelcomePromoConfigDTO | null }) {
   const [scope, setScope] = useState<Scope>("public");
   const [target, setTarget] = useState<{ promo: PromoAdminDTO | null } | null>(null);
+  const [rerun, setRerun] = useState<PromoAdminDTO | null>(null);
   const publicCount = promos.filter((p) => !p.ownerUserId).length;
   const rows = useMemo(() => promos.filter((p) => (scope === "public" ? !p.ownerUserId : Boolean(p.ownerUserId))), [promos, scope]);
 
@@ -64,6 +78,22 @@ export function PromosView({ promos, welcome }: { promos: PromoAdminDTO[]; welco
       cell: (p) => <span className="text-on-surface-variant">{p.startsAt || p.endsAt ? `${p.startsAt ? `Du ${dayLabel(p.startsAt)}` : ""}${p.startsAt && p.endsAt ? " " : ""}${p.endsAt ? `Jusqu'au ${dayLabel(p.endsAt)}` : ""}` : "Sans limite"}</span>,
     },
     { key: "uses", header: "Utilisations", align: "right", sortValue: (p) => p.redemptionCount, cell: (p) => (p.maxRedemptions ? `${p.redemptionCount} sur ${p.maxRedemptions}` : String(p.redemptionCount)) },
+    {
+      key: "showcase",
+      header: "Vitrine",
+      sortValue: (p) => p.showcaseState,
+      cell: (p) => (
+        <div className="flex min-w-0 flex-col items-start gap-1" data-testid={`promo-showcase-cell-${p.code}`}>
+          <div className="flex items-center gap-2">
+            <Badge tone={SHOWCASE[p.showcaseState].tone} icon={SHOWCASE[p.showcaseState].icon}>
+              {SHOWCASE[p.showcaseState].label}
+            </Badge>
+            <ShowcaseSwitch promo={p} onNeedDates={() => setRerun(p)} />
+          </div>
+          {p.showcaseActive && <span className="text-body-sm text-on-surface-variant">{showcaseWindow(p)}</span>}
+        </div>
+      ),
+    },
     { key: "status", header: "État", sortValue: (p) => p.status, cell: (p) => <Badge tone={STATUS[p.status].tone} icon={STATUS[p.status].icon}>{STATUS[p.status].label}</Badge> },
   ];
 
@@ -106,6 +136,9 @@ export function PromosView({ promos, welcome }: { promos: PromoAdminDTO[]; welco
         }
         actions={(p) => (
           <div className="flex items-center justify-end gap-2">
+            <Btn size="sm" icon="restart_alt" data-testid={`promo-rerun-${p.code}`} aria-label={`Remettre en avant le code ${p.code}`} onClick={() => setRerun(p)}>
+              Remettre en avant
+            </Btn>
             <PromoActiveSwitch promo={p} />
             <Btn size="sm" icon="edit" aria-label={`Modifier le code ${p.code}`} onClick={() => setTarget({ promo: p })}>
               Modifier
@@ -116,10 +149,77 @@ export function PromosView({ promos, welcome }: { promos: PromoAdminDTO[]; welco
 
       {welcome && <WelcomePanel config={welcome} />}
 
+      <Dialog
+        open={rerun !== null}
+        onClose={() => setRerun(null)}
+        size="md"
+        title={rerun ? `Remettre en avant ${rerun.code}` : "Remettre en avant"}
+        description="Le code reparaît sur l'accueil et à la commande entre ces deux dates (heure d'Alger)."
+      >
+        {rerun && <ShowcaseRerunForm key={rerun.id} promo={rerun} onClose={() => setRerun(null)} />}
+      </Dialog>
+
       <Dialog open={target !== null} onClose={() => setTarget(null)} size="lg" title={target?.promo ? `Modifier ${target.promo.code}` : "Nouveau code promo"}>
         {target && <PromoForm key={target.promo?.id ?? "new"} promo={target.promo} onClose={() => setTarget(null)} />}
       </Dialog>
     </>
+  );
+}
+
+/** Per-row showcase switch. Turning ON a showcase whose window is over asks for new dates instead. */
+function ShowcaseSwitch({ promo, onNeedDates }: { promo: PromoAdminDTO; onNeedDates: () => void }) {
+  const a = useAdminAction();
+  const on = promo.showcaseActive;
+  return (
+    <span data-testid={`promo-showcase-switch-${promo.code}`} className="inline-flex">
+      <Switch
+        checked={on}
+        pending={a.pending}
+        aria-label={`Vitrine du code ${promo.code} : ${on ? "activée" : "désactivée"}. Changer`}
+        onChange={(next) => {
+          if (next && promo.showcaseEndsAt !== null && promo.showcaseEndsAt <= Date.now()) {
+            onNeedDates();
+            return;
+          }
+          void a.run(() => setPromoShowcase({ id: promo.id, active: next }), { done: next ? "Mise en avant activée" : "Mise en avant retirée" }).then((r) => {
+            if (!r.ok) toast({ title: r.message, tone: "error" });
+          });
+        }}
+      />
+    </span>
+  );
+}
+
+function ShowcaseRerunForm({ promo, onClose }: { promo: PromoAdminDTO; onClose: () => void }) {
+  const [from, setFrom] = useState(() => toAlgiersInput(Date.now()));
+  const [to, setTo] = useState(() => toAlgiersInput(Date.now() + 7 * 86_400_000));
+  const [title, setTitle] = useState(promo.showcaseTitle ?? "");
+  const a = useAdminAction();
+  const submit = () =>
+    a.run(() => setPromoShowcase({ id: promo.id, active: true, startsAt: fromAlgiersInput(from), endsAt: fromAlgiersInput(to), title }), { done: "Remis en avant", onSuccess: onClose });
+  return (
+    <form
+      noValidate
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+      data-testid="promo-rerun-dialog"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <InputField label="Début" type="datetime-local" data-autofocus="" data-testid="promo-rerun-start" value={from} onChange={(e) => setFrom(e.target.value)} error={a.fieldErrors.startsAt} hint="Vide = tout de suite." />
+      <InputField label="Fin" type="datetime-local" data-testid="promo-rerun-end" value={to} onChange={(e) => setTo(e.target.value)} error={a.fieldErrors.endsAt} hint="Vide = jusqu'à ce que vous la retiriez." />
+      <InputField label="Titre (facultatif)" maxLength={SHOWCASE_TITLE_MAX} value={title} onChange={(e) => setTitle(e.target.value)} error={a.fieldErrors.title} hint="Laissez vide pour afficher la réduction." containerClassName="sm:col-span-2" />
+      <FormError message={a.formError} className="sm:col-span-2" />
+      <div className="flex justify-end gap-2 sm:col-span-2">
+        <Btn variant="secondary" onClick={onClose} disabled={a.pending}>
+          Annuler
+        </Btn>
+        <Btn type="submit" variant="primary" icon="campaign" loading={a.pending} data-testid="promo-rerun-submit">
+          Remettre en avant
+        </Btn>
+      </div>
+    </form>
   );
 }
 
@@ -145,6 +245,11 @@ function PromoForm({ promo, onClose }: { promo: PromoAdminDTO | null; onClose: (
   const [max, setMax] = useState<number | null>(promo?.maxRedemptions ?? null);
   const [perCustomer, setPerCustomer] = useState<number | null>(promo?.perCustomerLimit ?? 1);
   const [active, setActive] = useState(promo?.active ?? true);
+  const [mode, setMode] = useState<"only" | "showcase">("only");
+  const [sFrom, setSFrom] = useState("");
+  const [sTo, setSTo] = useState("");
+  const [sTitle, setSTitle] = useState("");
+  const [sMessage, setSMessage] = useState("");
   const a = useAdminAction();
 
   const submit = () =>
@@ -161,6 +266,9 @@ function PromoForm({ promo, onClose }: { promo: PromoAdminDTO | null; onClose: (
           maxRedemptions: max,
           perCustomerLimit: perCustomer,
           active,
+          ...(!promo && mode === "showcase"
+            ? { showcase: { startsAt: fromAlgiersInput(sFrom), endsAt: fromAlgiersInput(sTo), title: sTitle, message: sMessage } }
+            : {}),
         }),
       { done: "Enregistré", onSuccess: onClose },
     );
@@ -190,13 +298,40 @@ function PromoForm({ promo, onClose }: { promo: PromoAdminDTO | null; onClose: (
       <div className="sm:col-span-2">
         <CheckField label="Code actif" checked={active} onChange={setActive} />
       </div>
+      {!promo && (
+        <fieldset className="grid grid-cols-1 gap-4 rounded-xl border border-outline-variant/60 p-4 sm:col-span-2 sm:grid-cols-2" data-testid="promo-showcase-choice">
+          <legend className="px-1 text-label-lg font-bold text-on-surface">Après la création</legend>
+          <div className="sm:col-span-2">
+            <SegmentedControl<"only" | "showcase">
+              aria-label="Après la création"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "only", label: "Créer seulement" },
+                { value: "showcase", label: "Créer et mettre en avant sur le site" },
+              ]}
+            />
+            <p className="mt-1.5 text-body-sm text-on-surface-variant">
+              {mode === "only" ? "Le code existe, personne ne le voit tant que vous ne le communiquez pas." : "Le code s'affiche sur l'accueil et se propose en un geste à la commande, pendant les dates choisies."}
+            </p>
+          </div>
+          {mode === "showcase" && (
+            <>
+              <InputField label="Début de la mise en avant" type="datetime-local" data-testid="promo-showcase-start" value={sFrom} onChange={(e) => setSFrom(e.target.value)} error={a.fieldErrors["showcase.startsAt"]} hint="Heure d'Alger. Vide = tout de suite." />
+              <InputField label="Fin de la mise en avant" type="datetime-local" data-testid="promo-showcase-end" value={sTo} onChange={(e) => setSTo(e.target.value)} error={a.fieldErrors["showcase.endsAt"]} hint="Heure d'Alger. Vide = jusqu'à ce que vous la retiriez." />
+              <InputField label="Titre (facultatif)" data-testid="promo-showcase-title-input" maxLength={SHOWCASE_TITLE_MAX} value={sTitle} onChange={(e) => setSTitle(e.target.value)} error={a.fieldErrors["showcase.title"]} hint="Ex. « -20 % ce week-end ». Vide = la réduction du code." containerClassName="sm:col-span-2" />
+              <InputField label="Message (facultatif)" maxLength={SHOWCASE_MESSAGE_MAX} value={sMessage} onChange={(e) => setSMessage(e.target.value)} error={a.fieldErrors["showcase.message"]} containerClassName="sm:col-span-2" />
+            </>
+          )}
+        </fieldset>
+      )}
       <FormError message={a.formError} className="sm:col-span-2" />
       <div className="flex justify-end gap-2 sm:col-span-2">
         <Btn variant="secondary" onClick={onClose} disabled={a.pending}>
           Annuler
         </Btn>
-        <Btn type="submit" variant="primary" icon="check" loading={a.pending}>
-          Enregistrer
+        <Btn type="submit" variant="primary" icon="check" loading={a.pending} data-testid="promo-form-submit">
+          {!promo && mode === "showcase" ? "Créer et mettre en avant" : "Enregistrer"}
         </Btn>
       </div>
     </form>

@@ -152,7 +152,7 @@ export async function getCustomerDetail(id: string): Promise<CustomerDetailDTO |
       .limit(20),
   ]);
 
-  const known: readonly string[] = ["credential", "google", "facebook"];
+  const known: readonly string[] = ["credential", "google"];
   return {
     id: row.id,
     ...split(row.name, row.firstName, row.lastName),

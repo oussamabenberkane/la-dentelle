@@ -5,7 +5,7 @@ import type { PromoAdminDTO, PromoUsageDTO, WelcomePromoConfigDTO } from "@/lib/
 import { z } from "zod";
 import { requireStaff } from "../auth/dal";
 import { getDb } from "../db";
-import { promoStatusOf } from "./describe";
+import { promoStatusOf, showcaseStateOf } from "./describe";
 
 /** Back-office promo reads (`promos:write`). Throw `AuthError` for the wrong role. */
 
@@ -20,6 +20,7 @@ export async function listPromos(): Promise<PromoAdminDTO[]> {
   const now = Date.now();
   return rows.map((r) => {
     const redemptionCount = byId.get(r.id) ?? 0;
+    const status = promoStatusOf({ active: r.active, startsAt: r.startsAt, endsAt: r.endsAt, maxRedemptions: r.maxRedemptions, redemptionCount }, now);
     return {
       id: r.id,
       code: r.code,
@@ -33,9 +34,15 @@ export async function listPromos(): Promise<PromoAdminDTO[]> {
       active: r.active,
       isWelcome: r.isWelcome,
       ownerUserId: r.ownerUserId,
-      status: promoStatusOf({ active: r.active, startsAt: r.startsAt, endsAt: r.endsAt, maxRedemptions: r.maxRedemptions, redemptionCount }, now),
+      status,
       redemptionCount,
       createdAt: r.createdAt.getTime(),
+      showcaseActive: r.showcaseActive,
+      showcaseStartsAt: r.showcaseStartsAt?.getTime() ?? null,
+      showcaseEndsAt: r.showcaseEndsAt?.getTime() ?? null,
+      showcaseTitle: r.showcaseTitle,
+      showcaseMessage: r.showcaseMessage,
+      showcaseState: showcaseStateOf(r, status, now),
     };
   });
 }

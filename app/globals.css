@@ -6,25 +6,26 @@
 @theme {
   --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  /* Colours */
-  --color-surface: #f3fbf8;
-  --color-surface-dim: #d3dcd8;
-  --color-surface-bright: #f3fbf8;
+  /* Colours. Surfaces are a warm neutral ladder (2026-12 desktop rework): green is kept for actions
+     and a few solid brand surfaces (hero panel, delivery band, footer), never as a page tint. */
+  --color-surface: #fbfaf7;
+  --color-surface-dim: #dcd9d3;
+  --color-surface-bright: #fbfaf7;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #edf6f2;
-  --color-surface-container: #e7f0ec;
-  --color-surface-container-high: #e1eae6;
-  --color-surface-container-highest: #dce4e1;
-  --color-surface-variant: #dce4e1;
-  --color-on-surface: #151d1b;
-  --color-on-surface-variant: #3f4946;
-  --color-inverse-surface: #2a3230;
-  --color-inverse-on-surface: #eaf3ef;
-  --color-outline: #6f7977;
-  --color-outline-variant: #bfc9c5;
+  --color-surface-container-low: #f5f3ef;
+  --color-surface-container: #efede8;
+  --color-surface-container-high: #e9e6e0;
+  --color-surface-container-highest: #e3e0d9;
+  --color-surface-variant: #e3e0d9;
+  --color-on-surface: #1a1c1b;
+  --color-on-surface-variant: #4a4d4b;
+  --color-inverse-surface: #2c2e2d;
+  --color-inverse-on-surface: #f2f0ec;
+  --color-outline: #717471;
+  --color-outline-variant: #d3d0c9;
   --color-surface-tint: #23695f;
-  --color-background: #f3fbf8;
-  --color-on-background: #151d1b;
+  --color-background: #fbfaf7;
+  --color-on-background: #1a1c1b;
 
   --color-primary: #00443d;
   --color-on-primary: #ffffff;
@@ -35,6 +36,8 @@
   --color-primary-fixed-dim: #90d3c7;
   --color-on-primary-fixed: #00201c;
   --color-on-primary-fixed-variant: #005048;
+  /* Deepest brand green: the desktop footer, so it reads apart from the green delivery band above it. */
+  --color-primary-deep: #002b26;
 
   --color-secondary: #775a00;
   --color-on-secondary: #ffffff;
@@ -116,10 +119,10 @@
   --spacing-margin-lg: 4rem;
 
   /* Elevation */
-  --shadow-card: 0 4px 20px -2px rgba(28, 36, 34, 0.04);
-  --shadow-soft: 0 4px 16px rgba(19, 93, 84, 0.06);
-  --shadow-float: 0 12px 32px -4px rgba(19, 93, 84, 0.12), 0 4px 12px -2px rgba(28, 36, 34, 0.03);
-  --shadow-header: 0 4px 24px rgba(19, 93, 84, 0.06);
+  --shadow-card: 0 4px 20px -2px rgba(26, 28, 27, 0.05);
+  --shadow-soft: 0 4px 16px rgba(26, 28, 27, 0.06);
+  --shadow-float: 0 12px 32px -4px rgba(26, 28, 27, 0.12), 0 4px 12px -2px rgba(26, 28, 27, 0.04);
+  --shadow-header: 0 1px 0 rgba(26, 28, 27, 0.06);
 
   --breakpoint-xs: 400px;
 }

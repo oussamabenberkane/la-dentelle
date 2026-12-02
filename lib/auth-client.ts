@@ -6,7 +6,7 @@ import { createAuthClient } from "better-auth/react";
  * Usage (STOREFRONT_UI, ADMIN_UI):
  *   // Email + password sign-in (rate-limited server-side; show `authErrorMessage(error)` on failure)
  *   const { error } = await authClient.signIn.email({ email, password });
- *   // Google / Facebook (customers). `callbackURL` must be a path of this site.
+ *   // Google (customers). `callbackURL` must be a path of this site.
  *   await authClient.signIn.social({ provider: "google", callbackURL: next, errorCallbackURL: "/connexion",
  *     newUserCallbackURL: next, requestSignUp: true });
  *   // Sign-out
@@ -57,7 +57,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   INVALID_PASSWORD: "Email ou mot de passe incorrect.",
   INVALID_EMAIL: "Adresse email invalide.",
   USER_NOT_FOUND: "Email ou mot de passe incorrect.",
-  CREDENTIAL_ACCOUNT_NOT_FOUND: "Ce compte utilise Google ou Facebook : choisissez cette méthode pour vous connecter.",
+  CREDENTIAL_ACCOUNT_NOT_FOUND: "Ce compte utilise Google : choisissez cette méthode pour vous connecter.",
   INVALID_TOKEN: "Ce lien de réinitialisation est invalide ou a expiré. Faites une nouvelle demande.",
   PASSWORD_TOO_WEAK: "Mot de passe invalide : 8 caractères minimum, dont au moins un chiffre.",
   PASSWORD_TOO_SHORT: "Mot de passe invalide : 8 caractères minimum, dont au moins un chiffre.",

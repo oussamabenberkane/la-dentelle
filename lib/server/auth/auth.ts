@@ -43,7 +43,6 @@ const FR = {
 
 function build() {
   const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
-  const facebookConfigured = Boolean(env.FACEBOOK_CLIENT_ID && env.FACEBOOK_CLIENT_SECRET);
 
   const instance = betterAuth({
     appName: "La Dentelle",
@@ -81,25 +80,10 @@ function build() {
             },
           }
         : {}),
-      ...(facebookConfigured
-        ? {
-            facebook: {
-              clientId: env.FACEBOOK_CLIENT_ID as string,
-              clientSecret: env.FACEBOOK_CLIENT_SECRET as string,
-              scope: ["email", "public_profile"],
-              fields: ["id", "name", "email", "picture", "first_name", "last_name"],
-              mapProfileToUser: (profile: object) => {
-                const p = profile as { first_name?: string; last_name?: string };
-                return { firstName: p.first_name ?? null, lastName: p.last_name ?? null };
-              },
-            },
-          }
-        : {}),
     },
 
     account: {
       // A Google sign-in with the email of an existing account links to it (Google verifies emails).
-      // Facebook links only when it reports a verified email (Better Auth's default rule).
       accountLinking: { enabled: true, trustedProviders: ["google"] },
     },
 

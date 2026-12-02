@@ -71,7 +71,7 @@ export function AddToCartButton({
     <button
       type="button"
       disabled={soldOut}
-      aria-label={soldOut ? `${product.name} : épuisé aujourd'hui` : `Ajouter ${product.name} au panier`}
+      aria-label={soldOut ? `${product.name} : épuisé aujourd'hui` : added ? `${product.name} ajouté au panier` : `Ajouter ${product.name} au panier`}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();

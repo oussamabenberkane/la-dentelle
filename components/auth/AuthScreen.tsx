@@ -34,22 +34,14 @@ function GoogleLogo() {
   );
 }
 
-function FacebookLogo() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-      <path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z" />
-    </svg>
-  );
-}
-
 function SocialButtons({ stacked, next, signup }: { stacked?: boolean; next: string; signup: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const go = async (provider: "google" | "facebook") => {
-    setBusy(provider);
+  const go = async () => {
+    setBusy("google");
     if (signup) document.cookie = `${WELCOME_COOKIE}=1; Max-Age=600; path=/; SameSite=Lax`;
     try {
       const { error } = await authClient.signIn.social({
-        provider,
+        provider: "google",
         callbackURL: next,
         newUserCallbackURL: next,
         errorCallbackURL: `/connexion?next=${encodeURIComponent(next)}`,
@@ -67,12 +59,9 @@ function SocialButtons({ stacked, next, signup }: { stacked?: boolean; next: str
   const base = "flex items-center justify-center gap-2.5 rounded-xl text-label-lg text-on-surface transition-colors active:scale-[0.98] disabled:opacity-60";
   const size = stacked ? "h-14 bg-surface-container-lowest shadow-card hover:bg-surface-container-low" : "h-12 bg-surface-container-low hover:bg-surface-container";
   return (
-    <div className={stacked ? "flex flex-col gap-3" : "grid grid-cols-2 gap-3"}>
-      <button type="button" disabled={!!busy} aria-busy={busy === "google" || undefined} onClick={() => go("google")} className={cn(base, size)}>
-        <GoogleLogo /> {stacked ? "Continuer avec Google" : "Google"}
-      </button>
-      <button type="button" disabled={!!busy} aria-busy={busy === "facebook" || undefined} onClick={() => go("facebook")} className={cn(base, size)}>
-        <FacebookLogo /> {stacked ? "Continuer avec Facebook" : "Facebook"}
+    <div className="flex flex-col gap-3">
+      <button type="button" disabled={!!busy} aria-busy={busy === "google" || undefined} onClick={go} className={cn(base, size)}>
+        <GoogleLogo /> Continuer avec Google
       </button>
     </div>
   );
@@ -161,7 +150,7 @@ export function AuthShell({ children, mobileTitle, mobileText, title, text, kick
           </div>
           <div className="relative grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl bg-primary/40 p-5 backdrop-blur-sm">
             <span className="flex items-center gap-2 text-label-lg">
-              <Icon name="workspace_premium" size={20} className="text-secondary-container" /> Terroir certifié
+              <Icon name="workspace_premium" size={20} className="text-secondary-container" /> Cuisine du terroir
             </span>
             <span className="flex items-center gap-2 text-label-lg">
               <Icon name="concierge" size={20} className="text-secondary-container" /> Conciergerie 7j/7
@@ -230,7 +219,7 @@ export function AuthShell({ children, mobileTitle, mobileText, title, text, kick
   );
 }
 
-export function AuthScreen() {
+export function AuthScreen({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const urlMode = params.get("mode");
@@ -295,7 +284,7 @@ export function AuthScreen() {
       <div key={`${mode}-${forgot}`} id="auth-panel" role="tabpanel" aria-labelledby={`tab-${mode}`} className="animate-swap-in rounded-3xl bg-surface-container-lowest p-5 shadow-card md:rounded-none md:bg-transparent md:p-0 md:shadow-none">
         {panel}
       </div>
-      {!forgot && (
+      {!forgot && googleEnabled && (
         <>
           <Divider label="Connexion express" />
           <div className="md:hidden">

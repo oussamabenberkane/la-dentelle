@@ -207,10 +207,9 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
           submit();
         }}
       >
-        <fieldset disabled={archived} className="contents">
           <EditorGrid
             main={
-              <>
+              <fieldset disabled={archived} className="contents">
                 <Panel title="Présentation">
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <InputField
@@ -296,10 +295,11 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
                     )}
                   </div>
                 </Panel>
-              </>
+              </fieldset>
             }
             side={
               <>
+                <fieldset disabled={archived} className="contents">
                 <Panel title="Aperçu">
                   <div className="overflow-hidden rounded-lg border border-outline-variant/50">
                     <div className="relative grid aspect-[4/3] place-items-center bg-surface-container text-primary">
@@ -344,6 +344,7 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
                   </Panel>
                 )}
 
+                </fieldset>
                 {product && (
                   <Panel title="Archivage">
                     <p className="mb-3 text-body-sm text-on-surface-variant">
@@ -357,7 +358,6 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
               </>
             }
           />
-        </fieldset>
 
         {!archived && <SaveBar dirty={dirty} pending={save.pending} done={save.done} error={save.formError} onSave={submit} onReset={() => setForm(initial)} verb={isNew ? "Créer le plat" : "Enregistrer"} />}
       </form>

@@ -8,10 +8,10 @@ import { placeOrder } from "@/app/actions/orders";
 import { updateProfile } from "@/app/actions/account";
 import { cn } from "@/lib/cn";
 import type { ChangePreference, CustomerProfileDTO } from "@/lib/contracts/account";
-import type { PromoDTO } from "@/lib/contracts/promos";
+import { promoCodeSchema, type PromoDTO } from "@/lib/contracts/promos";
 import type { QuoteDTO } from "@/lib/contracts/orders";
 import type { ZoneDTO } from "@/lib/contracts/settings";
-import { formatNumber, formatPhone, formatPrice, isValidAlgerianMobile, isValidEmail } from "@/lib/format";
+import { formatNumber, formatPhone, formatPhoneIntl, formatPrice, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
 import { clearCart } from "@/lib/store/actions";
 import { useCart } from "@/lib/store/hooks";
 import { useAppState, useHydrated } from "@/lib/store/store";
@@ -31,9 +31,9 @@ import { etaLabel } from "@/components/home/DeliveryEstimator";
 
 const CHANGE_OPTIONS: { id: ChangePreference; label: string; hint: string }[] = [
   { id: "exact", label: "Appoint exact", hint: "Montant exact" },
-  { id: "2000", label: "Billets de 2 000 DA", hint: "Le livreur rend la monnaie" },
-  { id: "1000", label: "Billets de 1 000 DA", hint: "Le livreur rend la monnaie" },
-  { id: "5000", label: "Billets de 5 000 DA", hint: "Le livreur rend la monnaie" },
+  { id: "2000", label: `Billets de ${formatPrice(2000)}`, hint: "Le livreur rend la monnaie" },
+  { id: "1000", label: `Billets de ${formatPrice(1000)}`, hint: "Le livreur rend la monnaie" },
+  { id: "5000", label: `Billets de ${formatPrice(5000)}`, hint: "Le livreur rend la monnaie" },
 ];
 
 interface FormState {
@@ -130,6 +130,7 @@ function PromoField({
   applied,
   onApply,
   fieldError,
+  quoteError,
   loginHref,
 }: {
   member: boolean;
@@ -139,10 +140,12 @@ function PromoField({
   applied: string;
   onApply: (code: string) => void;
   fieldError?: string;
+  quoteError?: string | null;
   loginHref: string;
 }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
+  const [localError, setLocalError] = useState<string | null>(null);
   const inputId = useId();
 
   if (!member) {
@@ -159,6 +162,19 @@ function PromoField({
   const usable = promos.filter((p) => p.usable);
   const result = applied && quote?.promo?.code === applied ? quote.promo : null;
   const rejected = result?.status === "invalid" || result?.status === "account_required";
+  // The quote action refused the whole request (e.g. malformed code): still tell the diner why.
+  const quoteFailure = applied && !pending && !result && quoteError ? quoteError : null;
+
+  function apply() {
+    const parsed = promoCodeSchema.safeParse(value);
+    if (!parsed.success) {
+      setLocalError(parsed.error.issues[0]?.message ?? "Code promo invalide.");
+      return;
+    }
+    setLocalError(null);
+    setValue(parsed.data);
+    onApply(parsed.data);
+  }
 
   if (!open && !applied) {
     return (
@@ -177,10 +193,16 @@ function PromoField({
                   setOpen(true);
                   onApply(p.code);
                 }}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-secondary-fixed/60 px-3 py-1 text-label-md font-bold text-on-secondary-fixed-variant hover:bg-secondary-fixed"
+                data-testid={p.showcase ? "checkout-promo-chip-showcase" : "checkout-promo-chip"}
+                data-code={p.code}
+                className={cn(
+                  "inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-label-md font-bold text-on-secondary-fixed-variant",
+                  p.showcase ? "bg-secondary-container hover:bg-secondary-fixed-dim" : "bg-secondary-fixed/60 hover:bg-secondary-fixed",
+                )}
                 title={p.label}
               >
-                <Icon name="redeem" size={14} /> {p.code}
+                <Icon name="redeem" size={14} className="shrink-0" /> {p.code}
+                {p.showcase && <span className="min-w-0 truncate font-medium">{p.showcase.title}</span>}
               </button>
             ))}
           </div>
@@ -191,13 +213,8 @@ function PromoField({
 
   return (
     <div className="flex flex-col gap-2">
-      <form
-        className="flex items-start gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onApply(value.trim().toUpperCase());
-        }}
-      >
+      {/* Not a <form>: this block sits inside the checkout form, and forms cannot nest. */}
+      <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <label htmlFor={inputId} className="sr-only">
             Code promo
@@ -205,24 +222,34 @@ function PromoField({
           <input
             id={inputId}
             value={value}
-            onChange={(e) => setValue(e.target.value.toUpperCase())}
+            onChange={(e) => {
+              setValue(e.target.value.toUpperCase());
+              setLocalError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                apply();
+              }
+            }}
             placeholder="Code promo"
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            aria-invalid={!!fieldError || rejected || undefined}
+            enterKeyHint="done"
+            aria-invalid={!!fieldError || !!localError || rejected || !!quoteFailure || undefined}
             aria-describedby={`${inputId}-msg`}
             className={cn(inputClasses, "h-11 uppercase tracking-wide")}
           />
         </div>
-        <Button type="submit" variant="secondary" size="md" loading={!!applied && pending} className="shrink-0">
+        <Button type="button" variant="secondary" size="md" loading={!!applied && pending} onClick={apply} className="shrink-0">
           Appliquer
         </Button>
-      </form>
+      </div>
       <div id={`${inputId}-msg`} aria-live="polite" className="min-h-5 text-body-sm">
-        {fieldError ? (
+        {fieldError || localError ? (
           <p role="alert" className="flex items-start gap-1 text-error">
-            <Icon name="error" size={16} className="mt-0.5" /> {fieldError}
+            <Icon name="error" size={16} className="mt-0.5" /> {fieldError ?? localError}
           </p>
         ) : result?.status === "applied" ? (
           <p className="flex flex-wrap items-center gap-x-2 text-primary-container">
@@ -245,6 +272,10 @@ function PromoField({
         ) : rejected ? (
           <p role="alert" className="flex items-start gap-1 text-error">
             <Icon name="error" size={16} className="mt-0.5" /> {result?.message ?? "Ce code n'est pas valide."}
+          </p>
+        ) : quoteFailure ? (
+          <p role="alert" className="flex items-start gap-1 text-error">
+            <Icon name="error" size={16} className="mt-0.5" /> {quoteFailure}
           </p>
         ) : null}
       </div>
@@ -424,7 +455,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
   const showTotal = quote && quote.deliveryFee !== null;
   const confirmLabel = (
     <>
-      <span>Confirmer la Commande</span>
+      <span>Confirmer la commande</span>
       {showTotal && (
         <>
           <span className="opacity-60">•</span>
@@ -435,7 +466,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
   );
 
   const promoBlock = (
-    <PromoField member={member} promos={promos} quote={quote} pending={pending} applied={promoCode} onApply={setPromoCode} fieldError={errors.promo} loginHref={loginHref} />
+    <PromoField member={member} promos={promos} quote={quote} pending={pending} applied={promoCode} onApply={setPromoCode} fieldError={errors.promo} quoteError={quoteError} loginHref={loginHref} />
   );
   const totals = <TotalsBlock quote={quote} pending={pending} count={cart.count} estimate={cart.estimate} feeHint="Choisissez votre commune" />;
 
@@ -444,19 +475,11 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
       {/* Heading */}
       <div className="mb-6 flex flex-col justify-between gap-6 md:mb-10 lg:flex-row lg:items-center">
         <div className="text-center md:text-left">
-          <div className="mb-2 hidden items-center gap-2 md:flex">
-            <span className="rounded-full bg-secondary-fixed px-2.5 py-0.5 text-label-sm uppercase tracking-wider text-on-secondary-fixed">Commande rapide &amp; directe</span>
-            <span className="text-outline-variant">•</span>
-            <span className="text-label-md text-on-surface-variant">Alger &amp; Environs</span>
-          </div>
-          <span className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-surface-container text-primary md:hidden">
-            <Icon name="verified" />
-          </span>
-          <h1 className="text-headline-lg-mobile font-semibold text-on-surface md:text-headline-lg md:font-bold md:text-primary">Finalisation de Commande</h1>
+          <h1 className="text-headline-lg-mobile font-semibold text-on-surface md:text-headline-lg md:font-bold md:text-primary">Finaliser la commande</h1>
           <p className="mt-1 text-body-sm text-on-surface-variant md:hidden">Paiement sécurisé en espèces à la livraison (DZD)</p>
         </div>
         <ol className="hidden items-center gap-3 md:flex" aria-label="Étapes">
-          {["Coordonnées", "Livraison", "Paiement Espèces"].map((s, i) => (
+          {["Coordonnées", "Livraison", "Paiement"].map((s, i) => (
             <li key={s} className="flex items-center gap-3">
               {i > 0 && <span className="h-[2px] w-8 bg-primary" aria-hidden />}
               <span className="flex items-center gap-2">
@@ -503,13 +526,8 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
           <Section
             step={1}
             icon="person"
-            title="Vos Coordonnées"
+            title="Vos coordonnées"
             subtitle="Uniquement les informations essentielles pour vous joindre"
-            badge={
-              <span className="hidden items-center gap-1.5 rounded-full bg-primary-fixed/50 px-2.5 py-1 text-label-sm text-on-primary-fixed sm:inline-flex">
-                <Icon name="check_circle" size={14} /> Rapide
-              </span>
-            }
           >
             <div className="grid gap-4 md:grid-cols-2">
               <TextField label="Nom et Prénom *" icon="badge" autoComplete="name" value={f.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} placeholder="Ex : Amine Benali" />
@@ -556,13 +574,8 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
           <Section
             step={2}
             icon="location_on"
-            title="Adresse de Livraison à Alger"
+            title="Adresse de livraison à Alger"
             subtitle="Livraison directe à votre domicile ou bureau"
-            badge={
-              <span className="hidden items-center gap-1.5 rounded-full bg-secondary-container px-2.5 py-1 text-label-sm text-on-secondary-fixed sm:inline-flex">
-                <span className="size-1.5 rounded-full bg-secondary" /> Grand Alger
-              </span>
-            }
           >
             {profile && profile.addresses.length > 0 && (
               <div className="mb-5 flex flex-wrap gap-2" role="radiogroup" aria-label="Adresses enregistrées">
@@ -608,7 +621,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
                   <p className="text-body-sm text-on-surface-variant">
                     {f.street}, {zone?.name}
                   </p>
-                  <p className="text-[11px] tracking-wide text-on-surface-variant">+213 {f.phone}</p>
+                  <p className="whitespace-nowrap text-[11px] tracking-wide text-on-surface-variant">{formatPhoneIntl(normalizePhone(f.phone))}</p>
                 </div>
                 <button type="button" onClick={() => setEditingAddress(true)} className="-my-2 py-2 text-label-md font-bold text-secondary">
                   Modifier
@@ -662,7 +675,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
               <div className="flex items-center gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-low p-3.5">
                 <Icon name="schedule" size={22} className="text-primary" />
                 <div className="flex-1">
-                  <span className="text-label-md font-bold text-primary">{zone ? `Livraison Express Alger (${etaLabel(zone)})` : "Livraison Express Alger"}</span>
+                  <span className="text-label-md font-bold text-primary">{zone ? `Livraison à Alger (${etaLabel(zone)})` : "Livraison à Alger"}</span>
                   <p className="text-body-sm text-on-surface-variant">
                     {zone ? "Préparation immédiate en cuisine et départ direct de notre atelier d'Hydra." : "Choisissez votre commune pour connaître le délai et les frais de livraison."}
                   </p>
@@ -674,14 +687,9 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
           <Section
             step={3}
             icon="payments"
-            title="Mode de Règlement"
+            title="Paiement"
             subtitle="Simple, sécurisé et 100% sans paiement en ligne"
             highlight
-            badge={
-              <span className="hidden items-center gap-1.5 rounded-full bg-secondary-container px-2.5 py-1 text-label-sm text-on-secondary-fixed sm:inline-flex">
-                <Icon name="verified" size={14} /> Paiement garanti
-              </span>
-            }
           >
             <div className="rounded-xl border-2 border-primary/20 bg-surface-container-low/60 p-4 md:p-6">
               <div className="flex items-start gap-3">
@@ -695,7 +703,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
               </div>
               <fieldset className="mt-5 border-t border-outline-variant/30 pt-5">
                 <legend className="mb-3 text-label-md font-bold text-on-surface">Précisez votre monnaie pour faciliter l&apos;appoint :</legend>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 xs:grid-cols-2">
                   {CHANGE_OPTIONS.map((o) => {
                     const active = f.change === o.id;
                     return (
@@ -733,7 +741,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
           <div className="rounded-xl bg-surface-container-lowest p-6 shadow-card">
             <div className="mb-5 flex items-center justify-between border-b border-outline-variant/20 pb-4">
               <h2 className="flex items-center gap-2 text-headline-sm font-semibold text-primary">
-                <Icon name="restaurant" /> Détail de la Commande
+                <Icon name="restaurant" /> Votre commande
               </h2>
               <Link href="/panier" className="text-label-md font-bold text-secondary hover:underline">
                 {cart.count} plat{cart.count > 1 ? "s" : ""} · Modifier
@@ -774,18 +782,17 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
             )}
             <Button type="submit" variant="solid" loading={submitting} disabled={!!blockedReason} className="mt-5 h-auto w-full flex-col gap-0.5 rounded-xl py-4 text-headline-sm shadow-lg">
               <span className="flex items-center gap-2">
-                Confirmer la Commande <Icon name="arrow_forward" />
+                Confirmer la commande
               </span>
-              <span className="text-label-sm uppercase tracking-wider text-primary-fixed">Paiement à la livraison en espèces</span>
+              <span className="text-label-md font-normal text-primary-fixed">Paiement en espèces à la livraison</span>
             </Button>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <span className="flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low p-3 text-label-md text-on-surface">
-                <Icon name="local_shipping" size={20} className="text-primary" /> Livraison rapide · {zone ? etaLabel(zone) : "35–50 min"}
-              </span>
-              <span className="flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low p-3 text-label-md text-on-surface">
-                <Icon name="receipt_long" size={20} className="text-primary" /> Reçu officiel délivré sur place
-              </span>
-            </div>
+            {zone && (
+              <div className="mt-4">
+                <span className="flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low p-3 text-label-md text-on-surface">
+                  <Icon name="local_shipping" size={20} className="text-primary" /> Livraison estimée : {etaLabel(zone)}
+                </span>
+              </div>
+            )}
           </div>
           {restaurant && (
             <div className="flex items-start gap-3 rounded-xl bg-surface-container p-5">

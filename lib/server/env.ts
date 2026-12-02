@@ -35,14 +35,17 @@ const shape = {
   BETTER_AUTH_URL: z.url(),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
-  FACEBOOK_CLIENT_ID: z.string().min(1).optional(),
-  FACEBOOK_CLIENT_SECRET: z.string().min(1).optional(),
 
   // ---- Staff bootstrap ----
   /** Email of the first owner (inserted in `staff_members` by the seed / first login). */
   OWNER_EMAIL: prod(z.email()),
   /** Dev-only email staff login. Always false in production, whatever the variable says. */
   ALLOW_DEV_STAFF_LOGIN: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => !isProd && v === "true"),
+  /** Test-only cache-busting route (/api/test/revalidate, used by the e2e suite). Always false in production. */
+  E2E_TEST_HOOKS: z
     .enum(["true", "false"])
     .optional()
     .transform((v) => !isProd && v === "true"),

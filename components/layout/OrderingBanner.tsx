@@ -23,7 +23,7 @@ export async function OrderingBanner() {
         <Icon name={status.state === "paused" ? "pause_circle" : "schedule"} size={18} className="mt-0.5 shrink-0 text-secondary md:mt-0" />
         <span>
           <strong className="font-semibold text-primary">{status.message}</strong>{" "}
-          <span className="text-on-surface-variant">Vous pouvez préparer votre panier en attendant.</span>
+          <span className="text-on-surface-variant">Vous pouvez déjà remplir votre panier.</span>
         </span>
       </p>
     </div>

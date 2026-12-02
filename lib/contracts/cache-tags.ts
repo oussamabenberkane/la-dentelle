@@ -13,6 +13,8 @@ export const CACHE_TAGS = {
   settings: "settings",
   /** Hero slides, promo ribbon, home sections. */
   contentHome: "content:home",
+  /** Public promo codes showcased on the home page (banner). */
+  promosShowcase: "promos:showcase",
 } as const;
 
 export type StaticCacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
