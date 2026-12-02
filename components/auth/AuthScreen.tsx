@@ -150,7 +150,7 @@ export function AuthShell({ children, mobileTitle, mobileText, title, text, kick
           </div>
           <div className="relative grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl bg-primary/40 p-5 backdrop-blur-sm">
             <span className="flex items-center gap-2 text-label-lg">
-              <Icon name="workspace_premium" size={20} className="text-secondary-container" /> Terroir certifié
+              <Icon name="workspace_premium" size={20} className="text-secondary-container" /> Cuisine du terroir
             </span>
             <span className="flex items-center gap-2 text-label-lg">
               <Icon name="concierge" size={20} className="text-secondary-container" /> Conciergerie 7j/7

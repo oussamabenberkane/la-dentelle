@@ -33,8 +33,8 @@ export default async function MenuPage() {
               <Icon name="verified" size={22} />
             </span>
             <div className="flex flex-col">
-              <span className="text-label-md font-bold leading-tight text-on-surface">100% Viandes Locales &amp; Épices Nobles</span>
-              <span className="mt-0.5 text-body-sm leading-tight text-on-surface-variant">Livraison à Alger &amp; Hydra</span>
+              <span className="text-label-md font-bold leading-tight text-on-surface">Livraison à domicile</span>
+              <span className="mt-0.5 text-body-sm leading-tight text-on-surface-variant">Alger &amp; Hydra</span>
             </div>
           </div>
         </div>
