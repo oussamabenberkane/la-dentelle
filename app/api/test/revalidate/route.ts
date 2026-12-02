@@ -12,10 +12,11 @@ import { safeEqual } from "@/lib/server/orders/tokens";
  *
  * It answers 404 unless `E2E_TEST_HOOKS=true`, and `env.ts` forces that flag to false in production, so
  * it cannot exist on a deployed site. It also needs `Authorization: Bearer $CRON_SECRET`, accepts only
- * the static tags of `lib/contracts/cache-tags.ts` and touches no data.
+ * the static tags of `lib/contracts/cache-tags.ts` plus `product:<slug>`, and touches no data.
  */
 const NO_STORE = { "Cache-Control": "no-store" } as const;
-const bodySchema = z.object({ tags: z.array(z.enum(Object.values(CACHE_TAGS) as [string, ...string[]])).min(1).max(8) });
+const tagSchema = z.union([z.enum(Object.values(CACHE_TAGS) as [string, ...string[]]), z.string().regex(/^product:[a-z0-9-]{1,80}$/)]);
+const bodySchema = z.object({ tags: z.array(tagSchema).min(1).max(8) });
 
 export async function POST(request: Request) {
   await connection();
