@@ -24,6 +24,13 @@ export function formatPhone(national: string): string {
   return `${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5, 7)} ${d.slice(7, 9)}`;
 }
 
+/** "550489211" -> "+213 550 48 92 11", every space non-breaking so the number never wraps. */
+export function formatPhoneIntl(national: string): string {
+  const d = national.replace(/\D/g, "").slice(-9);
+  if (d.length !== 9) return national;
+  return `+213${NBSP}${d.slice(0, 3)}${NBSP}${d.slice(3, 5)}${NBSP}${d.slice(5, 7)}${NBSP}${d.slice(7, 9)}`;
+}
+
 /** Normalises user input like "+213 550 48 92 11" / "00213550489211" / "0550489211" to 9 national digits */
 export function normalizePhone(input: string): string {
   let d = input.replace(/\D/g, "");

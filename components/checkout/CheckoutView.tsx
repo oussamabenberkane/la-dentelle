@@ -11,7 +11,7 @@ import type { ChangePreference, CustomerProfileDTO } from "@/lib/contracts/accou
 import { promoCodeSchema, type PromoDTO } from "@/lib/contracts/promos";
 import type { QuoteDTO } from "@/lib/contracts/orders";
 import type { ZoneDTO } from "@/lib/contracts/settings";
-import { formatNumber, formatPhone, formatPrice, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
+import { formatNumber, formatPhone, formatPhoneIntl, formatPrice, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
 import { clearCart } from "@/lib/store/actions";
 import { useCart } from "@/lib/store/hooks";
 import { useAppState, useHydrated } from "@/lib/store/store";
@@ -31,9 +31,9 @@ import { etaLabel } from "@/components/home/DeliveryEstimator";
 
 const CHANGE_OPTIONS: { id: ChangePreference; label: string; hint: string }[] = [
   { id: "exact", label: "Appoint exact", hint: "Montant exact" },
-  { id: "2000", label: "Billets de 2 000 DA", hint: "Le livreur rend la monnaie" },
-  { id: "1000", label: "Billets de 1 000 DA", hint: "Le livreur rend la monnaie" },
-  { id: "5000", label: "Billets de 5 000 DA", hint: "Le livreur rend la monnaie" },
+  { id: "2000", label: `Billets de ${formatPrice(2000)}`, hint: "Le livreur rend la monnaie" },
+  { id: "1000", label: `Billets de ${formatPrice(1000)}`, hint: "Le livreur rend la monnaie" },
+  { id: "5000", label: `Billets de ${formatPrice(5000)}`, hint: "Le livreur rend la monnaie" },
 ];
 
 interface FormState {
@@ -621,7 +621,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
                   <p className="text-body-sm text-on-surface-variant">
                     {f.street}, {zone?.name}
                   </p>
-                  <p className="text-[11px] tracking-wide text-on-surface-variant">+213 {formatPhone(normalizePhone(f.phone))}</p>
+                  <p className="whitespace-nowrap text-[11px] tracking-wide text-on-surface-variant">{formatPhoneIntl(normalizePhone(f.phone))}</p>
                 </div>
                 <button type="button" onClick={() => setEditingAddress(true)} className="-my-2 py-2 text-label-md font-bold text-secondary">
                   Modifier
@@ -703,7 +703,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
               </div>
               <fieldset className="mt-5 border-t border-outline-variant/30 pt-5">
                 <legend className="mb-3 text-label-md font-bold text-on-surface">Précisez votre monnaie pour faciliter l&apos;appoint :</legend>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 xs:grid-cols-2">
                   {CHANGE_OPTIONS.map((o) => {
                     const active = f.change === o.id;
                     return (
