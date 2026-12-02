@@ -63,7 +63,6 @@ test.describe("design rules", () => {
 
   test("tap targets are at least 32 px on phones", async ({ page }, testInfo) => {
     test.skip(!/mobile/.test(testInfo.project.name), "phone projects only");
-    test.fail(true, "TODO #28: small tap targets on phones");
     const small: string[] = [];
     for (const route of ["/", "/menu", "/menu/rechta-imperiale", "/panier", "/favoris", "/connexion"]) {
       await page.goto(route, { waitUntil: "load" });
@@ -75,6 +74,8 @@ test.describe("design rules", () => {
           const r = el.getBoundingClientRect();
           if (!r.width || !r.height || getComputedStyle(el).visibility === "hidden") continue;
           if (el.closest("[aria-hidden='true']") || el.matches(".sr-only")) continue;
+          // WCAG 2.5.8 exception: an inline link inside a sentence (its parent holds other text) is sized by the text line.
+          if (el.tagName === "A" && getComputedStyle(el).display === "inline" && (el.parentElement?.textContent ?? "").trim().length > (el.textContent ?? "").trim().length + 8) continue;
           if (r.width < 32 || r.height < 32) out.push(`${(el.getAttribute("aria-label") ?? el.textContent ?? el.tagName).trim().slice(0, 30)} ${Math.round(r.width)}x${Math.round(r.height)}`);
         }
         return out;

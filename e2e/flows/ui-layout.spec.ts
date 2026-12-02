@@ -14,8 +14,6 @@ test.describe("layout across viewports", () => {
   for (const route of ROUTES) {
     test(`${route}: no horizontal overflow, nothing off-screen, images loaded`, async ({ page }) => {
       test.setTimeout(120_000);
-      // TODO.md #29: at 320 px the sticky add-to-cart bar on a product page reaches the right edge.
-      test.fail(route === "/menu/rechta-imperiale", "TODO #29: sticky add-to-cart bar overflows at 320 px");
       const problems: string[] = [];
       for (const width of VIEWPORTS) {
         await page.setViewportSize({ width, height: width < 768 ? 800 : 900 });

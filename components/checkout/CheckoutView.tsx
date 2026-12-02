@@ -664,7 +664,7 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
                   type="checkbox"
                   checked={f.saveToProfile}
                   onChange={(e) => set("saveToProfile", e.target.checked)}
-                  className="size-4 cursor-pointer accent-primary-container"
+                  className="size-5 shrink-0 cursor-pointer accent-primary-container"
                 />
                 Enregistrer cette adresse dans mon compte
               </label>

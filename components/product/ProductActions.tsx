@@ -114,7 +114,7 @@ export function AddToCartButton({
   );
 }
 
-export function FavoriteButton({ product, className, size = 28 }: { product: Pick<DishRef, "slug" | "name">; className?: string; size?: number }) {
+export function FavoriteButton({ product, className, size = 32 }: { product: Pick<DishRef, "slug" | "name">; className?: string; size?: number }) {
   const active = useIsFavorite(product.slug);
   return (
     <motion.button

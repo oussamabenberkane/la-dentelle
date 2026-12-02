@@ -55,10 +55,10 @@ export function ProductPurchase({ product }: { product: ProductDTO }) {
       disabled={soldOut || inCart >= MAX_QUANTITY}
       animate={pulse ? { scale: [1, 0.96, 1.02, 1] } : undefined}
       transition={{ duration: 0.35 }}
-      className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary-container px-5 text-label-lg font-bold text-on-primary shadow-sm transition-colors hover:bg-primary disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:shadow-none"
+      className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary-container min-w-0 px-3 text-label-lg font-bold text-on-primary shadow-sm xs:px-5 transition-colors hover:bg-primary disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:shadow-none"
     >
-      <Icon name={soldOut ? "block" : "add_shopping_cart"} size={20} />
-      <span className="whitespace-nowrap">{soldOut ? "Épuisé aujourd'hui" : "Ajouter au panier"}</span>
+      <Icon name={soldOut ? "block" : "add_shopping_cart"} size={20} className="hidden xs:block" />
+      <span className="min-w-0 whitespace-nowrap">{soldOut ? "Épuisé aujourd'hui" : "Ajouter au panier"}</span>
     </motion.button>
   );
 
@@ -76,7 +76,7 @@ export function ProductPurchase({ product }: { product: ProductDTO }) {
         <div className="pb-3">
           {status}
           <div className="mt-1 flex items-center gap-2">
-            <QuantitySelector value={qty} onChange={setQty} max={max} />
+            <QuantitySelector value={qty} onChange={setQty} max={max} size="sm" className="shrink-0" />
             {button}
           </div>
         </div>

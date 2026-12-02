@@ -81,7 +81,7 @@ export function CartView() {
               </motion.div>
             ))}
           </AnimatePresence>
-          <Link href="/menu" className="mt-2 flex w-fit items-center gap-1.5 text-label-lg text-primary hover:underline">
+          <Link href="/menu" className="-mb-1 mt-1 flex min-h-8 w-fit items-center gap-1.5 text-label-lg text-primary hover:underline">
             <Icon name="add" size={18} /> Ajouter d&apos;autres plats
           </Link>
         </div>

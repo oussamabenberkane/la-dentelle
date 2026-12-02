@@ -86,7 +86,7 @@ export function MobileHome({ content, catalogue, restaurant, banner }: { content
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Rechercher un plat, rechta, matlouh..."
-            className="w-full bg-transparent text-body-md text-on-surface outline-none placeholder:text-outline"
+            className="h-full w-full bg-transparent text-body-md text-on-surface outline-none placeholder:text-outline"
           />
         </label>
       </form>
