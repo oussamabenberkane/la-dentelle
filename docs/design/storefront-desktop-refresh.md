@@ -8,7 +8,7 @@ Owner-approved polish of the desktop storefront. Green stays the brand primary; 
 - **Ochre:** small highlights only: the single card badge, the ribbon tag, promo codes, the cart count. No ochre buttons.
 - **Type:** Plus Jakarta Sans only; bold/semibold instead of extrabold, tight tracking on headings.
 - **Hero:** full photo banner (the original shape). A neutral ink scrim sits only behind the words, so the food keeps its colour; no green wash. Green accents: green badge pill, mint (`primary-fixed`) CTA, mint progress bars, and a green seal with slowly turning text (the circular dentelle device, off under reduced motion). Copy staggers in on each slide; the photo pushes in slowly. Labelled tabs inside the banner replace dots and arrows. (A split green-panel version was tried first and rejected by the owner.)
-- **Cards (`FeatureCard`, `CatalogCard`):** one shared framed card: photo with at most one badge + favourite, name and price on one row, one-line description, full-width "Ajouter". Tags, pairing, origin, locality and prep time live on the product page.
+- **Cards (`FeatureCard`, `CatalogCard`):** one shared framed card: photo with at most one badge + favourite, name and price on one row, one-line description, full-width "Ajouter". Tags, pairing, origin and locality live on the product page (prep time and the halal label were removed 2026-12-02: unverifiable claims).
 - **Home sections:** no kicker pills; plain heading + description + quiet aside link over a hairline. Category bar is an underline tab bar.
 
 ## Content follow-up

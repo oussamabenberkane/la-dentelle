@@ -83,7 +83,6 @@ export function toProductDTO(row: ProductRow, labelIds: string[], soldUnits: num
     pairing: row.pairing,
     labels: labelIds,
     tags: row.tags.map((t) => (t.icon ? { icon: t.icon, label: t.label } : { label: t.label })),
-    prepMinutes: row.prepMinutes,
     popularity: row.popularityBaseline + soldUnits,
     images: row.images,
     ingredients: row.ingredients,

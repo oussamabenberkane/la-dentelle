@@ -15,7 +15,6 @@ export const CATEGORIES = [
  */
 export const LABELS = [
   { id: "terroir", name: "Terroir Algérien", tone: "secondary" },
-  { id: "halal", name: "100% Halal Certifié", tone: "primary" },
   { id: "vegetarien", name: "Végétarien", tone: "tint" },
   { id: "sans-gluten", name: "Sans Gluten", tone: "secondary-dim" },
   { id: "epice-doux", name: "Épicé Doux", tone: "tertiary" },

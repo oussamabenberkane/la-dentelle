@@ -73,7 +73,6 @@ function comparableProduct(
     pairing: string;
     unit: string | null;
     tags: { icon?: string; label: string }[];
-    prepMinutes: number;
     popularityBaseline: number;
     images: string[];
     icon: string | null;
@@ -117,7 +116,6 @@ export async function upsertProduct(input: ProductInput): Promise<ActionResult<{
       pairing: data.pairing,
       unit: data.unit,
       tags: data.tags.map((t) => (t.icon ? { icon: t.icon, label: t.label } : { label: t.label })),
-      prepMinutes: data.prepMinutes,
       popularityBaseline: data.popularityBaseline,
       images: data.images,
       icon: data.icon,

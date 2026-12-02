@@ -95,7 +95,6 @@ async function seedCatalogue(tx: SeedTx) {
         pairing: p.pairing,
         unit: p.unit ?? null,
         tags: p.tags,
-        prepMinutes: p.prepMinutes,
         popularityBaseline: p.popularityBaseline,
         images: p.images,
         icon: p.icon ?? null,

@@ -83,7 +83,7 @@ export function CatalogCard({ product, priority }: { product: ProductDTO; priori
 }
 
 /** Mobile 2-up compact card (home-page-mobile / all-products-mobile). */
-export function CompactCard({ product, priority, variant = "home" }: { product: ProductDTO; priority?: boolean; variant?: "home" | "menu" }) {
+export function CompactCard({ product, priority }: { product: ProductDTO; priority?: boolean; variant?: "home" | "menu" }) {
   const soldOut = soldOutOf(product);
   return (
     <article
@@ -92,30 +92,15 @@ export function CompactCard({ product, priority, variant = "home" }: { product: 
     >
       <div className="mb-1.5 flex min-w-0 items-center justify-between gap-1">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-label-lg font-bold text-on-surface">
-            <Link href={href(product)} className="after:absolute after:inset-0 after:rounded-[20px]">
+          <h3 className="text-label-lg font-bold text-on-surface">
+            <Link href={href(product)} className="-my-2 block truncate py-2 after:absolute after:inset-0 after:rounded-[20px]">
               {product.shortName}
             </Link>
           </h3>
           <div className="flex min-w-0 items-center gap-1 text-label-md">
-            {variant === "home" ? (
-              <>
-                <Icon name="location_on" size={14} className="text-secondary" />
-                <span className="truncate text-[11px] font-normal text-on-surface-variant">{product.locality}</span>
-              </>
-            ) : (
-              <>
-                <Icon name="schedule" size={14} className="text-secondary" />
-                <span className="font-bold text-on-surface">{product.prepMinutes} min</span>
-              </>
-            )}
+            <Icon name="location_on" size={14} className="text-secondary" />
+            <span className="truncate text-[11px] font-normal text-on-surface-variant">{product.locality}</span>
           </div>
-          {variant === "menu" && (
-            <div className="mt-0.5 flex items-center gap-0.5 truncate text-[11px] text-on-surface-variant">
-              <Icon name="location_on" size={13} className="text-outline" />
-              {product.locality}
-            </div>
-          )}
         </div>
         <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-container-low text-on-surface-variant">
           <Icon name="arrow_forward" size={16} />

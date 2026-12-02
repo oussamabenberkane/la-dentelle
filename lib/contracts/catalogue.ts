@@ -51,7 +51,6 @@ export interface ProductDTO {
   /** Label ids, in display order. */
   labels: LabelId[];
   tags: ProductTagDTO[];
-  prepMinutes: number;
   /** Units sold over the last 30 days + the seed baseline (higher = more popular). */
   popularity: number;
   images: string[];
@@ -129,7 +128,6 @@ export const ProductInputSchema = z.object({
   unit: nullableText("Unité", 30),
   labelIds: z.array(slugSchema).max(10, "10 labels maximum.").default([]),
   tags: z.array(ProductTagInputSchema).max(6, "6 étiquettes maximum.").default([]),
-  prepMinutes: z.number().int().min(0).max(240).default(15),
   popularityBaseline: z.number().int().min(0).max(1000).default(0),
   images: z.array(imageSrcSchema).max(8, "8 photos maximum.").default([]),
   icon: iconNameSchema.nullish().transform((v) => v ?? null),

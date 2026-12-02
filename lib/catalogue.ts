@@ -1,12 +1,11 @@
 import type { CatalogueDTO, CategoryId, LabelId, ProductDTO } from "@/lib/contracts/catalogue";
 
-export type SortId = "popularite" | "prix-asc" | "prix-desc" | "temps";
+export type SortId = "popularite" | "prix-asc" | "prix-desc";
 
 export const SORTS: { id: SortId; name: string }[] = [
   { id: "popularite", name: "Populaire" },
   { id: "prix-asc", name: "Prix croissant" },
   { id: "prix-desc", name: "Prix décroissant" },
-  { id: "temps", name: "Temps de préparation" },
 ];
 
 export interface CatalogueQuery {
@@ -70,9 +69,6 @@ export function filterProducts(query: CatalogueQuery, products: ProductDTO[]): P
       break;
     case "prix-desc":
       sorted.sort((a, b) => b.price - a.price);
-      break;
-    case "temps":
-      sorted.sort((a, b) => a.prepMinutes - b.prepMinutes);
       break;
     default:
       // Popularity = units sold over 30 days (+ seed baseline), computed by the server.

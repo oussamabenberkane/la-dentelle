@@ -85,9 +85,6 @@ async function ProductDetail({ slug }: { slug: string }) {
             <p className="mt-1 text-label-md uppercase tracking-wider text-secondary">{product.subtitle}</p>
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-label-lg text-on-surface-variant">
               <span className="flex items-center gap-1">
-                <Icon name="schedule" size={18} className="text-primary" /> {product.prepMinutes} min
-              </span>
-              <span className="flex items-center gap-1">
                 <Icon name="restaurant" size={18} className="text-primary" /> {product.serves}
               </span>
             </div>

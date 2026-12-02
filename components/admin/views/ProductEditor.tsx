@@ -40,7 +40,6 @@ interface FormState {
   unit: string;
   labelIds: string[];
   tags: { icon: string; label: string }[];
-  prepMinutes: number | null;
   popularityBaseline: number | null;
   images: string[];
   icon: string | null;
@@ -65,7 +64,6 @@ const EMPTY: FormState = {
   unit: "",
   labelIds: [],
   tags: [],
-  prepMinutes: 15,
   popularityBaseline: 0,
   images: [],
   icon: null,
@@ -91,7 +89,6 @@ function fromProduct(p: ProductAdminDTO): FormState {
     unit: p.unit ?? "",
     labelIds: p.labels,
     tags: p.tags.map((t) => ({ icon: t.icon ?? "", label: t.label })),
-    prepMinutes: p.prepMinutes,
     popularityBaseline: p.popularityBaseline,
     images: p.images,
     icon: p.icon ?? null,
@@ -146,7 +143,6 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
       unit: form.unit,
       labelIds: form.labelIds,
       tags: form.tags.filter((t) => t.label.trim()).map((t) => ({ ...(t.icon ? { icon: t.icon } : {}), label: t.label })),
-      prepMinutes: form.prepMinutes ?? 0,
       popularityBaseline: form.popularityBaseline ?? 0,
       images: form.images,
       icon: form.icon,
@@ -261,7 +257,6 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
                     <InputField label="Portions" value={form.serves} maxLength={60} error={err("serves")} hint="Ex. « 1 personne »." onChange={(e) => set("serves", e.target.value)} />
                     <InputField label="Unité de vente" value={form.unit} maxLength={30} error={err("unit")} hint="Ex. « pièce », « part »." onChange={(e) => set("unit", e.target.value)} />
                     <InputField label="Badge" value={form.badge} maxLength={30} error={err("badge")} hint="Ex. « Nouveau », « Signature »." onChange={(e) => set("badge", e.target.value)} />
-                    <NumberField label="Temps de préparation" suffix="min" min={0} max={240} value={form.prepMinutes} onChange={(v) => set("prepMinutes", v)} error={err("prepMinutes")} />
                     <NumberField label="Popularité de départ" min={0} max={1000} value={form.popularityBaseline} onChange={(v) => set("popularityBaseline", v)} error={err("popularityBaseline")} hint="Ajoutée aux ventes des 30 derniers jours pour classer « Populaire »." />
                     <div className="md:col-span-2">
                       <TagInput label="Ingrédients" values={form.ingredients} onChange={(v) => set("ingredients", v)} max={30} error={err("ingredients")} hint="Entrée ou virgule pour ajouter." />

@@ -69,7 +69,7 @@ export const products = pgTable(
     description: text("description").notNull().default(""),
     /** Long-form description for the details page. */
     story: text("story").notNull().default(""),
-    /** Badge on the image ("Signature", "Best-Seller"). */
+    /** Badge on the image ("Signature", "Plat Mythique"). */
     badge: text("badge"),
     /** Provenance pill ("Terroir Algérois"). */
     origin: text("origin").notNull().default(""),

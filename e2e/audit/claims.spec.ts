@@ -69,29 +69,6 @@ const CLAIMS: Claim[] = [
     note: "A line of the cart summary that reads like a priced option but is a constant; nothing in the quote or the order stores a packaging choice.",
   },
   {
-    id: "halal",
-    label: "Viandes 100% halal / Traçabilité intégrale",
-    ui: /Viandes 100% halal|Tra[çc]abilit[ée] int[ée]grale/,
-    routes: [`/menu/${SLUGS.rechta}`],
-    backing: "hardcoded",
-    hints: [
-      { file: "app/(shop)/menu/[slug]/page.tsx", pattern: /Viandes 100% halal/ },
-      { file: "app/(shop)/menu/[slug]/page.tsx", pattern: /Traçabilité intégrale/ },
-    ],
-    severity: "high",
-    note: "A religious and legal assurance shown on every product, including desserts and drinks. The per-product `halal` label is data (db/seed/data/products.ts labels), but this banner is not tied to it and nothing records supplier or traceability data. Owner must confirm or reword.",
-  },
-  {
-    id: "halal-label",
-    label: "Label '100% Halal Certifié' (per-product label)",
-    ui: /100% Halal Certifi[ée]/,
-    routes: [`/menu/${SLUGS.rechta}`, "/menu"],
-    backing: "db",
-    hints: [{ file: "db/seed/data/catalogue.ts", pattern: /100% Halal Certifié/ }],
-    severity: "medium",
-    note: "A label row in the catalogue ('Certifié' implies a certificate). Data-backed, editable in the admin, but no certificate field or document exists.",
-  },
-  {
     id: "receipt",
     label: "Reçu officiel délivré sur place",
     ui: /Re[çc]u officiel d[ée]livr[ée] sur place/,
@@ -160,19 +137,6 @@ const CLAIMS: Claim[] = [
     ],
     severity: "info",
     note: "Heading is hardcoded, text is the editable `products.pairing` ('Accompagnement conseillé' in the admin). Not a chef-curated recommendation unless the owner fills it in as such; it also feeds cart lines as a subtitle.",
-  },
-  {
-    id: "prep-time",
-    label: "Preparation time on cards and product page",
-    ui: /\b\d{1,3} min\b/,
-    routes: ["/menu", `/menu/${SLUGS.rechta}`],
-    backing: "db",
-    hints: [
-      { file: "components/product/ProductCard.tsx", pattern: /product\.prepMinutes/ },
-      { file: "db/schema/catalogue.ts", pattern: /prepMinutes: integer\("prep_minutes"\)\.notNull\(\)\.default\(15\)/ },
-    ],
-    severity: "info",
-    note: "Backed by products.prep_minutes (default 15), but the value is a static guess per dish: it is not used in the delivery ETA, not adjusted by the kitchen queue, and does not appear in the tracking flow.",
   },
   {
     id: "servings",
@@ -285,7 +249,7 @@ test("claims the system cannot back", async ({ browser, contextOptions, viewport
     }
 
     // 3. Every number on the product page traced: the page shows only these data-backed numbers plus the two constants above.
-    f.add("info", `/menu/${SLUGS.rechta}`, "Numbers on a product page: price (products.price), prep minutes (products.prep_minutes), serves (products.serves, free text). No rating, review count or stock figure is shown (rating/reviews are hidden in v1 per ProductEditor).", "components/admin/views/ProductEditor.tsx: 'every product field except rating/reviews (hidden in v1)'");
+    f.add("info", `/menu/${SLUGS.rechta}`, "Numbers on a product page: price (products.price), serves (products.serves, free text). No rating, review count or stock figure is shown (rating/reviews are hidden in v1 per ProductEditor).", "components/admin/views/ProductEditor.tsx: 'every product field except rating/reviews (hidden in v1)'");
 
     // 4. Promised versus delivered: zone ETA windows against the real durations of seeded/delivered orders.
     await compareEta(f);
