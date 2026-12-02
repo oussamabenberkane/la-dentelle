@@ -34,7 +34,7 @@ export const test = base.extend<Fixtures>({
         if (type !== "error" && type !== "warning") return;
         const text = m.text();
         if (isAllowed(text, DEV_SERVER)) return;
-        issues.console.push(`${type}: ${text.slice(0, 300)} @ ${page.url()}`);
+        issues.console.push(`${type}: ${text.slice(0, 1800)} @ ${page.url()}`);
       });
       page.on("pageerror", (e) => {
         if (!isAllowed(String(e), DEV_SERVER)) issues.pageErrors.push(`${e.name}: ${e.message}`.slice(0, 300));

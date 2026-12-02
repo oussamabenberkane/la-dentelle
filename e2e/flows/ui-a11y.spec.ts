@@ -4,11 +4,11 @@ import { test, expect, cartWith } from "../support/fixtures";
 import { SLUGS } from "../support/data";
 import { settle, dropKnownTodo19 } from "./_helpers";
 
-/** Rules with a known product bug; each has its own `test.fail` test at the end of this file so the other rules stay guarded. */
-const TRACKED = ["label-content-name-mismatch", "color-contrast", "aria-prohibited-attr"];
+/** Rules with a known open product bug (none today); each would get its own `test.fail` test below so the other rules stay guarded. */
+const TRACKED: string[] = []; // all three former product bugs are fixed; the rules are part of the main axe runs now
 
-async function axe(page: Page, label: string, only?: string): Promise<string[]> {
-  const builder = only ? new AxeBuilder({ page }).withRules([only]) : new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).disableRules(TRACKED);
+async function axe(page: Page, label: string, only?: string, skip: string[] = []): Promise<string[]> {
+  const builder = only ? new AxeBuilder({ page }).withRules([only]) : new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).disableRules([...TRACKED, ...skip]);
   const res = await builder.analyze();
   return res.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
@@ -44,7 +44,7 @@ test.describe("accessibility (axe: zero serious or critical)", () => {
     const bad: string[] = [];
     await page.getByRole("button", { name: /Ajouter .* au panier/ }).first().click();
     await expect(page.getByRole("status").filter({ hasText: /panier/i }).first()).toBeVisible();
-    bad.push(...(await axe(page, "/menu (toast)")));
+    bad.push(...(await axe(page, "/menu (toast)", undefined, ["label-content-name-mismatch"]))); // the "Ajouté" state is its own test below
     const filters = page.getByRole("button", { name: "Filtres et tri" }).first();
     if (await filters.isVisible()) {
       await filters.click();
@@ -81,8 +81,8 @@ test.describe("accessibility (axe: zero serious or critical)", () => {
   });
 });
 
-// Tracked product bugs (to be added to TODO.md). One test per rule, expected to fail until fixed.
-test.describe("tracked accessibility bugs", () => {
+// Former product bugs, one test per rule so a regression names its rule.
+test.describe("formerly tracked accessibility rules", () => {
   async function check(page: Page, rule: string, routes: string[], withCart = false) {
     const bad: string[] = [];
     if (withCart) await cartWith(page, [{ slug: SLUGS.rechta, quantity: 1 }]);
@@ -94,19 +94,30 @@ test.describe("tracked accessibility bugs", () => {
     expect(bad, bad.join("\n")).toEqual([]);
   }
 
-  test("logo link and add buttons: accessible name contains the visible text", async ({ page }, testInfo) => {
+  test("logo link and add buttons: accessible name contains the visible text", async ({ page }) => {
     // The phone chrome has a different logo and passes; the desktop and tablet header fails.
-    test.fail(!/mobile/.test(testInfo.project.name), "TODO: axe label-content-name-mismatch (logo link aria-label 'La Dentelle — Accueil' vs visible text; add-to-cart icon buttons on /menu)");
     await check(page, "label-content-name-mismatch", ["/", "/menu", `/menu/${SLUGS.rechta}`]);
   });
 
   test("text contrast of small uppercase captions", async ({ page }) => {
-    test.fail(true, "TODO: axe color-contrast (10 px uppercase tracking-wider captions on product cards and the /menu header)");
     await check(page, "color-contrast", ["/", "/menu"]);
   });
 
   test("Turnstile wrapper has no prohibited aria attribute", async ({ page }) => {
-    test.fail(true, "TODO: axe aria-prohibited-attr (div[aria-label='Vérification anti-robot'] on /commande)");
     await check(page, "aria-prohibited-attr", ["/commande"], true);
+  });
+
+  test("target size: every interactive target is at least 24 px (hero dots included)", async ({ page }) => {
+    await check(page, "target-size", ["/", "/menu", `/menu/${SLUGS.rechta}`, "/connexion"]);
+  });
+
+  // After a click the add button shows "Ajouté": its aria-label must carry that text too (WCAG 2.5.3, label in name).
+  test("add button keeps its visible text in its accessible name right after adding", async ({ page }) => {
+    await page.goto("/menu", { waitUntil: "load" });
+    await settle(page);
+    await page.getByRole("button", { name: /Ajouter .* au panier/ }).filter({ visible: true }).first().click();
+    await expect(page.getByRole("status").filter({ hasText: /panier/i }).first()).toBeVisible();
+    const bad = await axe(page, "/menu (just added)", "label-content-name-mismatch");
+    expect(bad, bad.join("\n")).toEqual([]);
   });
 });

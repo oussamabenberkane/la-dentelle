@@ -66,7 +66,6 @@ test.describe("layout across viewports", () => {
 
   for (const route of CLS_ROUTES) {
   test(`layout shift after hydration stays under 0.1: ${route}`, async ({ page }) => {
-    test.fixme(route === "/menu/rechta-imperiale", "Quarantined, intermittent: product page CLS was 0.208 (limit 0.1) on some loads and passed on others (depends on whether the image is cached); tracked in TODO.md");
     await page.addInitScript(() => {
       const w = window as unknown as { __cls: number };
       w.__cls = 0;

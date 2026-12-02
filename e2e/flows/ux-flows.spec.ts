@@ -1,6 +1,7 @@
 import { test, expect, cartWith } from "../support/fixtures";
-import { CART_KEY, GUEST, SLUGS } from "../support/data";
-import { FORBIDDEN_COPY, dropKnownTodo19, signedInContext, awaitCaptcha, fillAndSubmitGuest, settle } from "./_helpers";
+import { bustCaches } from "../support/cache";
+import { CART_KEY, GUEST, SLUGS, VALID_PHONES } from "../support/data";
+import { FORBIDDEN_COPY, dropKnownTodo19, signedInContext, signedInContextLike, awaitCaptcha, fillAndSubmitGuest, settle } from "./_helpers";
 
 test.afterEach(({ issues }) => dropKnownTodo19(issues));
 
@@ -8,6 +9,7 @@ test.describe("click budget", () => {
   test("home to a placed guest order within budget", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "creates a real order: run once");
     test.setTimeout(120_000);
+    await bustCaches("settings"); // a stale cached "paused" read (the DB was reset by SQL) would block the order
     let clicks = 0;
     const click = async (loc: ReturnType<typeof page.locator>) => {
       await loc.click();
@@ -162,28 +164,26 @@ test.describe("navigation", () => {
     expect(page.url()).toMatch(/next=/);
   });
 
-  test("every storefront page offers a way forward", async ({ page, issues }) => {
-    issues.ignoreHttp(/introuvable-xyz/);
-    const dead: string[] = [];
-    for (const route of ["/", "/menu", "/panier", "/commande", "/favoris", "/connexion", "/suivi", "/confidentialite", "/introuvable-xyz"]) {
+  for (const route of ["/", "/menu", "/panier", "/commande", "/favoris", "/connexion", "/suivi", "/confidentialite", "/introuvable-xyz"]) {
+    test(`${route} offers a way forward`, async ({ page, issues }) => {
+      test.setTimeout(120_000); // cold dev-server compile
+      issues.ignoreHttp(/introuvable-xyz/); // the deliberate unknown URL answers 404
       await page.goto(route, { waitUntil: "load" });
       await settle(page);
-      const n = await page.locator("a[href], button").count();
-      if (n < 2) dead.push(route);
-    }
-    issues.console.length = 0; // browser logs the 404 document itself
-    expect(dead).toEqual([]);
-  });
+      expect(await page.locator("a[href], button").count(), `links and buttons on ${route}`).toBeGreaterThanOrEqual(2);
+      if (route === "/introuvable-xyz") issues.console.length = 0; // the browser logs the 404 document itself
+    });
+  }
 
-  test("social sign-in buttons do something visible", async ({ page, issues }, testInfo) => {
-    test.skip(/mobile/.test(testInfo.project.name), "social buttons are checked on the desktop layout");
-    issues.ignoreHttp(/sign-in\/social/);
-    await page.goto("/connexion", { waitUntil: "load" });
-    await settle(page);
-    const google = page.getByRole("button", { name: /Google/ }).first();
-    if (!(await google.isVisible().catch(() => false))) return; // hidden when unconfigured is the accepted fix
-    await google.click();
-    await expect(page.getByRole("alert").or(page.getByRole("status")).first()).toBeVisible({ timeout: 5_000 });
+  test("sign-in offers no social buttons while the Google keys are empty, and never mentions Facebook", async ({ page }) => {
+    for (const path of ["/connexion", "/connexion?mode=signup"]) {
+      await page.goto(path, { waitUntil: "load" });
+      await settle(page);
+      await expect(page.getByRole("button", { name: /Facebook|Google|Apple/i })).toHaveCount(0);
+      await expect(page.getByText(/Connexion express/)).toHaveCount(0);
+      const html = await page.content();
+      expect(html, `${path} mentions Facebook`).not.toMatch(/facebook/i);
+    }
   });
 });
 
@@ -229,10 +229,12 @@ test.describe("forms", () => {
     await page.goto("/commande", { waitUntil: "load" });
     await settle(page);
     const phone = page.getByLabel(/Numéro de mobile/);
-    await phone.fill("+213 550 11 22 33");
-    await expect(phone).not.toHaveValue("");
-    await phone.blur();
-    await expect(page.getByText(/numéro.*invalide|invalide/i)).toHaveCount(0);
+    for (const value of VALID_PHONES) {
+      await phone.fill(value);
+      await expect(phone).not.toHaveValue("");
+      await phone.blur();
+      await expect(page.getByText(/numéro.*invalide|invalide/i), `phone "${value}"`).toHaveCount(0);
+    }
   });
 
   test("keyboard-only completion of the checkout form", async ({ page }, testInfo) => {
@@ -250,18 +252,17 @@ test.describe("forms", () => {
 });
 
 test.describe("copy", () => {
-  test("no placeholder or raw values in the visible text of any storefront page", async ({ page }) => {
-    const found: string[] = [];
-    await cartWith(page, [{ slug: SLUGS.rechta, quantity: 1 }]);
-    for (const route of ["/", "/menu", `/menu/${SLUGS.rechta}`, "/panier", "/commande", "/favoris", "/connexion", "/suivi", "/confidentialite"]) {
+  for (const route of ["/", "/menu", `/menu/${SLUGS.rechta}`, "/panier", "/commande", "/favoris", "/connexion", "/suivi", "/confidentialite"]) {
+    test(`no placeholder or raw values in the visible text of ${route}`, async ({ page }) => {
+      test.setTimeout(120_000); // cold dev-server compile
+      await cartWith(page, [{ slug: SLUGS.rechta, quantity: 1 }]);
       await page.goto(route, { waitUntil: "load" });
       await settle(page);
       const text = await page.locator("body").innerText();
       const m = text.match(FORBIDDEN_COPY);
-      if (m) found.push(`${route}: "${m[0]}" near "${text.slice(Math.max(0, (m.index ?? 0) - 30), (m.index ?? 0) + 30).replace(/\s+/g, " ")}"`);
-    }
-    expect(found, found.join("\n")).toEqual([]);
-  });
+      expect(m ? `"${m[0]}" near "${text.slice(Math.max(0, (m.index ?? 0) - 30), (m.index ?? 0) + 30).replace(/\s+/g, " ")}"` : null).toBeNull();
+    });
+  }
 
   test("pages are French", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
@@ -287,19 +288,22 @@ test.describe("copy", () => {
     await ctx.close();
   });
 
-  test("a reused promo code gives a message", async ({ browser }) => {
+  test("a reused promo code gives a message", async ({ browser, viewport, isMobile, hasTouch }) => {
     test.setTimeout(150_000); // sign-in may wait out the shared per-IP rate limit
-    test.fail(true, "TODO #25: reused promo gives no message");
-    const ctx = await signedInContext(browser);
+    const ctx = await signedInContextLike(browser, { viewport, isMobile, hasTouch });
     const page = await ctx.newPage();
     await page.goto("/menu", { waitUntil: "load" });
     await page.evaluate(([k]) => localStorage.setItem(k, JSON.stringify({ version: 2, cart: [{ slug: "rechta-imperiale", quantity: 1 }], favorites: [] })), [CART_KEY]);
     await page.goto("/commande", { waitUntil: "load" });
     await settle(page);
-    await page.getByRole("button", { name: /code promo/i }).first().click();
-    await page.getByRole("textbox", { name: /code/i }).fill("BIENVENUE-AMINE");
-    await page.getByRole("button", { name: "Appliquer" }).click();
-    await expect(page.getByText(/déjà utilisé|invalide|expiré|n'est plus valable/i).first()).toBeVisible({ timeout: 5_000 });
+    await page.getByRole("button", { name: /code promo/i }).filter({ visible: true }).first().click();
+    await page.getByRole("textbox", { name: /code/i }).filter({ visible: true }).fill("BIENVENUE-AMINE");
+    await page.getByRole("button", { name: "Appliquer" }).filter({ visible: true }).click();
+    // the code is refused (used up or already used by this customer) with a French message in a role=alert
+    const msg = page.getByRole("alert").filter({ hasText: /limite d'utilisation|déjà utilisé|invalide|expiré|n'est plus valable/i }).filter({ visible: true }).first();
+    await expect(msg).toBeVisible({ timeout: 10_000 });
+    // the field stays visible so the diner can retry or remove the code
+    await expect(page.getByRole("textbox", { name: /code/i }).filter({ visible: true })).toHaveCount(1);
     await ctx.close();
   });
 });

@@ -101,3 +101,14 @@ export async function signedInContext(browser: Browser): Promise<BrowserContext>
   }
   throw last;
 }
+
+/** Signed-in context that uses the current project's viewport and touch settings (asCustomer creates a default desktop context). */
+export async function signedInContextLike(
+  browser: Browser,
+  device: { viewport: { width: number; height: number } | null; isMobile: boolean; hasTouch: boolean },
+): Promise<BrowserContext> {
+  const seed = await signedInContext(browser);
+  const storageState = await seed.storageState();
+  await seed.close();
+  return browser.newContext({ storageState, viewport: device.viewport, isMobile: device.isMobile, hasTouch: device.hasTouch, locale: "fr-DZ", timezoneId: "Africa/Algiers" });
+}

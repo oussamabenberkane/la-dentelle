@@ -103,9 +103,12 @@ test.describe("design rules", () => {
   });
 
   test("unknown product slug answers 404", async ({ page, issues }) => {
-    test.fail(true, "TODO #18: unknown product slug returns HTTP 200");
+    // `next dev` answers 404. A production build streams HTTP 200: Cache Components commits the status before the page decides
+    // `notFound()` (the body is still the French 404). Known framework limit, so on a production server this is an expected failure.
+    test.fail(process.env.E2E_DEV !== "1", "production build streams HTTP 200 for an unknown product (Cache Components commits the status early)");
     issues.ignoreHttp(/plat-inexistant/);
     const res = await page.goto("/menu/plat-inexistant-xyz", { waitUntil: "load" });
+    issues.console.length = 0; // the browser logs the 404 document itself
     expect(res?.status()).toBe(404);
   });
 });

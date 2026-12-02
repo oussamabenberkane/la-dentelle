@@ -1,4 +1,5 @@
 import { loadTestEnv } from "./env";
+import { bustCaches } from "./cache";
 import { migrate, openAllDay, removeClosures, seed, setPaused } from "./db";
 
 /**
@@ -13,4 +14,12 @@ export default async function globalSetup(): Promise<void> {
   await openAllDay();
   await removeClosures();
   await setPaused(false);
+  // Settings are cached for up to an hour: expire them so the reset above is what the server serves.
+  // The route only exists on a server started with E2E_TEST_HOOKS=true; a server that is not up yet or a
+  // production build simply keeps its cache, which is correct for a fresh start.
+  try {
+    await bustCaches("settings", "catalogue", "zones");
+  } catch {
+    // no running server or hooks disabled
+  }
 }
