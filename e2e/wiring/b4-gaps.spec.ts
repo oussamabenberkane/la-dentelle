@@ -2,7 +2,7 @@ import type { BrowserContext } from "@playwright/test";
 import { bustCaches } from "../support/cache";
 import { asCustomer, asStaff, expect, requireDevServer } from "../support/fixtures";
 import { sql, stamp } from "./_sql";
-import { learnQuote, quote, quoteSettled, readTotals, seedCart, test, withSignInRetry, type ActionRef, type QuoteData } from "./_helpers";
+import { learnQuote, quote, quoteSettled, readTotals, seedCart, signUpFresh, test, withSignInRetry, type ActionRef, type QuoteData } from "./_helpers";
 
 /**
  * Remaining B4 gaps (docs/qa/E2E_REPORT.md "Not covered"):
@@ -53,7 +53,9 @@ test.describe("percent promo: the discount is the floor of subtotal x percent / 
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(240_000);
     requireDevServer(test);
-    demo = await withSignInRetry(() => asCustomer(browser));
+    // A throwaway customer: the promo check is limited to 15 per 10 minutes PER USER, and these quotes would use
+    // up the demo customer's share (promo-showcase.spec.ts applies a chip as the demo customer right after).
+    demo = (await withSignInRetry(() => signUpFresh(browser, "rnd"))).ctx;
     const page = await (await browser.newContext()).newPage();
     try {
       ref = await learnQuote(page);
@@ -207,11 +209,14 @@ test.describe("POST /api/admin/uploads: a token only for the right role and fold
     }
   });
 
-  test("without a Blob token nobody gets a token and the answer is a clean French 503 (auth not observable then)", async ({ playwright, baseURL }) => {
+  test("without a Blob token nobody gets a token and the answer is a clean French 503 (auth not observable then)", async ({ browser, playwright, baseURL }) => {
     test.skip(blobConfigured, "Blob is configured on this server");
+    // Own contexts: the shared ones from beforeAll can already be closed when this test runs after another file or worker restart.
     const anon = await playwright.request.newContext({ baseURL });
+    const own: BrowserContext[] = [];
     try {
-      for (const ctx of [anon, demo.request, kitchen.request, manager.request]) {
+      own.push(await withSignInRetry(() => asCustomer(browser)), await withSignInRetry(() => asStaff(browser, "kitchen")), await withSignInRetry(() => asStaff(browser, "manager")));
+      for (const ctx of [anon, ...own.map((c) => c.request)]) {
         const res = await ctx.post("/api/admin/uploads", { data: tokenRequest("products/e2e.jpg"), headers });
         expect(res.status()).toBe(503);
         const text = await res.text();
@@ -220,6 +225,7 @@ test.describe("POST /api/admin/uploads: a token only for the right role and fold
       }
     } finally {
       await anon.dispose();
+      for (const c of own) await c.close().catch(() => undefined);
     }
   });
 
