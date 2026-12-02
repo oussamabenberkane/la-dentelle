@@ -41,6 +41,12 @@ Design: `TEST_PLAN.md` Part B. Owner decision 2026-11-29 (reverses the 2026-11-2
 ## Database
 By owner decision (2026-11-30) the suite may run on the dev Neon database: `.env.test.local` then sets `E2E_ALLOW_DEV_DATABASE=yes`, which disables the host guard in `env.ts`. A separate Neon branch (default, no override) is still safer. The suite creates throwaway accounts (`e2e.*`), places orders and rewrites opening hours.
 
+## Stale dev cache
+Never run `next build` while a dev cache exists and then reuse the dev server: on 2026-12-02 pages reloaded in a loop (hydration errors, "execution context was destroyed"). If a dev run behaves strangely, stop every node process, `rm -rf .next/dev`, restart.
+
+## Test-only cache switch
+Cached reads (settings, catalogue, zones, home content, promo showcase, one product) last up to an hour, so a raw SQL change in a spec would not show. `bustCaches(...)` in `e2e/support/cache.ts` calls `POST /api/test/revalidate`, which exists only when the server runs with `E2E_TEST_HOOKS=true` (forced false in production by `lib/server/env.ts`) and needs `Authorization: Bearer $CRON_SECRET`. `global-setup.ts` calls it after its SQL reset.
+
 ## Faster iteration
 `corepack pnpm exec tsx e2e/support/serve.ts` starts `next dev` on the test port with the test env; then `E2E_REUSE=1 E2E_DEV=1 corepack pnpm exec playwright test e2e/flows --project=desktop` skips the server start. Playwright wipes `e2e/.output` at each run: copy `e2e/.output/audit` first if you want to keep audit JSON.
 

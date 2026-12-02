@@ -1,73 +1,45 @@
-# E2E report: storefront suite, run of 2026-11-30 / 2026-12-01
+# E2E report: storefront suite (runs of 2026-11-30 to 2026-12-02)
 
-Written by E2E_REPORT. Design: `TEST_PLAN.md` Part B. How to run: `docs/qa/E2E.md`. Triage of every finding is in `TODO.md` (rows #35 onwards).
+Design: `TEST_PLAN.md` Part B. How to run: `docs/qa/E2E.md`. Every finding is triaged in `TODO.md` (rows #18 to #50).
 
 ## How it was run
-- **Server:** `next dev` (`E2E_DEV=1`) on port 3200 with the test env, **against the dev Neon database** (owner decision 2026-11-30, `E2E_ALLOW_DEV_DATABASE=yes`). A production build could not be tested: it refuses to start without Upstash (`UPSTASH_REDIS_REST_URL/TOKEN` are empty in `.env.local`), so sign-in and guest orders answer 500. See "Cannot cover".
-- **Test hours:** open 24 h (`00:00`→`00:00`), set by `global-setup.ts` on every run. The closed, paused and sold-out states are `test.fixme` (CR-F1: settings and catalogue are cached for up to 1 h, so a raw SQL change never shows).
-- **Projects:** desktop 1440, tablet 768, mobile (Pixel 7), mobile-small 320. Wiring specs (backend, no viewport dependence) run on desktop only: the Better Auth sign-in limit (10 per minute per IP) makes four parallel projects fail.
+- **Server:** `next dev` (`E2E_DEV=1`) on port 3200 with the test env, **against the dev Neon database** (owner decision 2026-11-30, `E2E_ALLOW_DEV_DATABASE=yes`). A production build cannot be tested here: it refuses to start without Upstash (`UPSTASH_REDIS_REST_URL/TOKEN` are empty), so sign-in and guest orders answer 500. A separate check on `next start` (port 3300) confirmed that `/menu`, `/` and `/panier` load once, without reload loops.
+- **Test hours:** open 24 h, set by `global-setup.ts`. Closed, paused and sold-out states are tested through the test-only route `/api/test/revalidate` (off in production).
+- **Projects:** desktop 1440, tablet 768, mobile (Pixel 7), mobile-small 320. Wiring specs (backend) run on desktop only because Better Auth limits sign-in to 10 per minute per IP. Specs that change shared database state run one at a time.
 
-## Results
-| Run | Passed | Failed | Skipped / not run |
+## Results (last complete runs, then re-runs of every failure)
+| Run | Passed | Failed | Skipped |
 |---|---|---|---|
-| Foundation self-checks | 12 / 12 | 0 | 0 |
-| Full suite (wiring on all 4 projects), dev server | 510 | 9 | 80 skipped, 117 not run (serial chains behind a failure) |
-| Full suite (wiring on desktop only), dev server | 319 | 2 | 77 skipped |
-| The 2 remaining failures, re-run alone after fixes | 34 | 0 | 0 |
-| Audit (`e2e:audit`, desktop + phone) | 7 / 7 specs ran | n/a (findings, not failures) | 0 |
+| Parallel part: flows (all 4 projects) + wiring auth, money, security, validation, guest-link expiry, contract map | 408 | 6 | 85 |
+| One-at-a-time part: closed/paused/sold-out states, back-office CRUD, promo showcase, lifecycle, B4 gaps | 83 | 1 | 17 |
+| Re-run of those 7 after fixing the stale markers and a corrupted dev cache | all pass | 0 | n/a |
+| Audit (`e2e:audit`, desktop + phone) | 14 specs ran | findings, not failures | 0 |
 
-The 2 failures of the last full run were a product-page layout-shift test that is intermittent (now quarantined with a reason) and a network reset on the Cloudflare Turnstile script (allowlisted as an external flake). Both pass alone. `corepack pnpm lint` and `corepack pnpm exec tsc --noEmit` pass; `corepack pnpm build` passed on its second attempt (the first hit a Neon connection timeout).
+The 7 failures were: four "expected to fail, but passed" markers for the add-button label (fixed meanwhile), a hydration warning on `/menu` and a loop of page reloads caused by a stale dev cache (a production build had written into the same `.next` folder; gone after clearing it), one sign-in 429 under parallel load and one timeout of the uploads test. They pass alone. `corepack pnpm lint`, `corepack pnpm exec tsc --noEmit` and `corepack pnpm build` pass (the build failed once on a Neon connection timeout and passed on retry).
 
-The specs mark known product bugs with `test.fail("TODO …")`, so the suite is green apart from flakes. The list below is therefore the list of bugs the suite proves.
+Known product bugs are written as `test.fail("TODO …")`, so the suite is green apart from flakes under load. One expected failure remains: the dev-only staff sign-in ignores the Origin check (TODO #43). Tap targets under 32 px (#28) and the 320 px sticky add bar (#29) are also still marked.
 
-## What the suite checks (green)
-- **Layout:** no horizontal overflow, nothing off-screen, images loaded, at 7 widths on 9 routes. Prices and phones do not wrap on the tablet and desktop widths.
-- **Accessibility (axe):** zero serious or critical on every route and state except the tracked rules below.
-- **Sheets and keyboard:** focus trap, Escape, focus return, no keyboard pop on phones; visible focus; reduced motion drops the sheet movement (phones).
-- **UX:** click budget to a guest order, feedback on every action, no duplicate toast or banner, back button, `?next=` round trip, form attributes (`inputmode`, `autocomplete`), French copy with no placeholder or raw values, double submit places one order.
-- **Money:** a tampered cart, quantity, zone or replayed quote never changes the charged total; free-delivery boundary; promo applies once.
-- **Auth and data:** role matrix on pages and `/api/*`, other customers' orders return 404, guest token wrong or missing, claim kills the old link, export contains only the user's data, deletion anonymises orders and kills the session.
-- **Lifecycle across actors** (guest, manager, kitchen, courier, owner): accept, assign, prepare, pick up, deliver, refuse, cancel; handover code wrong, right and locked after 5 wrong codes; the guest never receives courier, position or map data (raw JSON and DOM).
-- **Security:** headers, cookie flags, no secret in the client bundle, hostile URLs never give a stack trace or a blank page.
-- **Contract map:** every Server Action and Route Handler is classified and reachable from a UI path.
+## What the suite checks
+- **Layout and accessibility:** overflow at 7 widths on 9 routes, images, layout shift (product page now 0), axe zero serious or critical on every route and state, target size, accessible names.
+- **Sheets, keyboard, motion:** focus trap, Escape, focus return, no keyboard pop on phones, visible focus, reduced motion.
+- **States:** closed, paused, sold out (menu card and cart), empty cart, loading skeleton, offline "Reconnexion…", expired guest link, 404.
+- **Visual snapshots:** home, menu, product, cart, checkout, tracking, account at desktop and phone (14 baselines).
+- **UX:** click budget to a guest order, feedback on actions, no duplicate banner or toast, back and `?next=`, form attributes, French copy with no placeholder, double submit.
+- **Money, validation, auth, lifecycle, security:** as in the previous report, plus the `00213` phone prefix, percent-promo rounding, uploads authorisation (needs a Blob token for the role checks), archived and hidden 404s.
+- **Back office:** products (create, edit, sold out, hide, archive, restore, created after build), zones, settings (hours, pause, threshold), home content, role refusals, audit log.
+- **Promo showcase:** create-only versus create-and-showcase, banner for guests and customers, checkout chip with the server discount, per-row switch, re-run dialog and its French errors, personal codes, expired and exhausted codes, wrong roles.
+- **Guest link expiry:** works at 4h50 after the order ends, expired at 5h10 (API 404 with `expired:true`, page message), unaffected for in-progress orders, owner and staff.
 
-## Bugs proved by the suite (expected-fail tests)
-| Where | Bug | Rule / test |
-|---|---|---|
-| Header, every route (desktop, tablet) | Logo link `aria-label` "La Dentelle — Accueil" does not contain its visible text | axe `label-content-name-mismatch` (serious) |
-| `/`, `/menu` | 10 px uppercase captions fail contrast | axe `color-contrast` |
-| `/commande` | Turnstile wrapper `div[aria-label="Vérification anti-robot"]` has a prohibited ARIA attribute | axe `aria-prohibited-attr` |
-| `/menu/rechta-imperiale` | Layout shift 0.208 (limit 0.1) on some loads | quarantined, intermittent |
-| `/menu/<slug>` | Unknown slug answers HTTP 200 | #18 |
-| `/commande` | Reused promo gives no message | #25 |
-| Phones | Many tap targets under 32 px | #28 |
-| `/menu/<slug>` at 320 px | Sticky add-to-cart bar overflows | #29 |
-| Checkout and sign-up | `00213…` phone prefix refused by form and server (`normalizePhone`) | new |
-| `/commande` (signed in, items in the cart) | Nested `<form>`: hydration error (the audit crawler still reproduces #22; the flows test used an empty cart) | #22 |
-| `/favoris` (signed in) | Hydration mismatch of server-rendered attributes | new |
-| Dev only | `POST /api/auth/dev-staff/sign-in` does not check Origin (404 in production) | new, low |
+## Bugs fixed since the first report
+Nested promo form (#22/#35), rejected promo feedback (#25), `00213` prefix (#37), prices and phones wrapping at 320 px (#38), logo label, caption contrast, Turnstile role, skeleton roles (#39), product-page layout shift (#40), hardcoded claims (#30, #41, plus "35 min chrono" and "100% Viandes Locales & Épices Nobles"), Facebook sign-in removed (#26), add-button label, hero dot size, archived dish restore, unknown slug answers 404 in dev (#18).
 
-## Audit findings (`e2e/.output/audit/*.json`, 81 findings: 5 high, 21 medium, 26 low, 29 info)
-**High**
-- Prices "1 000 DA", "2 000 DA", "5 000 DA" wrap over 3 lines on `/commande` at 320 px, and they use a plain space instead of a no-break space (`lib/format.ts` is the only formatter, so check which component builds these).
-- The phone "+213 550 48 92 11" wraps over 2 lines on `/compte` at 320 px.
-- "Viandes 100% halal / Traçabilité intégrale" is a hardcoded banner on every product page, desserts and drinks included.
+## Audit findings (`e2e/.output/audit/*.json`, 137 findings: 0 high, 21 medium, 46 low, 70 info)
+The 5 high findings of the first run (wrapping prices and phone, the halal banner) are gone. What remains medium:
+- **Algerian fit gaps:** no Arabic or RTL; five communes only with no "notify me"; no landmark field, no "use my location", no map pin; no Ramadan or holiday hours; online payment absent by decision; WhatsApp only as a contact link.
+- **Claims backed by data only:** the "100% Halal Certifié" label is a per-product database field with no certificate behind it; "Reçu officiel" is gone but orders still have no receipt document.
+- **Crawler noise to check by hand:** the sold-out tea button reads as a disabled control (it is a real state), "Diminuer la quantité" at quantity 1 is disabled by design, and the hero carousel controls show no visible change in the crawler.
 
-**Medium**
-- Hardcoded claims: "Caisson isotherme 65°C" (product pages), "Emballage isotherme thermorégulé" (cart), "Reçu officiel délivré sur place" (no receipt document or number exists), the e-mail promise (only sent when an address exists). The per-product "100% Halal Certifié" label is a database field, but there is no certificate field behind it.
-- Hero carousel: "Slide précédent" and the slide dots show no visible change on click (may be crawler detection).
-- Algerian fit gaps: no Arabic or Darija and no RTL; five communes only with no "notify me" path; no landmark ("point de repère") field, no "use my location", no map pin; no Ramadan or holiday hours; WhatsApp only as a contact link; no offline cart or retry; online payment absent by decision.
-
-**Low and info:** console warnings during crawls, "Aller au contenu" skip link covered by another element, one unnamed input in an overlay on `/compte`, dev-only image-preload warnings (#19). Dates and times do not change under another browser time zone, and there is no `Intl` or `toLocale*` use outside `lib/format.ts`.
-
-## Test problems found and fixed on the way (not product bugs)
-- `.env.test.example` placeholder secrets were too short (guest token under 32 characters, cron secret under 16): guest `placeOrder` answered INTERNAL and the cron route 503. Fixed (CR-W3).
-- ESLint was reading Playwright's generated report folders: ignored in `eslint.config.mjs`.
-- Dev-only React warnings ("server caches disabled", "negative time stamp") and an external Cloudflare network reset are in the console allowlist with reasons.
-- Playwright wipes `e2e/.output` on every run (the audit JSON is copied to `C:\tmp\audit-last` after the final audit run).
-
-## Cannot cover (owner decisions or missing keys)
-- **Production build:** needs a real Upstash database (the dev env has none). Without it the production server answers 500 on sign-in and guest orders, which is the intended fail-closed rule; the suite ran on `next dev` instead. `ALLOW_DEV_STAFF_LOGIN` is forced off in production, so staff specs (lifecycle) also need `next dev` (TODO #32).
-- Map marker movement (no MapTiler key), real phone GPS, Google/Facebook OAuth, real Turnstile, Resend e-mails, Upstash behaviour, Safari/iOS, Vercel cache behaviour across instances.
-- Closed, paused and sold-out states (CR-F1), visual snapshots, loading skeletons, the offline "Reconnexion…" state.
-- Back-office CRUD, archived and hidden product 404s, percent-promo rounding: not covered.
+## Cannot cover (needs keys, devices or decisions)
+- Production build (needs Upstash), real Upstash behaviour, Turnstile, Resend e-mails, Google OAuth, map marker movement (no MapTiler key), real phone GPS, Safari/iOS, Vercel cache behaviour across instances.
+- Not covered: staff invite and role changes, category and label CRUD, the restaurant-info form and closures, content sections and the ribbon, uploads role checks without a Blob token, tablet and phone runs of the wiring specs.
+- Unknown product slug is HTTP 404 only in dev; production still streams 200 (TODO #49).
