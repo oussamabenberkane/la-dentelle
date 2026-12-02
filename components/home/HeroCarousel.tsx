@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import type { HeroSlideDTO } from "@/lib/contracts/content";
 import { Icon } from "@/components/ui/Icon";
@@ -47,10 +47,15 @@ function Seal() {
  * where the words sit so the food keeps its colour, green accents, staggered copy and labelled tabs
  * whose bar fills while a slide is on screen. A single slide shows no tabs and never rotates.
  */
+const subscribeNever = () => () => undefined;
+
 export function HeroCarousel({ slides }: { slides: HeroSlideDTO[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const reduce = useReducedMotion();
+  // `useReducedMotion` reads the browser setting: during hydration it must match the server render (motion on),
+  // otherwise the progress bar's inline style differs (hydration mismatch for people who reduce motion).
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const reduce = useReducedMotion() && hydrated;
   const count = slides.length;
   const go = useCallback((i: number) => setIndex(count ? (i + count) % count : 0), [count]);
   const autoplay = !paused && !reduce && count > 1;
@@ -163,7 +168,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlideDTO[] }) {
                 <button
                   key={s.id}
                   type="button"
-                  aria-label={`Afficher : ${s.title}`}
+                  aria-label={`${s.badge.label} : ${s.title}`}
                   aria-current={active}
                   onClick={() => go(i)}
                   className={cn(
