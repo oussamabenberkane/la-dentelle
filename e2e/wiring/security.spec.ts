@@ -128,16 +128,19 @@ test.describe("hostile URLs: a French page or a clean refusal, never a stack tra
   const urls = ["/suivi?id=%00", "/suivi?id[]=1&t[]=2", "/suivi?id=LD-84920&t=%ff%fe", "/commande/confirmation?id=<script>alert(1)</script>", "/menu/%00", "/menu/..%2f..%2fetc%2fpasswd", "/menu/" + "a".repeat(3000), "/compte/commandes/%27%20OR%201%3D1"];
   for (const url of urls) {
     test(url.slice(0, 70), async ({ page, issues }) => {
-      issues.ignoreHttp(/./); // hostile URLs may legitimately answer 4xx
+      issues.ignoreHttp(/./); // hostile URLs may legitimately answer 4xx (and the browser then logs the failed load)
       const res = await page.goto(url, { waitUntil: "load" });
       expect(res?.status() ?? 0).toBeLessThan(500);
+      // A 404 document is hydrated by React before its text appears (the dev error shell starts empty): give it a few seconds.
+      await expect.poll(async () => (await page.locator("body").innerText()).trim().length, { timeout: 15_000, message: "blank page" }).toBeGreaterThan(20);
       const text = await page.locator("body").innerText();
-      expect(text.trim().length, "blank page").toBeGreaterThan(20);
       expect(text).not.toMatch(STACK);
       // Never an echo of the injected markup.
       expect(await page.locator("script", { hasText: "alert(1)" }).count()).toBe(0);
       // A way forward is offered.
       await expect(page.getByRole("link").first()).toBeVisible();
+      // The browser logs a failed load for every 4xx document; that is the refusal, not a defect.
+      issues.console = issues.console.filter((m) => !/Failed to load resource: the server responded with a status of 4\d\d/.test(m));
     });
   }
 
@@ -148,10 +151,12 @@ test.describe("hostile URLs: a French page or a clean refusal, never a stack tra
     expect(await res.text()).not.toMatch(/at [\w.<>$]+ \([^)]*:\d+:\d+\)|PostgresError|Unhandled Runtime Error/);
   });
 
-  test("TODO #18: an unknown product answers HTTP 404 (not a 200 soft 404)", async ({ page, issues }) => {
-    test.fail(true, "TODO #18: /menu/<unknown> renders the not-found page with HTTP 200");
+  test("#18: an unknown product answers HTTP 404 (not a 200 soft 404)", async ({ page, issues }) => {
+    // Fixed on the dev server. Known limit: a PRODUCTION build still streams HTTP 200 for it (Cache Components commits the status early);
+    // this suite only runs on `next dev`, so it cannot observe that.
     issues.ignoreHttp(/./);
     const res = await page.goto("/menu/plat-inexistant-xyz", { waitUntil: "load" });
     expect(res?.status()).toBe(404);
+    issues.console = issues.console.filter((m) => !/Failed to load resource: the server responded with a status of 404/.test(m));
   });
 });

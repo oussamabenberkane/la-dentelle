@@ -20,9 +20,9 @@ test.describe("phones: checkout, server side (replayed placeOrder, no order plac
     ref = await learnPlaceOrder(page, [{ slug: SLUGS.makrout, quantity: 1 }]);
   });
 
-  test("every Algerian mobile format is accepted by the server schema", async ({ page }) => {
+  test("every Algerian mobile format (00213 included) is accepted by the server schema", async ({ page }) => {
     const refused: string[] = [];
-    for (const phone of VALID_PHONES.filter((p) => !p.startsWith("00213"))) {
+    for (const phone of VALID_PHONES) {
       const r = await callAction(page.request, ref, withInput(ref.body, (i) => ({ ...i, contact: { fullName: GUEST.fullName, phone }, lines: [{ slug: SLUGS.makrout, quantity: 0 }] })));
       expect(r.ok, phone).toBe(false);
       expect(r.code, phone).toBe("VALIDATION");
@@ -32,7 +32,6 @@ test.describe("phones: checkout, server side (replayed placeOrder, no order plac
   });
 
   test("the 00213 international prefix is accepted by the server schema", async ({ page }) => {
-    test.fail(true, "TODO: 00213 prefix refused (normalizePhone strips 213 but not a leading 00)");
     const r = await callAction(page.request, ref, withInput(ref.body, (i) => ({ ...i, contact: { fullName: GUEST.fullName, phone: "00213550123456" }, lines: [{ slug: SLUGS.makrout, quantity: 0 }] })));
     expect(hasPhoneError(r.fieldErrors), JSON.stringify(r.fieldErrors)).toBe(false);
   });
@@ -115,7 +114,7 @@ test.describe("phones: checkout form (client rules)", () => {
       }
       return route.continue();
     });
-    for (const good of VALID_PHONES.filter((p) => !p.startsWith("00213"))) {
+    for (const good of VALID_PHONES) {
       posted = false;
       await phone.fill(good);
       // The Turnstile token may still be loading (it is renewed after each cancelled send): click again until something answers.
@@ -131,7 +130,6 @@ test.describe("phones: checkout form (client rules)", () => {
   });
 
   test("the 00213 prefix is accepted by the form", async ({ page }) => {
-    test.fail(true, "TODO: 00213 prefix refused (normalizePhone strips 213 but not a leading 00)");
     await prepared(page);
     // If the bug is fixed the form would send the order: cancel the request so nothing is placed.
     await page.route("**/*", (route) => {

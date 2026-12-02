@@ -186,6 +186,14 @@ test.describe("pages by role", () => {
   });
 
   test("kitchen and courier are refused on pages above their role (denied state or redirect, never the data)", async () => {
+    test.setTimeout(240_000); // cold dev compiles of /admin/reglages, /admin/promos, /admin/equipe, /admin/journal
+    // Warm the heavy routes up with the manager so the checked pages below do not pay the first compile.
+    const warm = await manager.newPage();
+    try {
+      for (const p of ["/admin/reglages", "/admin/promos", "/admin/equipe", "/admin/journal", "/admin/commandes", "/admin/carte"]) await warm.goto(p, { waitUntil: "load", timeout: 120_000 }).catch(() => undefined);
+    } finally {
+      await warm.close();
+    }
     const denied = async (ctx: BrowserContext, path: string) => {
       const page = await ctx.newPage();
       try {
@@ -198,7 +206,7 @@ test.describe("pages by role", () => {
               if (new URL(page.url()).pathname !== path) return "redirected";
               return (await page.getByText(/Accès refusé/i).first().isVisible().catch(() => false)) ? "denied" : "open";
             },
-            { timeout: 15_000, message: `${path} neither redirected nor showed "Accès refusé"` },
+            { timeout: 45_000, message: `${path} neither redirected nor showed "Accès refusé"` },
           )
           .not.toBe("open");
       } finally {

@@ -448,8 +448,7 @@ test("O2: a double click on \"Confirmer la commande\" places exactly one order, 
   expect(t.status).toBe(200);
 });
 
-test("TODO #25: re-using a spent code in the checkout field tells the customer why it was refused", async () => {
-  test.fail(true, "TODO #25: a rejected promo gives no feedback (the field just collapses)");
+test("#25 (fixed): re-using a spent code in the checkout field tells the customer why it was refused", async () => {
   const page = F.page;
   await cartWith(page, [{ slug: SLUGS.rechta, quantity: 1 }]);
   await page.goto("/commande", { waitUntil: "load" });
@@ -639,6 +638,9 @@ test("a product marked sold out by the manager is refused at once (UNAVAILABLE) 
     if (!admin.isClosed()) {
       await admin.goto("/admin/carte", { waitUntil: "load" });
       if ((await toggle().getAttribute("aria-checked")) === "false") await toggle().click();
+      // The switch is optimistic (it flips before the server answers): wait for the confirmation toast, or closing the page
+      // cancels the request and leaves the dish sold out in the shared database.
+      await expect(admin.getByText(/menthe.*: disponible/i).first()).toBeVisible({ timeout: 30_000 });
       await expect(toggle()).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
     }
     await admin.close();

@@ -319,7 +319,7 @@ export const test = baseTest.extend<{ turnstileNoise: void }>({
 /** Better Auth allows 10 sign-ins per minute per IP and three agents share this IP: wait and retry when told to slow down. */
 export async function withSignInRetry<T>(fn: () => Promise<T>): Promise<T> {
   let last: unknown;
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 20; i++) {
     try {
       return await fn();
     } catch (e) {
@@ -335,7 +335,7 @@ export async function withSignInRetry<T>(fn: () => Promise<T>): Promise<T> {
 export async function postSignIn(request: APIRequestContext, email: string, password: string) {
   const origin = process.env.BETTER_AUTH_URL ?? "";
   let res = await request.post("/api/auth/sign-in/email", { data: { email, password }, headers: { "content-type": "application/json", origin } });
-  for (let i = 0; i < 8 && res.status() === 429; i++) {
+  for (let i = 0; i < 20 && res.status() === 429; i++) {
     await new Promise((r) => setTimeout(r, 10_000));
     res = await request.post("/api/auth/sign-in/email", { data: { email, password }, headers: { "content-type": "application/json", origin } });
   }
