@@ -21,7 +21,7 @@ export function BrandMark({ compact = false, className }: { compact?: boolean; c
       <span className="flex flex-col">
         <span className="text-headline-sm font-bold uppercase leading-none tracking-tight text-primary">La Dentelle</span>
         {!compact && (
-          <span className="mt-1 text-label-sm uppercase tracking-[0.14em] text-secondary">Gastronomie Algérienne</span>
+          <span className="mt-1 text-label-sm uppercase tracking-[0.14em] text-on-surface-variant">Gastronomie algérienne</span>
         )}
         <span className="sr-only">, accueil</span>
       </span>
@@ -32,13 +32,13 @@ export function BrandMark({ compact = false, className }: { compact?: boolean; c
 /** Avatar / sign-in link. Same 36 px footprint in every state, so nothing shifts when the session resolves. */
 function AccountButton({ pathname }: { pathname: string }) {
   const { ready, viewer } = useSession();
-  if (!ready) return <span aria-hidden className="size-9 animate-pulse rounded-full bg-surface-container-high" />;
+  if (!ready) return <span aria-hidden className="size-10 animate-pulse rounded-full bg-surface-container-high" />;
   return (
     <Link
       href={viewer ? "/compte" : loginHref(pathname)}
       aria-label={viewer ? `Espace de ${viewer.firstName}` : "Se connecter"}
       data-testid="header-account"
-      className="grid size-9 place-items-center rounded-full bg-primary text-[13px] font-bold uppercase text-on-primary shadow-sm transition-colors hover:bg-primary-container"
+      className="grid size-10 place-items-center rounded-full border border-outline-variant bg-surface-container-lowest text-[13px] font-bold uppercase text-on-surface transition-colors hover:border-outline"
     >
       {viewer ? (viewer.firstName[0] ?? "?") : <Icon name="person" size={18} />}
     </Link>
@@ -55,7 +55,7 @@ export function DesktopHeader() {
   useOnHide(() => setMenuOpen(false));
 
   return (
-    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-50 hidden w-full bg-surface/90 shadow-header backdrop-blur-xl md:block">
+    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-50 hidden w-full border-b border-outline-variant/60 bg-surface/90 backdrop-blur-xl md:block">
       <div className="mx-auto flex h-20 max-w-[1320px] items-center justify-between gap-6 px-6">
         <BrandMark />
         <nav aria-label="Navigation principale" className="hidden items-center gap-5 lg:flex xl:gap-7">
@@ -68,14 +68,14 @@ export function DesktopHeader() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative whitespace-nowrap py-1.5 text-label-lg tracking-normal transition-colors",
-                  active ? "font-bold text-primary" : "text-on-surface-variant hover:text-primary",
+                  active ? "text-on-surface" : "text-on-surface-variant hover:text-on-surface",
                 )}
               >
                 {item.label}
                 {active && (
                   <motion.span
                     layoutId="nav-underline"
-                    className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-primary-container"
+                    className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-primary"
                   />
                 )}
               </Link>
@@ -89,41 +89,41 @@ export function DesktopHeader() {
             aria-label="Ouvrir le menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
-            className="grid size-9 place-items-center rounded-full border border-outline-variant/30 bg-surface-container-lowest text-on-surface-variant shadow-sm hover:text-primary lg:hidden"
+            className="grid size-10 place-items-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface lg:hidden"
           >
             <Icon name="restaurant_menu" size={19} />
           </button>
           <Link
             href="/menu#recherche"
             aria-label="Rechercher un plat"
-            className="grid size-9 place-items-center rounded-full border border-outline-variant/30 bg-surface-container-lowest text-on-surface-variant shadow-sm transition hover:border-primary/30 hover:text-primary"
+            className="grid size-10 place-items-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface"
           >
             <Icon name="search" size={19} />
           </Link>
-          <div className="hidden items-center gap-2 rounded-full border border-outline-variant/30 bg-surface-container-low px-3.5 py-1.5 2xl:flex">
+          <div className="hidden items-center gap-2 px-1 2xl:flex">
             <span className="size-2 animate-pulse rounded-full bg-primary-container" />
             <span className="text-label-md font-medium text-on-surface-variant">Livraison Alger &amp; Environs</span>
           </div>
           <Link
             href="/panier"
             data-testid="header-cart"
-            className="flex items-center gap-2.5 rounded-full border border-outline-variant/40 bg-surface-container-lowest px-4 py-2 shadow-sm transition hover:border-primary hover:bg-surface-container-low"
+            className="flex h-10 items-center gap-2.5 rounded-full bg-primary px-4 text-on-primary transition-colors hover:bg-primary-container"
           >
             <span className="relative">
-              <Icon name="shopping_bag" size={20} className="text-primary" />
+              <Icon name="shopping_bag" size={20} />
               {count > 0 && (
                 <motion.span
                   key={count}
                   initial={{ scale: 0.4 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 500, damping: 18 }}
-                  className="absolute -right-2 -top-1.5 grid size-4 place-items-center rounded-full bg-secondary-container text-[10px] font-extrabold text-on-secondary-fixed"
+                  className="absolute -right-2 -top-1.5 grid size-4 place-items-center rounded-full bg-secondary-fixed text-[10px] font-extrabold text-on-secondary-fixed ring-2 ring-primary"
                 >
                   {count}
                 </motion.span>
               )}
             </span>
-            <span className="whitespace-nowrap text-label-md font-bold text-primary lg:sr-only xl:not-sr-only" data-testid="header-cart-label">
+            <span className="whitespace-nowrap text-label-md font-bold lg:sr-only xl:not-sr-only" data-testid="header-cart-label">
               {count === 0 ? "Panier" : `${count} article${count > 1 ? "s" : ""}`}
             </span>
           </Link>

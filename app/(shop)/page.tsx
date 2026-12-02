@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { cn } from "@/lib/cn";
 import type { CatalogueDTO, ProductDTO } from "@/lib/contracts/catalogue";
 import type { HomeContentDTO } from "@/lib/contracts/content";
 import type { ZoneDTO } from "@/lib/contracts/settings";
@@ -7,7 +6,6 @@ import { getCatalogue } from "@/lib/server/catalogue/queries";
 import { getHomeContent } from "@/lib/server/content/queries";
 import { getStorefrontSettings } from "@/lib/server/settings/queries";
 import { getZones } from "@/lib/server/zones/queries";
-import { TONE_KICKER } from "@/lib/storefront/tones";
 import { Icon } from "@/components/ui/Icon";
 import { FeatureCard } from "@/components/product/ProductCard";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
@@ -34,52 +32,49 @@ function DesktopHome({ content, catalogue, zones }: { content: HomeContentDTO; c
   return (
     <div className="hidden md:block" data-testid="home-desktop">
       {ribbon && (
-        <div className="flex items-center justify-center gap-2 border-b border-primary/20 bg-primary-container px-4 py-2 text-center text-sm font-medium text-primary-fixed">
-          {ribbon.tag && (
-            <span className="rounded-full bg-secondary-container px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-secondary-fixed">{ribbon.tag}</span>
-          )}
-          <span>{ribbon.text}</span>
+        <div className="border-b border-outline-variant/60 bg-surface-container-low">
+          <p className="mx-auto flex max-w-7xl items-center justify-center gap-2.5 px-6 py-2.5 text-center text-body-sm text-on-surface lg:px-8">
+            {ribbon.tag && (
+              <span className="rounded-md bg-secondary-fixed px-2 py-0.5 text-[11px] font-bold text-on-secondary-fixed">{ribbon.tag}</span>
+            )}
+            <span>{ribbon.text}</span>
+          </p>
         </div>
       )}
       <HeroCarousel slides={slides} />
-      <PromoShowcase className="mx-auto max-w-7xl px-6 pt-6 lg:px-8" />
+      <PromoShowcase className="mx-auto max-w-7xl px-6 pt-10 lg:px-8" />
       <CategoryBar
         items={[
           ...sections.map((s) => ({ id: s.key, label: s.kicker.label, icon: s.meta?.icon })),
           ...(drinks.length ? [{ id: "boissons", label: drinkCategory?.name ?? "Boissons", icon: drinkCategory?.icon }] : []),
         ]}
       />
-      <div id="tous" className="mx-auto max-w-7xl scroll-mt-40 space-y-16 px-6 py-8 lg:px-8">
+      <div id="tous" className="mx-auto max-w-7xl scroll-mt-40 space-y-20 px-6 pb-24 pt-12 lg:px-8">
         {sections.map((s, si) => (
-          <section key={s.key} id={s.key} aria-labelledby={`${s.key}-title`} className="scroll-mt-40 space-y-6 pt-4">
-            <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
-              <div className="max-w-3xl">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider", TONE_KICKER[s.kicker.tone])}>{s.kicker.label}</span>
-                  {s.meta && (
-                    <span className="flex items-center gap-1 text-xs font-bold text-primary">
-                      {s.meta.icon && <Icon name={s.meta.icon} size={15} />} {s.meta.text}
-                    </span>
-                  )}
-                </div>
-                <h2 id={`${s.key}-title`} className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-primary">
+          <section key={s.key} id={s.key} aria-labelledby={`${s.key}-title`} className="scroll-mt-40">
+            <div className="mb-7 flex items-end justify-between gap-8 border-b border-outline-variant/60 pb-5">
+              <div className="max-w-2xl">
+                <h2 id={`${s.key}-title`} className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-on-surface text-balance">
                   {s.title}
                 </h2>
-                <p className="mt-1.5 max-w-prose text-sm text-on-surface-variant">{s.text}</p>
+                <p className="mt-2 max-w-prose text-body-md text-on-surface-variant">
+                  {s.text}
+                  {s.meta && <span className="whitespace-nowrap"> {s.meta.text}.</span>}
+                </p>
               </div>
-              {s.aside && (
-                <div className="shrink-0">
-                  {s.aside.href ? (
-                    <Link href={s.aside.href} className="flex items-center gap-1 text-xs font-bold text-primary hover:underline">
-                      {s.aside.text} <Icon name="chevron_right" size={15} />
-                    </Link>
-                  ) : (
-                    <span className="text-xs font-semibold text-on-secondary-fixed-variant">{s.aside.text}</span>
-                  )}
-                </div>
-              )}
+              {s.aside &&
+                (s.aside.href ? (
+                  <Link
+                    href={s.aside.href}
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1 text-label-lg text-primary underline-offset-4 hover:underline"
+                  >
+                    {s.aside.text} <Icon name="chevron_right" size={18} />
+                  </Link>
+                ) : (
+                  <span className="shrink-0 pb-1 text-body-sm text-on-surface-variant">{s.aside.text}</span>
+                ))}
             </div>
-            <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
               {s.products.map((p, i) => (
                 <FeatureCard key={p.slug} product={p} priority={si === 0 && i < 2} />
               ))}
@@ -87,8 +82,8 @@ function DesktopHome({ content, catalogue, zones }: { content: HomeContentDTO; c
           </section>
         ))}
         <DrinksBanner title={drinkCategory?.name ?? "Boissons"} drinks={drinks} />
-        <DeliveryEstimator zones={zones} />
       </div>
+      <DeliveryEstimator zones={zones} />
     </div>
   );
 }

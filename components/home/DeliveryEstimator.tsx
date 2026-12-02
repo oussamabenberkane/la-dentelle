@@ -32,21 +32,21 @@ export function DeliveryEstimator({ zones }: { zones: ZoneDTO[] }) {
   const names = zones.map((z) => z.name.split(" / ")[0]);
 
   return (
-    <section id="suivi" className="relative overflow-hidden rounded-3xl bg-primary p-6 text-white shadow-lg sm:p-10">
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full border border-primary-fixed/10" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 right-32 size-72 rounded-full bg-primary-container/40 blur-2xl" />
-      <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-        <div className="space-y-2 lg:col-span-7">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-fixed">
-            <Icon name="moped" size={15} /> Coursiers dédiés
-          </span>
-          <h2 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">Estimez votre heure de dégustation à Alger</h2>
-          <p className="text-sm text-white/80">
-            Nos livreurs vous livrent directement à votre porte{names.length > 0 ? ` : ${names.join(", ")} et environs.` : "."}
+    <section id="suivi" className="relative overflow-hidden bg-primary text-on-primary">
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-40 size-[28rem] rounded-full border border-on-primary/10" />
+      <div aria-hidden className="pointer-events-none absolute -right-8 -top-24 size-80 rounded-full border border-on-primary/10" />
+      <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-20 lg:grid-cols-12 lg:px-8">
+        <div className="lg:col-span-6">
+          <p className="flex items-center gap-1.5 text-label-lg text-primary-fixed-dim">
+            <Icon name="moped" size={18} /> Nos coursiers livrent Alger
+          </p>
+          <h2 className="mt-3 text-[32px] font-bold leading-tight tracking-[-0.02em] text-balance">Quand votre commande arrivera-t-elle ?</h2>
+          <p className="mt-3 max-w-lg text-body-md text-on-primary/75">
+            Entrez votre quartier pour connaître le délai de livraison{names.length > 0 ? `. Nous livrons ${names.join(", ")} et environs.` : "."}
           </p>
         </div>
         <form
-          className="lg:col-span-5"
+          className="lg:col-span-6 xl:col-span-5 xl:col-start-8"
           onSubmit={(e) => {
             e.preventDefault();
             if (value.trim().length < 3) return setResult({ ok: false, message: "Saisissez au moins 3 lettres de votre quartier." });
@@ -74,13 +74,13 @@ export function DeliveryEstimator({ zones }: { zones: ZoneDTO[] }) {
                   setValue(e.target.value);
                   setResult(null);
                 }}
-                placeholder="Entrez votre quartier ou adresse..."
-                className="h-12 w-full rounded-xl border-0 bg-white pl-10 pr-3 text-sm text-on-surface outline-none placeholder:text-outline focus:ring-2 focus:ring-secondary-container"
+                placeholder="Votre quartier, ex. Hydra"
+                className="h-12 w-full rounded-xl border-0 bg-surface-container-lowest pl-10 pr-3 text-sm text-on-surface outline-none placeholder:text-outline focus:ring-2 focus:ring-primary-fixed"
               />
             </div>
             <button
               type="submit"
-              className="h-12 whitespace-nowrap rounded-xl bg-secondary-container px-6 text-sm font-bold text-on-secondary-fixed shadow-md transition hover:bg-secondary-fixed active:scale-95"
+              className="h-12 whitespace-nowrap rounded-xl bg-surface-container-lowest px-6 text-label-lg text-primary transition-[background-color,transform] hover:bg-primary-fixed active:scale-95"
             >
               Vérifier
             </button>
@@ -94,9 +94,9 @@ export function DeliveryEstimator({ zones }: { zones: ZoneDTO[] }) {
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mt-3 flex items-start gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm"
+                className="mt-3 flex items-start gap-2 rounded-xl bg-on-primary/10 px-3 py-2.5 text-body-sm"
               >
-                <Icon name={result.ok ? "check_circle" : "info"} size={18} className={result.ok ? "text-secondary-container" : "text-white/80"} />
+                <Icon name={result.ok ? "check_circle" : "info"} size={18} className={result.ok ? "text-primary-fixed" : "text-on-primary/80"} />
                 {result.ok ? (
                   <span>
                     Livraison à <strong>{result.name}</strong> estimée en <strong>{result.eta}</strong>.

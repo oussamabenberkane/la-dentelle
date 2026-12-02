@@ -13,7 +13,7 @@ export interface CategoryBarItem {
 
 /** Sticky anchor pills with scroll-spy (home-page-desktop category bar). Items follow the editable home sections. */
 export function CategoryBar({ items }: { items: CategoryBarItem[] }) {
-  const all: CategoryBarItem[] = [{ id: "tous", label: "Tous les Produits" }, ...items];
+  const all: CategoryBarItem[] = [{ id: "tous", label: "Toute la carte" }, ...items];
   const [active, setActive] = useState("tous");
   const ids = items.map((i) => i.id).join("|");
 
@@ -35,9 +35,9 @@ export function CategoryBar({ items }: { items: CategoryBarItem[] }) {
   }, [ids]);
 
   return (
-    <div id="carte" className="sticky top-20 z-40 mt-4 border-b border-outline-variant/30 bg-surface-container-lowest/95 py-3 backdrop-blur-md">
+    <div id="carte" className="sticky top-20 z-40 mt-10 border-b border-outline-variant/60 bg-surface/95 backdrop-blur-md">
       <nav aria-label="Rubriques de la carte" className="mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5">
+        <div className="no-scrollbar flex items-center gap-8 overflow-x-auto">
           {all.map((item) => {
             const isActive = active === item.id;
             return (
@@ -46,15 +46,19 @@ export function CategoryBar({ items }: { items: CategoryBarItem[] }) {
                 href={`#${item.id}`}
                 aria-current={isActive ? "true" : undefined}
                 className={cn(
-                  "relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm transition-colors",
-                  isActive ? "font-bold text-white" : "bg-surface-container-low font-semibold text-on-surface-variant hover:bg-surface-container hover:text-primary",
+                  "relative flex h-14 items-center gap-1.5 whitespace-nowrap text-label-lg transition-colors",
+                  isActive ? "text-on-surface" : "text-on-surface-variant hover:text-on-surface",
                 )}
               >
+                {item.icon && <Icon name={item.icon} size={18} className={isActive ? "text-primary" : "text-outline"} />}
+                <span>{item.label}</span>
                 {isActive && (
-                  <motion.span layoutId="home-cat" className="absolute inset-0 rounded-full bg-primary shadow-sm" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
+                  <motion.span
+                    layoutId="home-cat"
+                    className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary"
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                  />
                 )}
-                {item.icon && <Icon name={item.icon} size={17} className="relative" />}
-                <span className="relative">{item.label}</span>
               </a>
             );
           })}

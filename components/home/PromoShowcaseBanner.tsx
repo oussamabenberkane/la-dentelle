@@ -70,7 +70,7 @@ export function PromoShowcaseBanner({ promo, className }: { promo: ShowcaseDTO; 
             <p className="inline-flex items-center gap-1.5 rounded-full bg-secondary-fixed px-2.5 py-1 text-label-md font-bold text-on-secondary-fixed">
               <Icon name="redeem" size={15} /> {promo.personal ? "Pour vous" : "Offre du moment"}
             </p>
-            <h2 data-testid="promo-showcase-title" className="mt-2 text-headline-sm font-bold tracking-tight text-primary md:text-headline-md">
+            <h2 data-testid="promo-showcase-title" className="mt-2 text-headline-sm font-bold tracking-tight text-on-surface md:text-headline-md">
               {promo.title}
             </h2>
             <p className="mt-0.5 max-w-prose text-body-md text-on-surface-variant">{promo.message ?? promo.label}</p>
