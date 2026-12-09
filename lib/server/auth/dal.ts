@@ -59,8 +59,11 @@ type SessionUser = {
 };
 
 async function readSessionUser(fresh: boolean): Promise<SessionUser | null> {
+  // Read the request first: during prerender this is the dynamic boundary that defers the page to
+  // request time, so `getAuth()` (which validates env vars) never runs while building.
+  const requestHeaders = await headers();
   const session = await getAuth().api.getSession({
-    headers: await headers(),
+    headers: requestHeaders,
     query: fresh ? { disableCookieCache: true } : undefined,
   });
   const user = session?.user as SessionUser | undefined;
