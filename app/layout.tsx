@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -51,7 +52,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <Toaster />
         </MotionProvider>
-        <NavDirection />
+        <Suspense fallback={null}>
+          <NavDirection />
+        </Suspense>
       </body>
     </html>
   );

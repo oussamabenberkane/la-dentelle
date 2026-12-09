@@ -20,7 +20,7 @@ import { buildStorefrontSettings } from "./read";
 export async function getStorefrontSettings(): Promise<StorefrontSettingsDTO> {
   "use cache";
   cacheTag(CACHE_TAGS.settings);
-  cacheLife({ stale: 60, revalidate: 3600, expire: 86400 });
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
   return buildStorefrontSettings(Date.now());
 }
 

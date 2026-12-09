@@ -22,8 +22,10 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
 
   return (
     <StorefrontProvider value={value}>
-      <DesktopHeader />
-      <MobileTopBar />
+      <Suspense fallback={null}>
+        <DesktopHeader />
+        <MobileTopBar />
+      </Suspense>
       <Suspense fallback={null}>
         <OrderingBanner />
       </Suspense>
@@ -36,8 +38,10 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         </main>
       </GroupTransition>
       <SiteFooter settings={settings} zones={zones} />
-      <MobileCartPill />
-      <BottomNav />
+      <Suspense fallback={null}>
+        <MobileCartPill />
+        <BottomNav />
+      </Suspense>
     </StorefrontProvider>
   );
 }

@@ -12,8 +12,8 @@ import { buildCatalogue, buildProduct, buildProductSlugs } from "./read";
  * Lifetime of the availability-bearing reads: `revalidate` = min(15 min, time left until the next
  * Algiers midnight), so a product marked "épuisé aujourd'hui" reads available again right after
  * midnight with no job and no manual invalidation. The 15-minute ceiling also refreshes the
- * 30-day popularity (it is not tagged: orders do not invalidate the catalogue). `stale` is 60 s so a
- * browser never trusts an availability for more than a minute (placement re-checks on the server).
+ * 30-day popularity (it is not tagged: orders do not invalidate the catalogue). `stale` is 5 min (below that, Next excludes the read from the App Shell and the page blocks); a
+ * browser may show an availability up to 5 min old (placement re-checks on the server).
  * Edits invalidate immediately through the tags (`updateTag` in the admin actions).
  *
  * Never call these with request data: nothing here reads cookies/headers.
@@ -27,7 +27,7 @@ export async function getCatalogue(): Promise<CatalogueDTO> {
   cacheTag(CACHE_TAGS.catalogue);
   const nowMs = Date.now();
   const revalidate = Math.min(900, secondsToAlgiersMidnight(nowMs));
-  cacheLife({ stale: 60, revalidate, expire: Math.max(3600, revalidate + 300) });
+  cacheLife({ stale: 300, revalidate, expire: Math.max(3600, revalidate + 300) });
   return buildCatalogue(nowMs);
 }
 
@@ -39,7 +39,7 @@ async function readProduct(slug: string): Promise<ProductDTO | null> {
   const product = await buildProduct(slug, nowMs);
   if (product) {
     const revalidate = Math.min(900, secondsToAlgiersMidnight(nowMs));
-    cacheLife({ stale: 60, revalidate, expire: Math.max(3600, revalidate + 300) });
+    cacheLife({ stale: 300, revalidate, expire: Math.max(3600, revalidate + 300) });
   } else {
     // Unknown / hidden / archived: keep it short so a product created later shows up quickly even
     // without the (already issued) `product:<slug>` invalidation.
