@@ -81,7 +81,7 @@ function PriceTag({ product, price, className }: { product: ProductDTO; price: (
 }
 
 /** Phone card (2-up): name above a short photo, price and a pill add button underneath. */
-function CompactCard({ product, priority, className }: { product: ProductDTO; priority?: boolean; className?: string }) {
+function CompactCard({ product, priority, className, carousel }: { product: ProductDTO; priority?: boolean; className?: string; carousel?: boolean }) {
   const { price } = useFormat();
   // The short name is French only: in Arabic the (translated) full name is used.
   const title = useLocale() === "ar" ? product.name : product.shortName || product.name;
@@ -98,8 +98,8 @@ function CompactCard({ product, priority, className }: { product: ProductDTO; pr
           <Icon name="arrow_forward" size={16} />
         </span>
       </div>
-      <div className="relative mb-2 h-32 overflow-hidden rounded-2xl bg-surface-container">
-        <ProductImage product={product} sizes="50vw" priority={priority} imgClassName={cn("transition-transform duration-300 group-hover:scale-105", dim(soldOut))} />
+      <div className={cn("relative mb-2 overflow-hidden rounded-2xl bg-surface-container", carousel ? "h-40" : "h-32")}>
+        <ProductImage product={product} sizes={carousel ? "70vw" : "50vw"} priority={priority} imgClassName={cn("transition-transform duration-300 group-hover:scale-105", dim(soldOut))} />
         <Badge product={product} className="absolute start-2 top-2" />
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1 gap-y-2">
@@ -111,10 +111,10 @@ function CompactCard({ product, priority, className }: { product: ProductDTO; pr
 }
 
 /** One card, two layouts: compact below 640 px, framed from there up (only one is displayed). */
-export function ProductCard({ product, priority }: { product: ProductDTO; priority?: boolean }) {
+export function ProductCard({ product, priority, carousel = false }: { product: ProductDTO; priority?: boolean; carousel?: boolean }) {
   return (
     <>
-      <CompactCard product={product} priority={priority} className="flex sm:hidden" />
+      <CompactCard product={product} priority={priority} carousel={carousel} className="flex sm:hidden" />
       <FramedCard product={product} priority={priority} className="hidden sm:flex" />
     </>
   );
