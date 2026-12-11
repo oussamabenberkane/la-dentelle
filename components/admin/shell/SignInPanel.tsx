@@ -45,11 +45,16 @@ export function SignInPanel({ next, errorMessage, devLogin, signedInAsCustomer }
     }
   };
 
-  const signOut = async () => {
+  const switchAccount = async () => {
+    setError(null);
     setPending("out");
-    await authClient.signOut();
-    setPending(null);
-    router.refresh();
+    const res = await authClient.signOut();
+    if (res.error) {
+      setError("La déconnexion a échoué. Réessayez dans un instant.");
+      setPending(null);
+      return;
+    }
+    await google();
   };
 
   return (
@@ -75,7 +80,7 @@ export function SignInPanel({ next, errorMessage, devLogin, signedInAsCustomer }
             {signedInAsCustomer && (
               <div className="rounded-lg bg-secondary-container/50 px-3 py-2 text-body-sm text-on-secondary-fixed">
                 <p>Votre session n&apos;a pas accès à l&apos;espace équipe. Utilisez le compte Google autorisé par le restaurant.</p>
-                <Btn size="sm" variant="secondary" className="mt-2" loading={pending === "out"} onClick={signOut}>
+                <Btn size="sm" variant="secondary" className="mt-2" loading={pending === "out"} disabled={pending !== null && pending !== "out"} onClick={switchAccount}>
                   Changer de compte
                 </Btn>
               </div>
