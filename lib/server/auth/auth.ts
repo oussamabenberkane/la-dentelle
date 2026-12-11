@@ -10,7 +10,6 @@ import { getDb } from "../db";
 import { env } from "../env";
 import { limit, rateLimitMessage } from "../security/ratelimit";
 import { getClientIp } from "../security/ip";
-import { verifyTurnstile } from "../security/turnstile";
 import { runInBackground } from "./background";
 import { devStaffLogin } from "./dev-staff";
 import { sendPasswordResetEmail } from "./email";
@@ -24,19 +23,17 @@ import { DEV_STAFF_DOMAIN, ensureOwnerStaff, isDevStaffLoginAllowed, isEmailAllo
  * works without secrets. Sessions: 30 days, sliding (extended at most once a day while in use).
  *
  * Endpoints that would bypass our own validation are closed to browsers (`hooks.before`):
- *  - `/sign-up/email` → customers sign up through `signUpCustomer` (Turnstile, consent, phone, rate limit);
+ *  - `/sign-up/email` → customers sign up through `signUpCustomer` (consent, phone, rate limit);
  *  - `/update-user`, `/change-email` → profile edits go through `updateProfile` (zod, unique phone).
  * Server-side `auth.api.*` calls (no HTTP request) are not affected.
  */
 
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 export const PASSWORD_RESET_PATH = "/connexion/reinitialiser";
-export const TURNSTILE_HEADER = "x-turnstile-token";
 
 const FR = {
   signUpClosed: "Utilisez le formulaire d'inscription pour créer un compte.",
   profileClosed: "Modifiez votre profil depuis la page Mon compte.",
-  captcha: "La vérification anti-robot a échoué. Rechargez la page et réessayez.",
   weakPassword: "Mot de passe invalide : 8 caractères minimum, dont au moins un chiffre.",
   staffNotAllowed: "Ce compte Google n'a pas accès à l'espace équipe. Contactez le propriétaire du restaurant.",
 } as const;
@@ -160,12 +157,6 @@ function build() {
             const res = await limit("reset", `${ip}:${email}`);
             if (!res.ok) {
               throw new APIError("TOO_MANY_REQUESTS", { message: rateLimitMessage(res.retryAfterSec), code: "RATE_LIMITED" });
-            }
-            if (request) {
-              const token = request.headers.get(TURNSTILE_HEADER);
-              if (!(await verifyTurnstile(token, ip))) {
-                throw new APIError("BAD_REQUEST", { message: FR.captcha, code: "CAPTCHA_FAILED" });
-              }
             }
             // The emailed link always lands on the reset page that STOREFRONT_UI builds.
             return { context: { ...ctx, body: { ...ctx.body, redirectTo: PASSWORD_RESET_PATH } } };

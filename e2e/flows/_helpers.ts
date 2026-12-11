@@ -69,7 +69,6 @@ export async function fillAndSubmitGuest(page: Page, guest: { fullName: string; 
   const confirm = page.getByRole("button", { name: /Confirmer la commande/ }).filter({ visible: true }).first();
   await confirm.waitFor();
   await page.waitForFunction(() => !Array.from(document.querySelectorAll("button")).some((b) => /Confirmer la commande/.test(b.textContent ?? "") && b.disabled && b.offsetParent !== null), undefined, { timeout: 20_000 });
-  await awaitCaptcha(page);
   await confirm.click();
   try {
     await page.waitForURL(/commande\/confirmation\?id=/, { timeout: 30_000 });
@@ -78,13 +77,6 @@ export async function fillAndSubmitGuest(page: Page, guest: { fullName: string; 
     throw new Error(`order was not placed; still on ${page.url()}; messages: ${shown.join(" | ").slice(0, 400)}; ${String(e).slice(0, 80)}`);
   }
   return new URL(page.url()).searchParams.get("id") ?? "";
-}
-
-/** The Turnstile test key answers within a few seconds; submitting earlier shows "Vérification anti-robot en cours". */
-export async function awaitCaptcha(page: Page): Promise<void> {
-  await page
-    .waitForFunction(() => Array.from(document.querySelectorAll<HTMLInputElement>('[name="cf-turnstile-response"]')).some((i) => i.value.length > 0), undefined, { timeout: 20_000 })
-    .catch(() => undefined);
 }
 
 /** asCustomer with a patient retry: sign-in is limited to 10 per minute per IP and other agents share the IP. */

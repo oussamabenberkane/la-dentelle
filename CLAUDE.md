@@ -82,7 +82,7 @@ Docs live in `node_modules/next/dist/docs/01-app/`. Most relevant: `01-getting-s
 - `import "server-only"` in every `lib/server/**` module. Only `lib/server/env.ts` reads `process.env`. Never put secrets in `NEXT_PUBLIC_*` or client code.
 - Passwords are hashed by Better Auth; tokens (guest tracking, reset) are random and stored hashed. Never log secrets or full personal data, and keep personal data out of cache keys and tags.
 - Return `ActionResult<T>` (`lib/contracts/result.ts`), shaped DTOs only, never raw rows.
-- Rate-limit abuse-prone endpoints (Upstash helpers in `lib/server/security/`). Turnstile on signup, guest checkout and password-reset requests.
+- Rate-limit abuse-prone endpoints (Upstash helpers in `lib/server/security/`).
 - Every admin mutation writes the audit log (`lib/server/audit.ts`) and invalidates its cache tags.
 - Schema changes only via drizzle-kit (`db:generate` then `db:migrate`), never by hand-editing SQL or the DB. After wave 1, a schema change needs the owner's approval (see `ORCHESTRATION.md`) and migrations are generated one at a time.
 - Keep `.env.example` complete and commented (owned by FOUNDATION; request additions).

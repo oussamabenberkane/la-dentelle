@@ -33,7 +33,7 @@ const MAX_ADDRESSES = 10;
 /**
  * The money path. ONE transaction: re-read everything fresh (hours/pause, products, zone, threshold,
  * promo), price, insert order + lines + redemption + first event. Nothing the client sent about
- * prices, fees or totals is used. Authorization-ish inputs (Turnstile, rate limit, viewer) are
+ * prices, fees or totals is used. Authorization-ish inputs (rate limit, viewer) are
  * handled by the action before calling this.
  */
 export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerViewer | null, now: number): Promise<ActionResult<PlacedOrder>> {

@@ -1,7 +1,7 @@
 import { test, expect, cartWith } from "../support/fixtures";
 import { bustCaches } from "../support/cache";
 import { CART_KEY, GUEST, SLUGS, VALID_PHONES } from "../support/data";
-import { FORBIDDEN_COPY, dropKnownTodo19, signedInContext, signedInContextLike, awaitCaptcha, fillAndSubmitGuest, settle } from "./_helpers";
+import { FORBIDDEN_COPY, dropKnownTodo19, signedInContext, signedInContextLike, fillAndSubmitGuest, settle } from "./_helpers";
 
 test.afterEach(({ issues }) => dropKnownTodo19(issues));
 
@@ -108,7 +108,6 @@ test.describe("feedback on actions", () => {
     await expect(page.getByText(/Total net à régler/).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
     const confirm = page.getByRole("button", { name: /Confirmer la commande/ }).filter({ visible: true }).first();
     await expect(confirm).toBeEnabled({ timeout: 20_000 });
-    await awaitCaptcha(page);
     await confirm.dblclick();
     await page.waitForURL(/confirmation\?id=/, { timeout: 30_000 });
     expect(posts.length, `submit POSTs: ${posts.join(", ")}`).toBeLessThanOrEqual(1);

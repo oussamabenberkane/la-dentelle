@@ -9,7 +9,7 @@ import { CheckoutView } from "./CheckoutView";
 /**
  * Request-time data for the checkout (render inside <Suspense>): the zones (cached), and, for a
  * signed-in customer, their profile (prefill, saved addresses) and promo codes. A guest simply gets
- * `null` / `[]`: the guest path (optional email, Turnstile) is the same page.
+ * `null` / `[]`: the guest path (optional email) is the same page.
  */
 export async function CheckoutData() {
   const zones = await getZones();

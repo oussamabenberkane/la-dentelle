@@ -27,7 +27,7 @@ Page …
 3. Layout pitfalls from CLAUDE.md: grids have explicit `grid-cols-1`; never `hidden` together with `inline-flex`-type classes on the same element; prices are `whitespace-nowrap`; sticky bars reserve `pb-40`/`pb-safe`.
 4. `data-testid`s used by the old dev scripts are kept where cheap, but no automated test relies on them any more.
 5. No `Date.now()`, `Math.random()`, `new Date()` during prerender of client components: `useNow` (external store, server snapshot 0) in `components/orders/OrderParts.tsx`; server components that need "now" call `connection()` first, behind `<Suspense>`.
-6. `<Activity>` keeps visited routes mounted: transient state (open sheets, pending overlays, Turnstile token, password fields) is reset with `useOnHide`.
+6. `<Activity>` keeps visited routes mounted: transient state (open sheets, pending overlays, password fields) is reset with `useOnHide`.
 7. Money is formatted only by `lib/format.ts`. Times are Algiers time.
 
 ## 3. Data flow (new)
@@ -46,14 +46,14 @@ Page …
 | **Ordering banner** (closed / paused) | Slim strip under the header, `surface-container-high` with a clock icon; message from the server ("Nous sommes fermés. Réouverture demain à 11:30" / the owner's pause text). Not dismissible (it is information, not marketing). `role="status"`. Checkout confirm button is disabled with the same message; the cart can still be built. |
 | **Sold-out product** | Card image desaturated, chip "Épuisé" (`tertiary-fixed`), add-to-cart button disabled with `aria-label="… indisponible aujourd'hui"`; product page shows an inline notice and a disabled purchase bar. Cart/checkout lines flagged "Épuisé" with a "Retirer" action; confirmation stays blocked until removed. |
 | **Promo field** (signed-in) | Collapsed link "J'ai un code promo" → input + "Appliquer"; chips for the customer's own codes (one tap to fill); statuses `applied` (green line with the discount), `invalid` (message from the server), loading. Guests see only the helper line (§6c). |
-| **Auth** | Login (email + password, Google; Facebook removed 2026-12-01; the Google button is hidden when the provider has no credentials), signup (+ benefits list, Turnstile, consent link), forgot-password (neutral confirmation), reset (token), already-signed-in redirect, OAuth error from `?error=`. All errors under their field (`fieldErrors`) and a form-level alert. |
+| **Auth** | Login (email + password, Google; Facebook removed 2026-12-01; the Google button is hidden when the provider has no credentials), signup (+ benefits list, consent link), forgot-password (neutral confirmation), reset (token), already-signed-in redirect, OAuth error from `?error=`. All errors under their field (`fieldErrors`) and a form-level alert. |
 | **Tracking** | `en_attente` ("En attente de confirmation du restaurant", no ETA), `confirmee`/`preparation`/`prete`, `en_route` (map + marker + ETA), `livree`, `refusee`/`annulee` (reason + next-step CTA), polling failure ("Reconnexion…" chip, last known data stays), not-found, map fallback (static tile + French notice). |
 | **Account** | Real loading skeletons, empty history/favourites/addresses with a CTA, privacy (export + typed-confirmation delete), no loyalty points, no fake-success stubs. |
 | **Privacy page** | Static French document, placeholders clearly marked "À compléter" for legal review. |
 
 ## 5. Error mapping (server `ErrorCode` → UI)
 
-`VALIDATION` → inline under the field via `fieldErrors` (`contact.phone`, `address.street`, `address.zoneId`, `promoCode`, …) + focus first invalid · `CLOSED` → banner + toast with the server message · `UNAVAILABLE` → lines flagged, toast naming dishes · `PROMO_INVALID` → promo field message (never a toast) · `CAPTCHA_FAILED` → Turnstile reset + message · `RATE_LIMITED` → toast with the retry hint, button re-enabled · `UNAUTHENTICATED` → redirect to `/connexion?next=` · `NOT_FOUND` / `CONFLICT` / `INTERNAL` → toast with the server message. **Turnstile tokens are single-use: the widget is reset after any failed placement.**
+`VALIDATION` → inline under the field via `fieldErrors` (`contact.phone`, `address.street`, `address.zoneId`, `promoCode`, …) + focus first invalid · `CLOSED` → banner + toast with the server message · `UNAVAILABLE` → lines flagged, toast naming dishes · `PROMO_INVALID` → promo field message (never a toast) · `RATE_LIMITED` → toast with the retry hint, button re-enabled · `UNAUTHENTICATED` → redirect to `/connexion?next=` · `NOT_FOUND` / `CONFLICT` / `INTERNAL` → toast with the server message.
 
 ## 6. Marketing principle and the four moments
 

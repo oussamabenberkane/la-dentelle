@@ -26,14 +26,13 @@ Design: `TEST_PLAN.md` Part B. Owner decision 2026-11-29 (reverses the 2026-11-2
 - `asCustomer(browser, email?, password?)`: signed-in context (demo customer by default). Better Auth allows 10 sign-ins per minute per IP: reuse contexts.
 - `asStaff(browser, role)`: dev staff login. **Dev server only** (see below). `requireDevServer(test)` skips the spec on a production build.
 - `cartWith(page, lines)`, `placeGuestOrder(page)`, `postCourierPosition(request, orderId, point?)`, plus Algerian test data in `data.ts` (phone formats, seeded slugs and accounts).
-- Turnstile: always-pass test keys in `.env.test.example`; swap in the always-fail pair for the `CAPTCHA_FAILED` specs.
 - Email: Resend is unset, the server logs links (`[auth] (dev) password reset link: …`). Tests read them from the server output of the dev server.
 
 ## Known design constraints (read before writing specs)
 1. **Staff sessions need `E2E_DEV=1`.** Production builds force `ALLOW_DEV_STAFF_LOGIN` off (a deliberate security rule), so `asStaff()` cannot work against `next start`. Customer and guest specs run on the production build; lifecycle specs (manager, kitchen, courier) need the dev server. A production-safe alternative would be inserting a Better Auth session row for a staff user directly in the test branch: not built, needs the owner's approval because it touches authentication.
 2. **Rate limits** are real: sign-in 8 per 10 min per IP and email (+ Better Auth's 10 per minute per IP), reset 3 per hour, placeOrder 5 per 10 min per guest IP, handover 5 wrong codes lock the order for 15 min. Specs must reuse sessions and not assume a fresh limiter.
 3. **Maps:** `NEXT_PUBLIC_MAPTILER_KEY` is empty in the test env, so the marker glide cannot be asserted; only the API position and the static fallback.
-4. **Not coverable here:** real phone GPS with the screen off, Safari/iOS, real OAuth, real Resend delivery, real Turnstile, Vercel cache behaviour across instances.
+4. **Not coverable here:** real phone GPS with the screen off, Safari/iOS, real OAuth, real Resend delivery, Vercel cache behaviour across instances.
 
 ## Production build needs Upstash
 `next start` refuses to run without `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (`lib/server/env.ts` is fail-closed in production): sign-in and guest orders answer HTTP 500. The owner's dev environment has no Upstash yet, so on 2026-11-30 the whole suite was run with `E2E_DEV=1 corepack pnpm e2e` (`next dev`, in-memory rate limits, staff specs included). Add a real Upstash database to `.env.test.local` to run on a production build.

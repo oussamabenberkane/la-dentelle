@@ -28,7 +28,6 @@ import { hashGuestToken } from "@/lib/server/orders/tokens";
 import { optionalCustomer } from "@/lib/server/orders/viewer";
 import { getClientIp } from "@/lib/server/security/ip";
 import { limit, rateLimitMessage } from "@/lib/server/security/ratelimit";
-import { verifyTurnstile } from "@/lib/server/security/turnstile";
 
 /**
  * Customer order actions (ORCHESTRATION §3.5). The client sends slugs, quantities, a zone id and a
@@ -38,7 +37,6 @@ import { verifyTurnstile } from "@/lib/server/security/turnstile";
  */
 
 const MSG = {
-  captcha: "La vérification anti-robot a échoué. Rechargez la page et réessayez.",
   claimInvalid: "Ce lien de suivi n'est plus valable. Si la commande est déjà rattachée à un compte, retrouvez-la dans « Mes commandes ».",
 } as const;
 
@@ -59,8 +57,8 @@ export async function quoteCart(input: QuoteInput): Promise<ActionResult<QuoteDT
 }
 
 /**
- * Places the order. Order of checks: validation → rate limit (user, or IP for guests) → Turnstile
- * (guests; the token is single-use, so the UI must request a fresh one after any failure) → one
+ * Places the order. Order of checks: validation → rate limit (user, or IP for guests)
+ * then → one
  * transaction (open/paused, prices, promo, insert). The received-email goes out after the response.
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<PlaceOrderResultDTO>> {
@@ -74,7 +72,6 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<P
 
     const rl = await limit("placeOrder", viewer ? `u:${viewer.userId}` : `ip:${ip}`);
     if (!rl.ok) return fail("RATE_LIMITED", rateLimitMessage(rl.retryAfterSec));
-    if (!viewer && !(await verifyTurnstile(data.turnstileToken, ip))) return fail("CAPTCHA_FAILED", MSG.captcha);
 
     const res = await placeOrderCore(data, viewer, Date.now());
     if (!res.ok) return res;

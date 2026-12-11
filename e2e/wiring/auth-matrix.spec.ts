@@ -126,7 +126,7 @@ test.describe("API routes by role", () => {
     await expectStatus("courier", "POST", "/api/admin/uploads", [400, 401, 403, 503], body);
   });
 
-  test("sign-up through the raw Better Auth endpoint is closed (the form's action enforces consent, Turnstile and limits)", async () => {
+  test("sign-up through the raw Better Auth endpoint is closed (the form's action enforces consent and limits)", async () => {
     const res = await expectStatus("anon", "POST", "/api/auth/sign-up/email", [403], { email: "contournement@example.dz", password: "abcdefg1", name: "X" });
     expect(await res.text()).toContain("ENDPOINT_CLOSED");
   });

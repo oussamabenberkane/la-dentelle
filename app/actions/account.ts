@@ -38,7 +38,6 @@ import { getDb } from "@/lib/server/db";
 import { loadCustomerProfile, loadFavoriteSlugs } from "@/lib/server/account/queries";
 import { limit, rateLimitMessage } from "@/lib/server/security/ratelimit";
 import { getClientIp } from "@/lib/server/security/ip";
-import { verifyTurnstile } from "@/lib/server/security/turnstile";
 
 /**
  * Customer account Server Actions (ORCHESTRATION §3.5). Each one re-reads the session through the DAL
@@ -51,7 +50,6 @@ import { verifyTurnstile } from "@/lib/server/security/turnstile";
 const MSG = {
   phoneTaken: "Ce numéro est déjà associé à un compte.",
   emailTaken: "Cet email est déjà utilisé.",
-  captcha: "La vérification anti-robot a échoué. Rechargez la page et réessayez.",
   maxAddresses: "Vous avez atteint le maximum de 10 adresses enregistrées. Supprimez-en une pour en ajouter.",
 } as const;
 /** Same word as `DELETE_ACCOUNT_CONFIRMATION` in `lib/auth-client.ts` (a "use server" file cannot import a client module cleanly). */
@@ -74,7 +72,7 @@ function isUniqueViolation(error: unknown, constraintHint: string): boolean {
 
 /**
  * Creates the customer, signs them in (session cookie) and returns where to go next.
- * Order: validation → rate limit (IP) → Turnstile → duplicate phone/email → Better Auth sign-up.
+ * Order: validation → rate limit (IP) → duplicate phone/email → Better Auth sign-up.
  */
 export async function signUpCustomer(input: SignupInput): Promise<ActionResult<{ redirectTo: string }>> {
   return guard(async () => {
@@ -87,7 +85,6 @@ export async function signUpCustomer(input: SignupInput): Promise<ActionResult<{
 
     const rl = await limit("signup", ip);
     if (!rl.ok) return fail("RATE_LIMITED", rateLimitMessage(rl.retryAfterSec));
-    if (!(await verifyTurnstile(data.turnstileToken, ip))) return fail("CAPTCHA_FAILED", MSG.captcha);
 
     const db = getDb();
     const [phoneRow] = await db.select({ id: user.id }).from(user).where(eq(user.phone, data.phone)).limit(1);

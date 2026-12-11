@@ -117,13 +117,13 @@ export interface QuoteData {
 /**
  * Runs `trigger` (a UI gesture) and records the first Server Action POST whose body satisfies `pick`.
  * With `abort: true` the request is cancelled before it reaches the server (nothing is written), and the
- * captured request body (a single-use Turnstile token included) is returned for a later replay.
+ * captured request body is returned for a later replay.
  */
 export async function learnAction(
   page: Page,
   trigger: () => Promise<void>,
   pick: (body: string) => boolean,
-  opts: { abort?: boolean; /** Run `trigger` again every few seconds until the request is seen (a Turnstile token may not be ready yet). */ retry?: boolean } = {},
+  opts: { abort?: boolean; /** Run `trigger` again every few seconds until the request is seen (hydration may not be ready yet). */ retry?: boolean } = {},
 ): Promise<ActionRef & { body: string }> {
   let found: (ActionRef & { body: string }) | null = null;
   const handler = async (route: import("@playwright/test").Route) => {
@@ -258,7 +258,7 @@ export async function signUpFresh(browser: Browser, tag: string, retried = false
   await page.getByLabel("Mot de passe", { exact: true }).fill(password);
   await page.getByRole("checkbox").check();
   const submit = page.getByRole("button", { name: "Créer mon compte" });
-  // The form refuses to send until the Turnstile test token is there ("Vérification anti-robot en cours"): click until the
+  // Wait for hydration: click until the
   // request really leaves, but NEVER resend after that (sign-up is limited to 5 per hour per IP, failed attempts count).
   let sent = false;
   const onRequest = (r: import("@playwright/test").Request) => {
@@ -270,7 +270,7 @@ export async function signUpFresh(browser: Browser, tag: string, retried = false
     await page.waitForTimeout(2_000);
   }
   page.off("request", onRequest);
-  if (!sent) throw new Error("e2e: the sign-up form never sent its request (Turnstile token missing?)");
+  if (!sent) throw new Error("e2e: the sign-up form never sent its request (hydration incomplete?)");
   try {
     await expect(page).not.toHaveURL(/\/connexion/, { timeout: 30_000 });
   } catch {
@@ -297,20 +297,14 @@ export function tokenOf(trackingPath: string): string | null {
   return new URL(trackingPath, "http://x").searchParams.get("t");
 }
 
-/**
- * `test` for the wiring specs: the shared one, plus removal of ONE third-party warning that every page with the
- * Turnstile widget logs on http://localhost ("postMessage ... target origin https://challenges.cloudflare.com").
- * It comes from Cloudflare's script, not from the app; a change request asks E2E_FOUNDATION to allowlist it
- * (ORCHESTRATION CR-W1). Nothing else is filtered.
- */
-export const test = baseTest.extend<{ turnstileNoise: void }>({
-  turnstileNoise: [
+/** Wiring specs also ignore development image hints. */
+export const test = baseTest.extend<{ devImageNoise: void }>({
+  devImageNoise: [
     async ({ issues }, provide) => {
       await provide();
-      const noise = /Failed to execute 'postMessage' on 'DOMWindow': The target origin provided \('https:\/\/challenges\.cloudflare\.com'\)/;
       // Dev-only Next image hints, TODO.md #5 (LCP, "not a bug") and #19 (preload not used): not what these specs check.
       const devImage = /was detected as the Largest Contentful Paint|preloaded using link preload but not used/;
-      issues.console = issues.console.filter((m) => !noise.test(m) && !devImage.test(m));
+      issues.console = issues.console.filter((m) => !devImage.test(m));
     },
     { auto: true },
   ],
@@ -352,7 +346,7 @@ export async function placeGuest(page: Page): Promise<{ orderId: string; trackin
   await quoteSettled(page);
   const confirm = confirmButton(page);
   await expect(confirm).toBeEnabled();
-  // Nothing is sent while the Turnstile test token or hydration is not ready (the click does nothing, or the page reloads): then it is
+  // Nothing is sent while hydration is not ready (the click does nothing, or the page reloads): then it is
   // safe to click again. Once a placeOrder request has left, NEVER click again (guest orders are limited to 5 per 10 minutes per IP,
   // shared by all suites).
   let sent = false;

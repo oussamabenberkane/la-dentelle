@@ -109,8 +109,6 @@ export const PlaceOrderInputSchema = z.object({
   promoCode: optionalPromoCode,
   /** Signed-in customers: also save this address to the account. */
   saveAddress: z.boolean().default(false),
-  /** Cloudflare Turnstile token; the server requires it for guests. */
-  turnstileToken: z.string().min(1).max(4096).optional(),
 });
 export type PlaceOrderInput = z.input<typeof PlaceOrderInputSchema>;
 

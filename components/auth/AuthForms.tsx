@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { signUpCustomer } from "@/app/actions/account";
-import { authClient, authErrorMessage, TURNSTILE_HEADER } from "@/lib/auth-client";
+import { authClient, authErrorMessage } from "@/lib/auth-client";
 import { PASSWORD_HINT } from "@/lib/contracts/primitives";
 import { cn } from "@/lib/cn";
 import { isValidAlgerianMobile, isValidEmail } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { Field, TextField, inputClasses } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
-import { TurnstileWidget, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { WELCOME_COOKIE } from "@/components/providers/SessionBridge";
 
 type Errors = Record<string, string | undefined>;
@@ -185,28 +184,23 @@ export function ForgotForm({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState<string>();
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
-  const [token, setToken] = useState<string | null>(null);
-  const turnstile = useRef<TurnstileHandle>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!isValidEmail(email)) return setError("Adresse email invalide.");
-    if (!token) return setError("Vérification anti-robot en cours : patientez un instant puis réessayez.");
     setError(undefined);
     setPending(true);
     try {
-      const { error: err } = await authClient.requestPasswordReset({ email: email.trim() }, { headers: { [TURNSTILE_HEADER]: token } });
+      const { error: err } = await authClient.requestPasswordReset({ email: email.trim() });
       // Same neutral answer whether or not the account exists, except for abuse limits (they reveal nothing).
       const code = err?.code;
-      if (err && (err.status === 429 || code === "RATE_LIMITED" || code === "CAPTCHA_FAILED")) {
+      if (err && (err.status === 429 || code === "RATE_LIMITED")) {
         setError(authErrorMessage(err));
-        turnstile.current?.reset();
       } else {
         setSent(true);
       }
     } catch {
       setError("Connexion interrompue. Vérifiez votre réseau puis réessayez.");
-      turnstile.current?.reset();
     } finally {
       setPending(false);
     }
@@ -230,7 +224,6 @@ export function ForgotForm({ onBack }: { onBack: () => void }) {
     <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Mot de passe oublié">
       <p className="text-body-md text-on-surface-variant">Saisissez l&apos;adresse de votre compte : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
       <TextField label="Adresse email" type="email" autoComplete="email" icon="alternate_email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.dz" />
-      <TurnstileWidget ref={turnstile} onToken={setToken} />
       <FormError message={error} />
       <Button type="submit" size="lg" icon="send" loading={pending} variant="solid" className="w-full">
         Envoyer le lien
@@ -299,8 +292,6 @@ export function SignupForm({ next, onAuthenticated }: { next: string; onAuthenti
   const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", email: "", password: "", consent: false });
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
-  const [token, setToken] = useState<string | null>(null);
-  const turnstile = useRef<TurnstileHandle>(null);
   const set = (k: "firstName" | "lastName" | "email") => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const focusFirst = (keys: string[]) => {
@@ -317,23 +308,20 @@ export function SignupForm({ next, onAuthenticated }: { next: string; onAuthenti
     if (!isValidEmail(form.email)) errs.email = "Adresse email invalide.";
     if (form.password.length < 8 || !/\d/.test(form.password)) errs.password = PASSWORD_HINT;
     if (!form.consent) errs.consent = "Acceptez la politique de confidentialité pour créer votre compte.";
-    if (!token) errs.form = "Vérification anti-robot en cours : patientez un instant puis réessayez.";
     setErrors(errs);
     if (Object.keys(errs).length) return focusFirst(Object.keys(errs));
     setPending(true);
     try {
-      const res = await signUpCustomer({ ...form, consent: true, next, turnstileToken: token ?? undefined });
+      const res = await signUpCustomer({ ...form, consent: true, next });
       if (res.ok) {
         setWelcomeCookie();
         onAuthenticated(res.data.redirectTo);
         return;
       }
       setErrors({ ...(res.fieldErrors ?? {}), form: res.fieldErrors && Object.keys(res.fieldErrors).length ? undefined : res.message });
-      turnstile.current?.reset();
       focusFirst(Object.keys(res.fieldErrors ?? {}));
     } catch {
       setErrors({ form: "Connexion interrompue. Vérifiez votre réseau puis réessayez." });
-      turnstile.current?.reset();
     } finally {
       setPending(false);
     }
@@ -383,7 +371,6 @@ export function SignupForm({ next, onAuthenticated }: { next: string; onAuthenti
           </p>
         )}
       </div>
-      <TurnstileWidget ref={turnstile} onToken={setToken} />
       <FormError message={errors.form} />
       <Button type="submit" size="lg" icon="person_add" loading={pending} variant="solid" className="w-full">
         Créer mon compte

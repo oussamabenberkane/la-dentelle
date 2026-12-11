@@ -61,8 +61,6 @@ const shape = {
   UPSTASH_REDIS_REST_URL: prod(z.url()),
   UPSTASH_REDIS_REST_TOKEN: prod(z.string().min(1)),
 
-  // ---- Anti-bot (Cloudflare Turnstile) ----
-  TURNSTILE_SECRET_KEY: prod(z.string().min(1)),
 
   // ---- Tokens / cron ----
   /** HMAC key for guest tracking tokens. */

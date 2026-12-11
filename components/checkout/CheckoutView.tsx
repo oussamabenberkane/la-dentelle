@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { placeOrder } from "@/app/actions/orders";
 import { updateProfile } from "@/app/actions/account";
 import { cn } from "@/lib/cn";
@@ -23,7 +23,6 @@ import { Icon } from "@/components/ui/Icon";
 import { Field, TextField, inputClasses } from "@/components/ui/Field";
 import { EmptyState, PageSkeleton } from "@/components/ui/States";
 import { toast } from "@/components/ui/Toast";
-import { TurnstileWidget, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { ProductImage } from "@/components/product/ProductImage";
 import { CartLineRow, lineProblem, TotalsBlock } from "@/components/cart/CartParts";
 import { useStorefront } from "@/components/providers/StorefrontProvider";
@@ -66,7 +65,7 @@ function initialState(profile: CustomerProfileDTO | null, zones: ZoneDTO[]): For
   };
 }
 
-type ErrorKey = "fullName" | "phone" | "email" | "zoneId" | "street" | "building" | "instructions" | "promo" | "captcha";
+type ErrorKey = "fullName" | "phone" | "email" | "zoneId" | "street" | "building" | "instructions" | "promo";
 type Errors = Partial<Record<ErrorKey, string>>;
 
 /** Server `fieldErrors` paths → form fields. */
@@ -79,7 +78,6 @@ const FIELD_MAP: Record<string, ErrorKey> = {
   "address.building": "building",
   "address.instructions": "instructions",
   promoCode: "promo",
-  turnstileToken: "captcha",
 };
 
 function validate(f: FormState, guest: boolean): Errors {
@@ -299,14 +297,11 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
   const [submitting, setSubmitting] = useState(false);
   const [placed, setPlaced] = useState(false);
   const [promoCode, setPromoCode] = useState("");
-  const [token, setToken] = useState<string | null>(null);
-  const turnstile = useRef<TurnstileHandle>(null);
   // Leaving the page (e.g. to the confirmation) must not leave a stale pending overlay behind.
   useOnHide(() => {
     setSubmitting(false);
     setPlaced(false);
     setErrors({});
-    setToken(null);
   });
 
   const { quote, pending, error: quoteError, refetch } = useQuote({ lines: items, zoneId: f.zoneId || null, promoCode: member ? promoCode : "" });
@@ -357,16 +352,10 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
 
   const failFocus = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
 
-  const resetCaptcha = () => {
-    if (!member) turnstile.current?.reset();
-    setToken(null);
-  };
-
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (submitting || blockedReason) return;
     const errs = validate(f, !member);
-    if (!member && !token) errs.captcha = "Vérification anti-robot en cours : patientez un instant puis réessayez.";
     setErrors(errs);
     if (Object.keys(errs).length) {
       if (errs.zoneId || errs.street) setEditingAddress(true);
@@ -404,7 +393,6 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
         changePreference: f.change,
         promoCode: member && promoCode ? promoCode : undefined,
         saveAddress: member && f.saveToProfile,
-        turnstileToken: member ? undefined : (token ?? undefined),
       });
       if (res.ok) {
         const query = res.data.trackingPath.split("?")[1] ?? `id=${encodeURIComponent(res.data.orderId)}`;
@@ -415,14 +403,12 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
       // ---- failure: back to an editable form, mapped by ErrorCode
       setSubmitting(false);
       setPlaced(false);
-      resetCaptcha();
       const next: Errors = {};
       for (const [path, message] of Object.entries(res.fieldErrors ?? {})) {
         const key = FIELD_MAP[path];
         if (key) next[key] = message;
       }
       if (res.code === "PROMO_INVALID") next.promo = res.message;
-      if (res.code === "CAPTCHA_FAILED") next.captcha = res.message;
       setErrors(next);
       if (next.zoneId || next.street) setEditingAddress(true);
       switch (res.code) {
@@ -447,7 +433,6 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
     } catch {
       setSubmitting(false);
       setPlaced(false);
-      resetCaptcha();
       toast({ title: "La commande n'a pas pu être envoyée", description: "Connexion interrompue. Vérifiez votre réseau puis réessayez : rien n'a été débité.", tone: "error" });
     }
   };
@@ -559,16 +544,6 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
                 />
               )}
             </div>
-            {!member && (
-              <div className="mt-4">
-                <TurnstileWidget ref={turnstile} onToken={setToken} />
-                {errors.captcha && (
-                  <p role="alert" className="mt-2 flex items-start gap-1 text-body-sm text-error">
-                    <Icon name="error" size={16} className="mt-0.5" /> {errors.captcha}
-                  </p>
-                )}
-              </div>
-            )}
           </Section>
 
           <Section

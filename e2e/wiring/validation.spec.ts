@@ -8,7 +8,7 @@ import { callAction, confirmButton, fillCheckout, learnAction, learnPlaceOrder, 
  * passwords, and every `fieldErrors` path reaches a visible field.
  *
  * Server side without side effects: a captured `placeOrder` / `signUpCustomer` request is replayed with an invalid
- * *other* field (quantity 0, consent false). Validation runs before the rate limit, Turnstile and the database, so
+ * *other* field (quantity 0, consent false). Validation runs before the rate limit and the database, so
  * the response lists exactly which of the fields under test the server refused, and nothing is created.
  */
 
@@ -117,7 +117,7 @@ test.describe("phones: checkout form (client rules)", () => {
     for (const good of VALID_PHONES) {
       posted = false;
       await phone.fill(good);
-      // The Turnstile token may still be loading (it is renewed after each cancelled send): click again until something answers.
+      // Wait for hydration, clicking again until something answers.
       for (let i = 0; i < 12 && !posted; i++) {
         await confirmButton(page).click();
         await page.waitForTimeout(1_500);
@@ -163,11 +163,10 @@ test.describe("sign-up form: passwords, phones and emails match the server schem
     return learnAction(
       page,
       async () => {
-        // Wait for the Turnstile token (the form refuses to send without it), clicking until a request goes out.
+        // Wait for hydration, clicking until a request goes out.
         await expect(async () => {
           await submit.click();
           await page.waitForTimeout(1_500);
-          expect(await page.getByText(/Vérification anti-robot en cours/).count()).toBe(0);
         }).toPass({ timeout: 40_000 });
       },
       (b) => b.includes('"firstName"'),

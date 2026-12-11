@@ -121,7 +121,7 @@ export async function placeGuestOrder(page: Page, opts: { zoneLabel?: string } =
   await page.getByLabel(/Bâtiment/).fill(GUEST.building);
   const confirm = page.getByRole("button", { name: /Confirmer la commande/ }).first();
   await expect(confirm).toBeEnabled();
-  // The Turnstile test key answers within a few seconds; the quote must also have settled.
+  // Wait for the quote to settle.
   await expect(page.getByText(/Total net à régler/).first()).toBeVisible({ timeout: 20_000 });
   await confirm.click();
   await page.waitForURL(/commande\/confirmation\?id=/, { timeout: 30_000 });

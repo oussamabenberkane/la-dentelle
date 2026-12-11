@@ -33,10 +33,6 @@ export const CONSOLE_ALLOWLIST: AllowedMessage[] = [
     devOnly: true,
   },
   {
-    pattern: /ERR_CONNECTION_RESET|challenges\.cloudflare\.com/,
-    reason: "Network flake on the Cloudflare Turnstile script (an external host, not our server); the checkout handles a missing token.",
-  },
-  {
     pattern: /Download the React DevTools/,
     reason: "Dev-only React hint.",
     devOnly: true,

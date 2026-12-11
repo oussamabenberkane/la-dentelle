@@ -46,10 +46,7 @@ export interface CustomerProfileDTO {
 
 // ------------------------------------------------------------------ Inputs
 
-/**
- * Sign-up (`signUpCustomer`). The server requires `turnstileToken` (anti-bot) and rejects the call
- * without it; it is optional here only so the schema also validates server-side seeding/tests.
- */
+/** Sign-up (`signUpCustomer`) requires consent and valid customer details. */
 export const SignupInputSchema = z.object({
   firstName: text("Prénom", 60),
   lastName: text("Nom", 60),
@@ -59,7 +56,6 @@ export const SignupInputSchema = z.object({
   consent: z.literal(true, { error: "Vous devez accepter la politique de confidentialité pour créer un compte." }),
   /** Where to send the customer after sign-up (`?next=`); the server only accepts internal paths. */
   next: z.string().max(300).optional(),
-  turnstileToken: z.string().min(1).max(4096).optional(),
 });
 export type SignupInput = z.input<typeof SignupInputSchema>;
 

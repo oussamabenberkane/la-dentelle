@@ -11,19 +11,16 @@ import { createAuthClient } from "better-auth/react";
  *     newUserCallbackURL: next, requestSignUp: true });
  *   // Sign-out
  *   await authClient.signOut();
- *   // Password reset: request (Turnstile token REQUIRED in the header) then confirm on /connexion/reinitialiser
- *   await authClient.requestPasswordReset({ email }, { headers: { [TURNSTILE_HEADER]: token } });
+ *   // Password reset: request then confirm on /connexion/reinitialiser
+ *   await authClient.requestPasswordReset({ email });
  *   const { error } = await authClient.resetPassword({ newPassword, token }); // token = ?token= of the page URL
  *   // Staff entry (Google only; a Google account that is not on the allowlist is refused with a French error)
  *   await staffGoogleSignIn("/admin");
- *   // Sign-UP is NOT a client call: use the `signUpCustomer` Server Action (Turnstile, consent, phone).
+ *   // Sign-UP is NOT a client call: use the `signUpCustomer` Server Action (consent, phone).
  */
 export const authClient = createAuthClient();
 
 export const { useSession } = authClient;
-
-/** Header carrying the Turnstile token on `requestPasswordReset` (verified by the server hook). */
-export const TURNSTILE_HEADER = "x-turnstile-token";
 
 /** The user must type this word to confirm `deleteMyAccount`. */
 export const DELETE_ACCOUNT_CONFIRMATION = "SUPPRIMER";
@@ -63,7 +60,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Mot de passe invalide : 8 caractères minimum, dont au moins un chiffre.",
   PASSWORD_TOO_LONG: "Mot de passe trop long (128 caractères maximum).",
   RATE_LIMITED: "Trop de tentatives. Patientez un instant avant de réessayer.",
-  CAPTCHA_FAILED: "La vérification anti-robot a échoué. Rechargez la page et réessayez.",
   STAFF_NOT_ALLOWED: "Ce compte Google n'a pas accès à l'espace équipe. Contactez le propriétaire du restaurant.",
   EMAIL_NOT_FOUND: "Ce service ne nous a pas transmis votre adresse email : utilisez l'inscription par email.",
   email_not_found: "Ce service ne nous a pas transmis votre adresse email : utilisez l'inscription par email.",

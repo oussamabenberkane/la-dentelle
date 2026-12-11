@@ -91,8 +91,6 @@ test.describe("secrets", () => {
     const env = loadTestEnv().vars;
     const secrets = Object.entries(env)
       .filter(([k, v]) => !k.startsWith("NEXT_PUBLIC_") && /SECRET|PASSWORD|TOKEN|DATABASE_URL|API_KEY|PRIVATE/i.test(k) && v.length >= 12)
-      // Cloudflare's published always-pass / always-fail test secrets are public by design.
-      .filter(([, v]) => !/^[123]x0{10,}/.test(v))
       .map(([k, v]) => ({ k, v }));
     expect(secrets.length, "the test env defines secrets to look for").toBeGreaterThan(0);
 

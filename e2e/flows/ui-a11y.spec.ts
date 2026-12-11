@@ -103,7 +103,7 @@ test.describe("formerly tracked accessibility rules", () => {
     await check(page, "color-contrast", ["/", "/menu"]);
   });
 
-  test("Turnstile wrapper has no prohibited aria attribute", async ({ page }) => {
+  test("checkout has no prohibited aria attribute", async ({ page }) => {
     await check(page, "aria-prohibited-attr", ["/commande"], true);
   });
 

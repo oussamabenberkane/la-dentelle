@@ -15,7 +15,6 @@ export const ERROR_CODES = [
   "CLOSED",
   "UNAVAILABLE",
   "PROMO_INVALID",
-  "CAPTCHA_FAILED",
   "INTERNAL",
 ] as const;
 

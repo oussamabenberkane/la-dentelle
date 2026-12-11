@@ -148,7 +148,7 @@ export default function PrivacyPage() {
                   <B>La position GPS du livreur</B>, uniquement pendant la livraison de votre commande. Nous ne collectons jamais votre propre position.
                 </li>
                 <li>
-                  <B>Des données techniques</B> nécessaires à la sécurité : adresse IP (pour limiter les abus), résultat de la vérification anti-robot, cookie de session.
+                  <B>Des données techniques</B> nécessaires à la sécurité : adresse IP (pour limiter les abus), cookie de session.
                 </li>
               </UL>
               <p>
@@ -215,10 +215,6 @@ export default function PrivacyPage() {
                   <B>Vercel</B> : héberge le site et fait fonctionner l&apos;application.
                 </li>
                 <li>
-                  <B>Cloudflare Turnstile</B> : vérifie que vous n&apos;êtes pas un robot lors de l&apos;inscription, d&apos;une commande sans compte et d&apos;une demande de
-                  mot de passe oublié, sans vous demander de résoudre d&apos;énigme.
-                </li>
-                <li>
                   <B>Resend</B> : envoie les e-mails liés à vos commandes et à votre compte.
                 </li>
                 <li>
@@ -268,7 +264,7 @@ export default function PrivacyPage() {
                 <li>Connexion chiffrée (HTTPS) sur tout le site.</li>
                 <li>Mots de passe stockés sous forme chiffrée, et jetons de suivi et de réinitialisation enregistrés sous forme hachée.</li>
                 <li>Accès au personnel limité selon le rôle : le livreur ne voit que ses livraisons.</li>
-                <li>Limitation des tentatives et vérification anti-robot pour décourager les abus.</li>
+                <li>Limitation des tentatives pour décourager les abus.</li>
                 <li>Journal des actions de l&apos;équipe sur les commandes et les comptes.</li>
               </UL>
             </Section>
