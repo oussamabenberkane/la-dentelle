@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { OrderBoardDTO } from "@/lib/contracts/orders";
 import { formatPrice } from "@/lib/format";
-import { CHIME_REPEAT_MS, LS_ACKED, LS_SOUND } from "./constants";
+import { LS_ACKED, LS_SOUND } from "./constants";
 import { readPref, useLocalPref, writePref } from "./use-local-pref";
 
 export type SoundState = "off" | "on" | "blocked";
@@ -70,7 +70,7 @@ const subscribeNotif = (l: () => void) => {
  *  - `ingest(board)` is called with every feed response. The alert set is every `en_attente` order the
  *    device has not acknowledged (so a pending order nobody saw always rings, also after a reload), plus
  *    `newPendingIds` (treated as a set: ids can repeat across polls).
- *  - While the set is non-empty and sound is on, the chime repeats every 6 s until acknowledged.
+ *  - When sound is on, the chime plays once for each new id in the set.
  *  - A browser notification fires once per new id when the window is not focused.
  *  - Acknowledged ids persist per device in localStorage (24 h, capped).
  */
@@ -80,6 +80,7 @@ export function useOrderAlerts() {
   const [rejected, setRejected] = useState(false);
   const activated = useSyncExternalStore(subscribeGesture, gestured, () => false);
   const notified = useRef(new Set<string>());
+  const rung = useRef(new Set<string>());
   const notifPermission = useSyncExternalStore(subscribeNotif, notifState, () => "default" as NotifState);
 
   const soundOn = soundPref === "on";
@@ -119,14 +120,14 @@ export function useOrderAlerts() {
     );
   }, []);
 
-  // Repeating chime while there is something to acknowledge.
-  const hasAlerts = alertIds.length > 0;
+  // One chime per new order (orders arriving together share it).
   useEffect(() => {
-    if (!soundOn || !hasAlerts) return;
-    playChime();
-    const t = setInterval(playChime, CHIME_REPEAT_MS);
-    return () => clearInterval(t);
-  }, [soundOn, hasAlerts, playChime]);
+    const fresh = alertIds.filter((id) => !rung.current.has(id));
+    for (const id of fresh) rung.current.add(id);
+    if (soundOn && fresh.length) playChime();
+  }, [alertIds, soundOn, playChime]);
+
+  const hasAlerts = alertIds.length > 0;
 
   // Tab title: "(2) Nouvelles commandes" so a covered tablet is still recognisable.
   useEffect(() => {

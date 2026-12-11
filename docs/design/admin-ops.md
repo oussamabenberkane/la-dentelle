@@ -84,14 +84,14 @@ figures so the timer never jitters. No middle-dot strings, no uppercase tracking
 ## 4. The new-order moment (the memorable element)
 
 A pending order is the only time the board is allowed to be loud. One orchestrated moment:
-1. a short two-note chime (`public/sounds/new-order.wav`) repeats every 6 s until acknowledged;
+1. a short two-note chime (`public/sounds/new-order.wav`) plays once for each new order;
 2. the card enters the decision lane with a single soft ochre pulse (opacity of a ring overlay, 1.2 s, looped
    until "Vu"; reduced motion → a static thick ring instead of a pulse);
 3. a banner above the filters reads "2 nouvelles commandes" with one big **Vu** button (acknowledges all),
    each card also has its own **Vu**;
 4. a browser notification (if allowed) says "Nouvelle commande LD-90101" with commune and total;
 5. the tab title becomes "(2) Commandes" so a covered tablet is still recognisable.
-Acknowledging stops the sound and the pulse for that order only; accepting or refusing acknowledges too.
+Acknowledging stops the pulse for that order only; accepting or refusing acknowledges too.
 Everything else on the board stays quiet.
 
 ### Alert controls (header, three explicit toggles)

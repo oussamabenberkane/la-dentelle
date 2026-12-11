@@ -16,9 +16,6 @@ export const FEED_INTERVAL_MS = 5_000;
 export const FEED_BACKOFF_MAX_MS = 60_000;
 export const FEED_TIMEOUT_MS = 8_000;
 
-/** Repeat period of the new-order chime until acknowledged. */
-export const CHIME_REPEAT_MS = 6_000;
-
 /** Courier GPS: post at most every 10 s. */
 export const POSITION_INTERVAL_MS = 10_000;
 export const WEAK_ACCURACY_M = 100;
