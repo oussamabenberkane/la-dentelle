@@ -72,20 +72,19 @@ export function SegmentedControl<T extends string>({
 export function SegmentedLinks({
   options,
   activeValue,
-  hrefFor,
   "aria-label": ariaLabel,
   className,
 }: {
-  options: readonly Segment<string>[];
+  /** Hrefs are precomputed: server pages cannot pass a function to this client component. */
+  options: readonly (Segment<string> & { href: string })[];
   activeValue: string;
-  hrefFor: (value: string) => string;
   "aria-label": string;
   className?: string;
 }) {
   return (
     <nav aria-label={ariaLabel} className={cn(track, className)}>
       {options.map((o) => (
-        <Link key={o.value} href={hrefFor(o.value)} replace scroll={false} aria-current={o.value === activeValue ? "true" : undefined} className={item(o.value === activeValue)}>
+        <Link key={o.value} href={o.href} replace scroll={false} aria-current={o.value === activeValue ? "true" : undefined} className={item(o.value === activeValue)}>
           {o.label}
         </Link>
       ))}

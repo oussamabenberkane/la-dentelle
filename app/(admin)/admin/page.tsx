@@ -35,8 +35,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <SegmentedLinks
               aria-label="Période"
               activeValue={range}
-              hrefFor={(r) => (r === "today" ? "/admin" : `/admin?range=${r}`)}
-              options={DASHBOARD_RANGES.map((r) => ({ value: r, label: DASHBOARD_RANGE_LABEL[r] }))}
+              options={DASHBOARD_RANGES.map((r) => ({ value: r, label: DASHBOARD_RANGE_LABEL[r], href: r === "today" ? "/admin" : `/admin?range=${r}` }))}
             />
             {canExport && (
               <BtnAnchor href={`/api/admin/exports/orders.csv?from=${kpis.from}&to=${kpis.to}`} download icon="download">
