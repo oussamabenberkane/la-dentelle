@@ -35,6 +35,8 @@ function Badge({ product, className }: { product: ProductDTO; className?: string
  */
 function FramedCard({ product, priority, className }: { product: ProductDTO; priority?: boolean; className?: string }) {
   const { price } = useFormat();
+  // Descriptions are only written in French: not shown in Arabic rather than mixing languages.
+  const description = useLocale() === "ar" ? "" : product.description;
   const soldOut = product.availability !== "available";
   return (
     <article
@@ -50,16 +52,19 @@ function FramedCard({ product, priority, className }: { product: ProductDTO; pri
         />
         <Badge product={product} className="absolute start-2.5 top-2.5" />
       </div>
-      <div className="flex flex-1 flex-col gap-3 px-1.5 pb-1.5 pt-3">
-        <div className="flex min-h-10 items-start justify-between gap-2">
+      <div className="flex flex-1 flex-col px-2 pb-2 pt-3.5">
+        <div className="flex items-start justify-between gap-3">
           <h3 className="min-w-0 text-[15px] font-semibold leading-snug text-on-surface">
             <Link href={href(product)} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary-container">
               {product.name}
             </Link>
           </h3>
-          <PriceTag product={product} price={price} />
+          <PriceTag product={product} price={price} className="pt-px text-on-surface" />
         </div>
-        <AddToCartButton product={product} variant="wide" className="mt-auto" />
+        {description && <p className="mt-1 line-clamp-1 text-body-sm text-on-surface-variant">{description}</p>}
+        <div className="mt-auto pt-4">
+          <AddToCartButton product={product} variant="wide" />
+        </div>
       </div>
     </article>
   );
@@ -68,7 +73,7 @@ function FramedCard({ product, priority, className }: { product: ProductDTO; pri
 function PriceTag({ product, price, className }: { product: ProductDTO; price: (n: number) => string; className?: string }) {
   const t = useT();
   return (
-    <span className={cn("shrink-0 whitespace-nowrap text-[15px] font-bold text-primary tabular", className)} data-testid="product-price">
+    <span className={cn("shrink-0 whitespace-nowrap text-[15px] font-bold tabular", className ?? "text-primary")} data-testid="product-price">
       {product.sizes.length > 0 && <span className="text-body-sm font-medium text-on-surface-variant">{t("dès")} </span>}
       {price(product.price)}
     </span>
@@ -98,7 +103,7 @@ function CompactCard({ product, priority, className }: { product: ProductDTO; pr
         <Badge product={product} className="absolute start-2 top-2" />
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1 gap-y-2">
-        <PriceTag product={product} price={price} className="text-[15px] xs:text-[17px]" />
+        <PriceTag product={product} price={price} className="text-[15px] text-primary xs:text-[17px]" />
         <AddToCartButton product={product} variant="pill" />
       </div>
     </article>

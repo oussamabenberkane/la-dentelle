@@ -42,7 +42,7 @@ export function AddToCartButton({ product, variant = "wide", className }: { prod
   const timer = useRef<ReturnType<typeof setTimeout>>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
   const soldOut = isSoldOut(product);
-  const size = variant === "wide" ? "h-10 w-full gap-1.5 rounded-xl px-4 text-label-md" : "h-8 gap-1 rounded-full px-3 text-[11px]";
+  const size = variant === "wide" ? "h-10 w-full gap-1.5 rounded-xl px-4 text-label-md shadow-sm" : "h-8 gap-1 rounded-full px-3 text-[11px] shadow-sm";
   const base = cn("relative z-10 inline-flex shrink-0 items-center justify-center font-bold whitespace-nowrap transition-[background-color,transform] active:scale-95", size, className);
   const icon = variant === "wide" ? 18 : 15;
 
@@ -57,8 +57,8 @@ export function AddToCartButton({ product, variant = "wide", className }: { prod
 
   if (product.sizes?.length) {
     return (
-      <Link href={`/menu/${product.slug}`} aria-label={t("Choisir la taille de {name}", { name: product.name })} className={cn(base, "bg-primary-container text-on-primary hover:bg-primary")}>
-        <Icon name="add" size={icon} />
+      <Link href={`/menu/${product.slug}`} aria-label={t("Choisir la taille de {name}", { name: product.name })} className={cn(base, "bg-primary text-on-primary hover:bg-primary-container")}>
+        <Icon name={variant === "wide" ? "shopping_bag" : "add"} size={icon} />
         {t("Choisir")}
       </Link>
     );
@@ -76,9 +76,9 @@ export function AddToCartButton({ product, variant = "wide", className }: { prod
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => setAdded(false), 1200);
       }}
-      className={cn(base, "text-on-primary", added ? "bg-primary" : "bg-primary-container hover:bg-primary")}
+      className={cn(base, "text-on-primary", added ? "bg-primary" : "bg-primary hover:bg-primary-container")}
     >
-      <Icon name={added ? "check" : "add"} size={icon} />
+      <Icon name={added ? "check" : variant === "wide" ? "shopping_bag" : "add"} size={icon} />
       {added ? t("Ajouté") : t("Ajouter")}
     </button>
   );
