@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import type { ChangePreference, CustomerProfileDTO } from "@/lib/contracts/account";
 import { formatEta, formatNumber, formatPhone, formatPhoneIntl, formatPrice, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
 import { clearCart } from "@/lib/store/actions";
+import { rememberGuestOrder } from "@/lib/store/guest-orders";
 import { useCart } from "@/lib/store/hooks";
 import { useAppState, useHydrated } from "@/lib/store/store";
 import { useQuote } from "@/lib/store/use-quote";
@@ -234,6 +235,8 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
       });
       if (res.ok) {
         const query = res.data.trackingPath.split("?")[1] ?? `id=${encodeURIComponent(res.data.orderId)}`;
+        const token = new URLSearchParams(query).get("t"); // present for guest orders only
+        if (token) rememberGuestOrder({ orderId: res.data.orderId, token });
         clearCart();
         router.replace(`/commande/confirmation?${query}`);
         return;

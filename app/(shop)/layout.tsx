@@ -4,6 +4,7 @@ import { BottomNav, MobileCartPill, MobileTopBar } from "@/components/layout/Mob
 import { OrderingBanner } from "@/components/layout/OrderingBanner";
 import { GroupTransition } from "@/components/layout/PageTransition";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { ClaimGuestOrders } from "@/components/providers/ClaimGuestOrders";
 import { SessionData } from "@/components/providers/SessionData";
 import { StorefrontProvider } from "@/components/providers/StorefrontProvider";
 import { toLeanProduct } from "@/lib/storefront/lean-product";
@@ -31,6 +32,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <Suspense fallback={null}>
         <SessionData />
       </Suspense>
+      <ClaimGuestOrders />
       <GroupTransition>
         <main id="contenu" className="flex w-full flex-1 flex-col bg-surface pb-40 md:pb-0">
           {children}
