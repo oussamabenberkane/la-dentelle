@@ -5,7 +5,6 @@ import { deleteAddress, deleteMyAccount, saveAddress, setDefaultAddress, updateP
 import { DELETE_ACCOUNT_CONFIRMATION } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { CHANGE_PREFERENCE_LABEL, type AddressDTO, type ChangePreference, type CustomerProfileDTO } from "@/lib/contracts/account";
-import type { PromoDTO } from "@/lib/contracts/promos";
 import type { ZoneDTO } from "@/lib/contracts/settings";
 import { formatPhone, isValidAlgerianMobile } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -266,43 +265,6 @@ export function PaymentPanel({ profile }: { profile: CustomerProfileDTO }) {
   );
 }
 
-export function PromosPanel({ promos }: { promos: PromoDTO[] }) {
-  if (promos.length === 0) {
-    return <p className="rounded-xl border border-dashed border-outline-variant p-5 text-center text-body-sm text-on-surface-variant">Aucun code promo pour le moment.</p>;
-  }
-  return (
-    <ul className="flex flex-col gap-2.5" aria-label="Mes codes promo">
-      {promos.map((p) => (
-        <li key={p.id} className={cn("flex items-center gap-3 rounded-xl bg-surface-container-low p-3.5", !p.usable && "opacity-60")}>
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-fixed">
-            <Icon name="redeem" size={18} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-label-lg font-bold tracking-wide text-on-surface">{p.code}</p>
-            <p className="text-body-sm text-on-surface-variant">{p.usable ? p.label : `${p.label} · déjà utilisé ou expiré`}</p>
-          </div>
-          {p.usable && (
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(p.code);
-                  toast({ title: "Code copié", description: p.code, icon: "check" });
-                } catch {
-                  toast({ title: p.code, description: "Saisissez ce code à l'étape de commande.", tone: "info" });
-                }
-              }}
-              className="min-h-9 rounded-lg bg-surface-container-lowest px-3 text-label-md font-bold text-primary shadow-sm hover:bg-surface-container"
-            >
-              Copier
-            </button>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** Privacy: export everything we hold, or delete the account (typed confirmation). */
 export function PrivacyPanel() {
   const [open, setOpen] = useState(false);
@@ -352,7 +314,7 @@ export function PrivacyPanel() {
         open={open}
         onClose={() => !pending && setOpen(false)}
         title="Supprimer mon compte"
-        description="Cette action est définitive : adresses, favoris et codes promo sont effacés."
+        description="Cette action est définitive : adresses et favoris sont effacés."
         footer={
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => setOpen(false)} disabled={pending}>

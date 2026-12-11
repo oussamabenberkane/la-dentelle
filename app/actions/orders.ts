@@ -30,8 +30,8 @@ import { getClientIp } from "@/lib/server/security/ip";
 import { limit, rateLimitMessage } from "@/lib/server/security/ratelimit";
 
 /**
- * Customer order actions (ORCHESTRATION §3.5). The client sends slugs, quantities, a zone id and a
- * promo code; every price, fee, discount, total, status and code is computed by the server from fresh
+ * Customer order actions (ORCHESTRATION §3.5). The client sends slugs, quantities and a zone id;
+ * every price, fee, total, status and code is computed by the server from fresh
  * database reads. Server Actions are POST endpoints anyone can call: each one validates, rate-limits
  * and re-derives identity itself.
  */
@@ -40,26 +40,19 @@ const MSG = {
   claimInvalid: "Ce lien de suivi n'est plus valable. Si la commande est déjà rattachée à un compte, retrouvez-la dans « Mes commandes ».",
 } as const;
 
-/** Server-side quote: no writes. Promo codes are applied for signed-in customers only. */
+/** Server-side quote: no writes. */
 export async function quoteCart(input: QuoteInput): Promise<ActionResult<QuoteDTO>> {
   return guard(async () => {
     const parsed = QuoteInputSchema.safeParse(input);
     if (!parsed.success) return failValidation(parsed.error);
-    const viewer = await optionalCustomer();
-    let blocked: string | undefined;
-    if (parsed.data.promoCode && viewer) {
-      const rl = await limit("promo", `u:${viewer.userId}`);
-      if (!rl.ok) blocked = rateLimitMessage(rl.retryAfterSec);
-    }
-    const quote = await buildQuote(parsed.data, viewer?.userId ?? null, Date.now(), blocked);
-    return ok(quote);
+    return ok(await buildQuote(parsed.data, Date.now()));
   });
 }
 
 /**
  * Places the order. Order of checks: validation → rate limit (user, or IP for guests)
  * then → one
- * transaction (open/paused, prices, promo, insert). The received-email goes out after the response.
+ * transaction (open/paused, prices, insert). The received-email goes out after the response.
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<PlaceOrderResultDTO>> {
   return guard(async () => {

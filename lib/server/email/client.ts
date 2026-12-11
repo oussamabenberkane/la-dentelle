@@ -4,7 +4,7 @@ import { Resend } from "resend";
 import { env } from "../env";
 
 /**
- * Transactional email through Resend. Templates belong to the domain agents (orders, auth, promos);
+ * Transactional email through Resend. Templates belong to the domain agents (orders, auth);
  * this module only sends.
  *
  * - Without `RESEND_API_KEY` in development the email is NOT sent: a warning is logged and the call

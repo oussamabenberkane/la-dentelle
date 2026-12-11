@@ -7,7 +7,7 @@ import { settle, signedInContext, dropKnownTodo19 } from "./_helpers";
 /**
  * Visual snapshots of the main storefront screens (desktop 1440 and phone 390 only). Baselines live in
  * `e2e/flows/ui-visual.spec.ts-snapshots/` and are created with `--update-snapshots`. Photos, maps, dates,
- * times, order ids and the promo banner are masked: they change with the data and the clock.
+ * times, order ids are masked: they change with the data and the clock.
  * Update the baselines on purpose (and review the diff) after a deliberate visual change.
  */
 const SEEDED_GUEST_TRACKING = "/suivi?id=LD-90101&t=dev-guest-token-LD-90101";
@@ -15,7 +15,7 @@ const SEEDED_GUEST_TRACKING = "/suivi?id=LD-90101&t=dev-guest-token-LD-90101";
 test.use({ deviceScaleFactor: 1 });
 // A banner (closed or paused) from a stale cached read would shift the whole page: start from fresh settings.
 test.beforeAll(async () => {
-  await bustCaches("settings", "catalogue", "content:home", "promos:showcase");
+  await bustCaches("settings", "catalogue", "content:home");
 });
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(!["desktop", "mobile"].includes(testInfo.project.name), "snapshots exist for the desktop and phone projects only");
@@ -26,7 +26,7 @@ test.afterEach(({ issues }) => dropKnownTodo19(issues));
 /** Things whose pixels depend on data or time. */
 function masks(page: Page): Locator[] {
   return [
-    page.locator("img, picture, video, canvas, iframe, [data-testid=promo-showcase], [data-testid=checkout-promo-chip-showcase]"),
+    page.locator("img, picture, video, canvas, iframe"),
     page.locator("time, [data-testid=tracking-title], [data-testid=order-status]"),
     // short text leaves that carry a clock time, a relative time or an order id
     page.locator("span, p, strong, h1, h2, h3, dd, small").filter({ hasText: /\d{1,2}:\d{2}|\bil y a\b|\b\d+ min\b|LD-\d{5}|\d{1,2} (janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)/i }).filter({ hasNot: page.locator("p, h1, h2, h3, div") }),

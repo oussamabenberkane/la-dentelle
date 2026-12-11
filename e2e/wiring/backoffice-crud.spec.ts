@@ -64,8 +64,8 @@ test.afterAll(async () => {
   }
 });
 
-async function quoteOf(lines: { slug: string; quantity: number }[], zoneId = "hydra", promoCode = ""): Promise<QuoteData> {
-  const r = await quote(demo.request, quoteRef, { lines, zoneId, promoCode });
+async function quoteOf(lines: { slug: string; quantity: number }[], zoneId = "hydra"): Promise<QuoteData> {
+  const r = await quote(demo.request, quoteRef, { lines, zoneId });
   expect(r.ok, JSON.stringify(r)).toBe(true);
   return r.quote!;
 }
@@ -326,7 +326,7 @@ test.describe("products (/admin/carte)", () => {
     }
     const c = await courier.newPage();
     try {
-      for (const path of ["/admin/carte", "/admin/carte/nouveau", "/admin/zones", "/admin/reglages", "/admin/contenu", "/admin/promos"]) {
+      for (const path of ["/admin/carte", "/admin/carte/nouveau", "/admin/zones", "/admin/reglages", "/admin/contenu"]) {
         await c.goto(path, { waitUntil: "load" });
         await expect
           .poll(async () => (await c.getByText(/Accès refusé/i).first().isVisible().catch(() => false)) || new URL(c.url()).pathname !== path, { timeout: 15_000, message: `${path} stayed open for the courier` })

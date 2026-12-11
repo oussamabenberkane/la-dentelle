@@ -52,7 +52,7 @@ export function Ticket({ order }: { order: AdminOrderDetailDTO }) {
       </div>
       {order.discount > 0 && (
         <div className="tk-row">
-          <span>Réduction{order.promoCode ? ` (${order.promoCode})` : ""}</span>
+          <span>Réduction</span>
           <span>-{formatNumber(order.discount)}</span>
         </div>
       )}

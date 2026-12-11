@@ -22,7 +22,7 @@ test.describe("money invariants: UI total equals server total", () => {
     expect(ui.fee).toBe(0);
     expect(ui.total).toBe(ui.subtotal);
     const ref = await learnQuote(page);
-    const q = await quote(page.request, ref, { lines: [{ slug: SLUGS.boureks, quantity: 1 }, { slug: SLUGS.makrout, quantity: 1 }], zoneId: "hydra", promoCode: "" });
+    const q = await quote(page.request, ref, { lines: [{ slug: SLUGS.boureks, quantity: 1 }, { slug: SLUGS.makrout, quantity: 1 }], zoneId: "hydra" });
     expect(q.quote?.total).toBe(ui.total);
     expect(q.quote?.deliveryFee).toBe(ui.fee);
   });
@@ -81,7 +81,7 @@ test.describe("money invariants: hostile quoteCart requests (server side)", () =
     ref = await learnQuote(page);
   });
 
-  const hydra = (lines: unknown[], extra: Record<string, unknown> = {}) => ({ lines, zoneId: "hydra", promoCode: "", ...extra });
+  const hydra = (lines: unknown[], extra: Record<string, unknown> = {}) => ({ lines, zoneId: "hydra", ...extra });
 
   test("client prices, totals and fees in the payload are stripped: the catalogue price is charged", async ({ page }) => {
     const r = await quote(page.request, ref, hydra([{ slug: SLUGS.rechta, quantity: 1, price: 1, unitPrice: 1, lineTotal: 1 }], { total: 1, deliveryFee: 0, discount: 5000, subtotal: 1 }));
@@ -131,7 +131,7 @@ test.describe("money invariants: hostile quoteCart requests (server side)", () =
   });
 
   test("another or unknown zone id never invents a fee: unknown zone = no fee yet and cannot order", async ({ page }) => {
-    const r = await quote(page.request, ref, { lines: [{ slug: SLUGS.makrout, quantity: 1 }], zoneId: "zone-inventee", promoCode: "" });
+    const r = await quote(page.request, ref, { lines: [{ slug: SLUGS.makrout, quantity: 1 }], zoneId: "zone-inventee" });
     expect(r.ok).toBe(true);
     expect(r.quote!.deliveryFee).toBeNull();
     expect(r.quote!.zone).toBeNull();
@@ -150,22 +150,6 @@ test.describe("money invariants: hostile quoteCart requests (server side)", () =
     const a = await quote(page.request, ref, input);
     const b = await quote(page.request, ref, input);
     expect(b.quote!.total).toBe(a.quote!.total);
-  });
-
-  test("a promo code from a guest never discounts (account required)", async ({ page }) => {
-    const r = await quote(page.request, ref, hydra([{ slug: SLUGS.rechta, quantity: 1 }], { promoCode: "BIENVENUE-AMINE" }));
-    expect(r.ok).toBe(true);
-    expect(r.quote!.discount).toBe(0);
-    expect(r.quote!.total).toBe(2600 + 600);
-    expect(r.quote!.promo?.status).not.toBe("applied");
-  });
-
-  test("an unknown promo code is reported as invalid with a French message and no discount", async ({ page }) => {
-    const r = await quote(page.request, ref, hydra([{ slug: SLUGS.rechta, quantity: 1 }], { promoCode: "INEXISTANT-123" }));
-    expect(r.ok).toBe(true);
-    expect(r.quote!.discount).toBe(0);
-    expect(r.quote!.promo?.status).not.toBe("applied");
-    expect(r.quote!.promo?.message ?? "").toMatch(/\S/);
   });
 });
 
@@ -205,7 +189,7 @@ test.describe("money invariants: free-delivery threshold boundary", () => {
 
   test("threshold minus the smallest reachable amount pays the fee; exactly the threshold is free; one dinar more stays free", async ({ page }) => {
     const ref = await learnQuote(page);
-    const base = await quote(page.request, ref, { lines: CANDIDATES.map((slug) => ({ slug, quantity: 1 })), zoneId: "hydra", promoCode: "" });
+    const base = await quote(page.request, ref, { lines: CANDIDATES.map((slug) => ({ slug, quantity: 1 })), zoneId: "hydra" });
     expect(base.ok).toBe(true);
     const prices = new Map(base.quote!.lines.filter((l) => l.status === "ok").map((l) => [l.slug, l.unitPrice]));
     const threshold = base.quote!.freeDeliveryThreshold;
@@ -219,13 +203,13 @@ test.describe("money invariants: free-delivery threshold boundary", () => {
     const exactCart = combo(prices, threshold);
     expect(exactCart, `a cart of exactly ${threshold} DA`).not.toBeNull();
 
-    const under = await quote(page.request, ref, { lines: belowCart!, zoneId: "hydra", promoCode: "" });
+    const under = await quote(page.request, ref, { lines: belowCart!, zoneId: "hydra" });
     expect(under.quote!.subtotal).toBe(below);
     expect(under.quote!.deliveryFee).toBe(600);
     expect(under.quote!.amountToFreeDelivery).toBe(threshold - below);
     expect(under.quote!.total).toBe(below + 600);
 
-    const exact = await quote(page.request, ref, { lines: exactCart!, zoneId: "hydra", promoCode: "" });
+    const exact = await quote(page.request, ref, { lines: exactCart!, zoneId: "hydra" });
     expect(exact.quote!.subtotal).toBe(threshold);
     expect(exact.quote!.deliveryFee).toBe(0);
     expect(exact.quote!.amountToFreeDelivery).toBe(0);

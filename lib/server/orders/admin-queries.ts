@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { orderEvents, orderLines, orders, promoCodes, staffMembers } from "@/db/schema";
+import { orderEvents, orderLines, orders, staffMembers } from "@/db/schema";
 import { ORDER_STATUSES, type ChangePreference, type OrderStatus } from "@/lib/contracts/enums";
 import type { OrderLineDTO } from "@/lib/contracts/orders";
 import { orderIdSchema } from "@/lib/contracts/primitives";
@@ -94,7 +94,6 @@ export interface AdminOrderDetailDTO extends AdminOrderListItemDTO {
   subtotal: number;
   deliveryFee: number;
   discount: number;
-  promoCode: string | null;
   changePreference: ChangePreference;
   address: { label: string | null; zoneName: string; street: string; building: string; instructions: string };
   refusalReason: string | null;
@@ -108,10 +107,9 @@ export async function getOrderAdmin(orderId: string): Promise<AdminOrderDetailDT
   if (!id.success) return null;
   const db = getDb();
   const [row] = await db
-    .select({ o: orders, courier: staffMembers.displayName, promo: promoCodes.code })
+    .select({ o: orders, courier: staffMembers.displayName })
     .from(orders)
     .leftJoin(staffMembers, eq(orders.courierStaffId, staffMembers.id))
-    .leftJoin(promoCodes, eq(orders.promoCodeId, promoCodes.id))
     .where(eq(orders.id, id.data))
     .limit(1);
   if (!row) return null;
@@ -149,7 +147,6 @@ export async function getOrderAdmin(orderId: string): Promise<AdminOrderDetailDT
     subtotal: o.subtotal,
     deliveryFee: o.deliveryFee,
     discount: o.discount,
-    promoCode: row.promo,
     changePreference: o.changePreference,
     address: { label: o.addressLabel, zoneName: o.communeName, street: o.street, building: o.building, instructions: o.instructions },
     refusalReason: o.refusalReason,

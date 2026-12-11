@@ -20,8 +20,6 @@ export const RATE_LIMITS = {
   signup: { max: 5, window: "1 h" },
   /** Password-reset requests (per IP + email). */
   reset: { max: 3, window: "1 h" },
-  /** Promo code checks (per user or IP). */
-  promo: { max: 15, window: "10 m" },
   /** Order placement (per user or IP). */
   placeOrder: { max: 5, window: "10 m" },
   /** Handover-code attempts (per order + courier): the code has only 3–4 digits. */

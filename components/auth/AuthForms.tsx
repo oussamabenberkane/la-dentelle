@@ -11,7 +11,6 @@ import { isValidAlgerianMobile, isValidEmail } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { Field, TextField, inputClasses } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
-import { WELCOME_COOKIE } from "@/components/providers/SessionBridge";
 
 type Errors = Record<string, string | undefined>;
 
@@ -112,10 +111,6 @@ export function PasswordField({
       )}
     </Field>
   );
-}
-
-function setWelcomeCookie() {
-  document.cookie = `${WELCOME_COOKIE}=1; Max-Age=600; path=/; SameSite=Lax`;
 }
 
 /** Called by the Better Auth / action flows once a session exists. */
@@ -314,7 +309,6 @@ export function SignupForm({ next, onAuthenticated }: { next: string; onAuthenti
     try {
       const res = await signUpCustomer({ ...form, consent: true, next });
       if (res.ok) {
-        setWelcomeCookie();
         onAuthenticated(res.data.redirectTo);
         return;
       }

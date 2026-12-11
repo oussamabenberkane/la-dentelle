@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
-import { orderEvents, orders, promoRedemptions, staffMembers } from "@/db/schema";
+import { orderEvents, orders, staffMembers } from "@/db/schema";
 import type { OrderStatus } from "@/lib/contracts/enums";
 import { ORDER_STATUS_SHORT, canAssignCourier, getTransition } from "@/lib/contracts/order-status";
 import { roleCan } from "@/lib/contracts/permissions";
@@ -17,8 +17,8 @@ import { safeEqual } from "./tokens";
  *   order, or a step skipped, can never both succeed;
  * - `TRANSITIONS` (lib/contracts/order-status.ts) decides what is allowed and which permission it needs;
  * - the courier rules (assigned courier, owner/manager override with a reason, handover code) live here;
- * - it writes `order_events` and the audit log, sets the timestamps/ETA, restores a promo redemption on
- *   refusal/cancellation, and returns what the action needs to invalidate tags and send the email.
+ * - it writes `order_events` and the audit log, sets the timestamps/ETA,
+ * and returns what the action needs to invalidate tags and send the email.
  */
 
 class Abort extends Error {
@@ -154,11 +154,6 @@ export async function transition(
         .where(and(eq(orders.id, orderId), eq(orders.status, order.status)))
         .returning({ id: orders.id });
       if (updated.length === 0) throw new Abort(fail("CONFLICT", "La commande vient d'être modifiée. Actualisez l'écran."));
-
-      // A refused or cancelled order gives the promo code back (a welcome code must not be burned).
-      if (to === "refusee" || to === "annulee") {
-        await tx.delete(promoRedemptions).where(eq(promoRedemptions.orderId, orderId));
-      }
 
       await tx.insert(orderEvents).values({
         orderId,

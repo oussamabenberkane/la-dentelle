@@ -110,7 +110,6 @@ export interface QuoteData {
   amountToFreeDelivery: number;
   canOrder: boolean;
   zone: { id: string } | null;
-  promo: { code: string; status: string; message: string | null } | null;
   ordering: { state: string; message?: string | null };
 }
 
@@ -241,7 +240,7 @@ export function forgetKnownBug22(issues: Issues): void {
 
 // ---------------------------------------------------------------------------- accounts
 
-/** Creates a throwaway customer through the real sign-up form and returns its signed-in context. The welcome code is issued with it. */
+/** Creates a throwaway customer through the real sign-up form and returns its signed-in context. */
 export async function signUpFresh(browser: Browser, tag: string, retried = false): Promise<{ ctx: BrowserContext; page: Page; email: string; password: string }> {
   const stamp = Date.now().toString(36);
   const email = `e2e.${tag}.${stamp}@example.dz`;

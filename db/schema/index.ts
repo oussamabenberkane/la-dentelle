@@ -6,6 +6,5 @@ export * from "./catalogue";
 export * from "./account";
 export * from "./settings";
 export * from "./content";
-export * from "./promos";
 export * from "./orders";
 export * from "./audit";

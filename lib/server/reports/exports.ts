@@ -1,6 +1,6 @@
 import "server-only";
 import { and, desc, eq, gte, isNull, lt, sql, type SQL } from "drizzle-orm";
-import { orders, promoCodes, staffMembers, user } from "@/db/schema";
+import { orders, staffMembers, user } from "@/db/schema";
 import { ORDER_STATUS_SHORT } from "@/lib/contracts/order-status";
 import { formatDate, formatPhone, formatTime } from "@/lib/format";
 import { getDb } from "../db";
@@ -49,10 +49,9 @@ export async function buildOrdersCsv(range: ExportRange): Promise<string> {
   const items = sql<string | null>`(select string_agg(l.quantity::text || ' x ' || l.name, ' | ' order by l.position) from order_lines l where l.order_id = ${orders.id})`;
 
   const rows = await getDb()
-    .select({ o: orders, courier: staffMembers.displayName, promo: promoCodes.code, items })
+    .select({ o: orders, courier: staffMembers.displayName, items })
     .from(orders)
     .leftJoin(staffMembers, eq(orders.courierStaffId, staffMembers.id))
-    .leftJoin(promoCodes, eq(orders.promoCodeId, promoCodes.id))
     .where(conds.length ? and(...conds) : undefined)
     .orderBy(desc(orders.createdAt))
     .limit(MAX_EXPORT_ROWS);
@@ -61,9 +60,9 @@ export async function buildOrdersCsv(range: ExportRange): Promise<string> {
   return toCsv(
     [
       "Numéro", "Date", "Heure", "Statut", "Client", "Téléphone", "Email", "Compte", "Commune", "Adresse",
-      "Articles", "Sous-total (DA)", "Livraison (DA)", "Réduction (DA)", "Code promo", "Total (DA)", "Monnaie", "Livreur", "Livrée le", "Motif refus/annulation",
+      "Articles", "Sous-total (DA)", "Livraison (DA)", "Réduction (DA)", "Total (DA)", "Monnaie", "Livreur", "Livrée le", "Motif refus/annulation",
     ],
-    rows.map(({ o, courier, promo, items: it }) => [
+    rows.map(({ o, courier, items: it }) => [
       o.id,
       formatDate(o.createdAt.getTime()),
       formatTime(o.createdAt.getTime()),
@@ -78,7 +77,6 @@ export async function buildOrdersCsv(range: ExportRange): Promise<string> {
       o.subtotal,
       o.deliveryFee,
       o.discount,
-      promo,
       o.total,
       change[o.changePreference],
       courier,

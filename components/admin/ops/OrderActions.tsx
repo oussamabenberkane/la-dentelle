@@ -167,7 +167,7 @@ function ReasonDialog({
       onClose={onClose}
       busy={action.pending}
       title={refuse ? `Refuser ${order.id}` : `Annuler ${order.id}`}
-      description={refuse ? "Le client est prévenu avec ce motif. Le code promo éventuel lui est rendu." : "Action définitive. Le client est prévenu avec ce motif."}
+      description={refuse ? "Le client est prévenu avec ce motif." : "Action définitive. Le client est prévenu avec ce motif."}
       footer={
         <>
           <Btn variant="secondary" onClick={onClose} disabled={action.pending}>

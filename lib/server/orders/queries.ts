@@ -1,6 +1,6 @@
 import "server-only";
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import { orderLines, orders, promoCodes, staffMembers } from "@/db/schema";
+import { orderLines, orders, staffMembers } from "@/db/schema";
 import { isGuestLinkExpired, isTerminalStatus } from "@/lib/contracts/order-status";
 import type { OrderDTO, OrderSummaryDTO } from "@/lib/contracts/orders";
 import { orderIdSchema } from "@/lib/contracts/primitives";
@@ -50,11 +50,8 @@ export async function getOrderForViewer(orderId: string, token?: string | null):
   const access = await resolveOrderAccess(order, token);
   if (!access) return null;
 
-  const [lines, promo, courier] = await Promise.all([
+  const [lines, courier] = await Promise.all([
     db.select().from(orderLines).where(eq(orderLines.orderId, order.id)).orderBy(asc(orderLines.position)),
-    order.promoCodeId
-      ? db.select({ code: promoCodes.code }).from(promoCodes).where(eq(promoCodes.id, order.promoCodeId)).limit(1)
-      : Promise.resolve([]),
     access === "account" && order.courierStaffId
       ? db
           .select({ displayName: staffMembers.displayName, vehicle: staffMembers.vehicle })
@@ -82,7 +79,6 @@ export async function getOrderForViewer(orderId: string, token?: string | null):
     deliveryFee: order.deliveryFee,
     discount: order.discount,
     total: order.total,
-    promoCode: promo[0]?.code ?? null,
     paymentMethod: order.paymentMethod,
     changePreference: order.changePreference,
     contact: { fullName: order.contactName, phone: order.contactPhone },

@@ -26,8 +26,6 @@ export type Tone = (typeof TONES)[number];
 export const PRODUCT_AVAILABILITIES = ["available", "sold_out_today", "hidden"] as const;
 export type ProductAvailability = (typeof PRODUCT_AVAILABILITIES)[number];
 
-export const PROMO_KINDS = ["percent", "fixed", "free_delivery"] as const;
-export type PromoKind = (typeof PROMO_KINDS)[number];
 
 export const ORDER_STATUSES = [
   "en_attente",

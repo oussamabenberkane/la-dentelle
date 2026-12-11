@@ -34,7 +34,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin/categories", label: "Catégories et labels", icon: "label", anyOf: ["catalogue:write"], group: "catalogue" },
   { href: "/admin/zones", label: "Zones de livraison", icon: "pin_drop", anyOf: ["zones:write"], group: "catalogue" },
   { href: "/admin/contenu", label: "Contenu de l'accueil", icon: "view_carousel", anyOf: ["content:write"], group: "boutique" },
-  { href: "/admin/promos", label: "Codes promo", icon: "redeem", anyOf: ["promos:write"], group: "boutique" },
   { href: "/admin/reglages", label: "Réglages", icon: "settings", anyOf: ["settings:write"], group: "boutique" },
   { href: "/admin/clients", label: "Clients", icon: "group", anyOf: ["customers:read"], group: "gestion" },
   { href: "/admin/equipe", label: "Équipe", icon: "badge", anyOf: ["staff:manage"], group: "gestion" },

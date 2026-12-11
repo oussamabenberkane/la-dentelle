@@ -13,7 +13,6 @@ export interface OrderEmailData {
   deliveryFee: number;
   discount: number;
   total: number;
-  promoCode: string | null;
   changePreference: ChangePreference;
   communeName: string;
   street: string;
@@ -54,7 +53,7 @@ function recap(o: OrderEmailData): { html: string; text: string } {
   const rows = [
     { label: "Sous-total", value: formatPrice(o.subtotal) },
     { label: "Livraison", value: o.deliveryFee === 0 ? "Offerte" : formatPrice(o.deliveryFee) },
-    ...(o.discount > 0 ? [{ label: o.promoCode ? `Code ${o.promoCode}` : "Réduction", value: `− ${formatPrice(o.discount)}` }] : []),
+    ...(o.discount > 0 ? [{ label: "Réduction", value: `− ${formatPrice(o.discount)}` }] : []),
     { label: "Total à payer", value: formatPrice(o.total), strong: true },
   ];
   const html =

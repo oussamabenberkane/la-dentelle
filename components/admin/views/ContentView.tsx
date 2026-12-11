@@ -44,7 +44,7 @@ function RibbonPanel({ ribbon }: { ribbon: HomeContentDTO["ribbon"] }) {
   const a = useAdminAction();
   const dirty = JSON.stringify(f) !== JSON.stringify(initial);
   return (
-    <Panel title="Bandeau d'offre" description="La ligne affichée en haut de l'accueil. N'y citez un code promo que s'il existe dans « Codes promo ».">
+    <Panel title="Bandeau d'offre" description="La ligne affichée en haut de l'accueil.">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[12rem_1fr]">
         <InputField label="Étiquette" value={f.tag} maxLength={30} placeholder="Offre Alger" error={a.fieldErrors.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} />
         <InputField label="Texte" required value={f.text} maxLength={200} error={a.fieldErrors.text} onChange={(e) => setF({ ...f, text: e.target.value })} />

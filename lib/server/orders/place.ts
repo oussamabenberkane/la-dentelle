@@ -1,15 +1,13 @@
 import "server-only";
 import { and, count, eq } from "drizzle-orm";
-import { customerAddresses, orderEvents, orderLines, orders, promoRedemptions } from "@/db/schema";
+import { customerAddresses, orderEvents, orderLines, orders } from "@/db/schema";
 import type { PlaceOrderInputSchema } from "@/lib/contracts/orders";
 import { fail, ok, type ActionResult } from "@/lib/contracts/result";
 import type { CustomerViewer } from "../auth/dal";
 import { getDb } from "../db";
-import { validatePromo } from "../promos/validate";
 import { loadActiveZone, loadPricingProducts } from "./data";
 import { computeOrderingStatus, readOrderingContext, todayKeyOf } from "./ordering";
-import { priceCart, type PromoEffect } from "./pricing";
-import { NO_DISCOUNT_MESSAGE } from "./quote";
+import { priceCart } from "./pricing";
 import { deriveGuestToken, generateHandoverCode, generateOrderId, hashGuestToken, trackingPathFor } from "./tokens";
 
 type ParsedPlaceOrder = ReturnType<typeof PlaceOrderInputSchema.parse>;
@@ -31,8 +29,8 @@ class Abort extends Error {
 const MAX_ADDRESSES = 10;
 
 /**
- * The money path. ONE transaction: re-read everything fresh (hours/pause, products, zone, threshold,
- * promo), price, insert order + lines + redemption + first event. Nothing the client sent about
+ * The money path. ONE transaction: re-read everything fresh (hours/pause, products, zone, threshold),
+ * price, insert order + lines + first event. Nothing the client sent about
  * prices, fees or totals is used. Authorization-ish inputs (rate limit, viewer) are
  * handled by the action before calling this.
  */
@@ -64,7 +62,7 @@ export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerVi
         zone: { fee: zone.fee },
         freeDeliveryThreshold: ctx.freeDeliveryThreshold,
       };
-      let priced = priceCart({ ...base, promo: null });
+      const priced = priceCart(base);
       if (priced.unavailable.length > 0) {
         const names = priced.unavailable.map((u) => `« ${u.name} »`).join(", ");
         const fieldErrors = Object.fromEntries(
@@ -84,20 +82,9 @@ export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerVi
         );
       }
 
-      // 3. Promo (customers only), locked so the limits hold under concurrency.
-      let promoId: string | null = null;
-      if (input.promoCode) {
-        const check = await validatePromo(input.promoCode, viewer?.userId ?? null, priced.subtotal, now, tx, { lock: true });
-        if (!check.ok) throw new Abort(fail("PROMO_INVALID", check.message, { promoCode: check.message }));
-        const effect: PromoEffect = { kind: check.promo.kind, value: check.promo.value };
-        const withPromo = priceCart({ ...base, promo: effect });
-        if (withPromo.discount === 0) throw new Abort(fail("PROMO_INVALID", NO_DISCOUNT_MESSAGE, { promoCode: NO_DISCOUNT_MESSAGE }));
-        priced = withPromo;
-        promoId = check.promo.id;
-      }
       const deliveryFee = priced.deliveryFee ?? 0;
 
-      // 4. The order (id collisions are retried without aborting the transaction).
+      // 3. The order (id collisions are retried without aborting the transaction).
       const email = viewer ? viewer.email : (input.email ?? null);
       const handoverCode = generateHandoverCode();
       let orderId = "";
@@ -127,9 +114,7 @@ export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerVi
             paymentMethod: "especes",
             subtotal: priced.subtotal,
             deliveryFee,
-            discount: priced.discount,
             total: priced.total,
-            promoCodeId: promoId,
             handoverCode,
           })
           .onConflictDoNothing()
@@ -160,11 +145,7 @@ export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerVi
         actorKind: viewer ? "customer" : "guest",
         actorUserId: viewer?.userId ?? null,
       });
-      if (promoId) {
-        await tx.insert(promoRedemptions).values({ promoCodeId: promoId, userId: viewer?.userId ?? null, orderId, discount: priced.discount });
-      }
-
-      // 5. Optionally remember the address on the account.
+      // 4. Optionally remember the address on the account.
       if (viewer && input.saveAddress) {
         const where = eq(customerAddresses.userId, viewer.userId);
         const [existing] = await tx.select({ n: count() }).from(customerAddresses).where(where);

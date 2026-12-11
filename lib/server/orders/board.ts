@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
-import { orderLines, orders, promoCodes, staffMembers } from "@/db/schema";
+import { orderLines, orders, staffMembers } from "@/db/schema";
 import { ACTIVE_STATUSES } from "@/lib/contracts/order-status";
 import type { BoardOrderDTO, OrderBoardDTO } from "@/lib/contracts/orders";
 import type { StaffViewer } from "../auth/dal";
@@ -25,10 +25,9 @@ export async function getOrderBoard(staff: StaffViewer, since: number | undefine
   const active = [...ACTIVE_STATUSES];
 
   const rows = await db
-    .select({ o: orders, courierName: staffMembers.displayName, promo: promoCodes.code })
+    .select({ o: orders, courierName: staffMembers.displayName })
     .from(orders)
     .leftJoin(staffMembers, eq(orders.courierStaffId, staffMembers.id))
-    .leftJoin(promoCodes, eq(orders.promoCodeId, promoCodes.id))
     .where(seesAll ? inArray(orders.status, active) : and(inArray(orders.status, active), eq(orders.courierStaffId, staff.staff.id)))
     .orderBy(asc(orders.createdAt));
 
@@ -47,7 +46,7 @@ export async function getOrderBoard(staff: StaffViewer, since: number | undefine
   const byOrder = new Map<string, typeof lines>();
   for (const l of lines) byOrder.set(l.orderId, [...(byOrder.get(l.orderId) ?? []), l]);
 
-  const boardOrders: BoardOrderDTO[] = rows.map(({ o, courierName, promo }) => {
+  const boardOrders: BoardOrderDTO[] = rows.map(({ o, courierName }) => {
     const ls = byOrder.get(o.id) ?? [];
     return {
       id: o.id,
@@ -65,7 +64,6 @@ export async function getOrderBoard(staff: StaffViewer, since: number | undefine
       itemCount: ls.reduce((n, l) => n + l.quantity, 0),
       total: o.total,
       changePreference: o.changePreference,
-      promoCode: promo,
       courier: o.courierStaffId && courierName ? { id: o.courierStaffId, displayName: courierName } : null,
     };
   });

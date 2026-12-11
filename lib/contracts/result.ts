@@ -14,7 +14,6 @@ export const ERROR_CODES = [
   "RATE_LIMITED",
   "CLOSED",
   "UNAVAILABLE",
-  "PROMO_INVALID",
   "INTERNAL",
 ] as const;
 

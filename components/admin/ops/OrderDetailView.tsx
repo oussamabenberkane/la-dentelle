@@ -70,7 +70,7 @@ export function OrderDetailView({ order, viewer, couriers }: { order: AdminOrder
             <dl className="grid gap-1.5 border-t border-outline-variant/50 px-4 py-3 text-body-md">
               <Row label="Sous-total" value={formatPrice(order.subtotal)} />
               <Row label="Livraison" value={order.deliveryFee === 0 ? "Offerte" : formatPrice(order.deliveryFee)} />
-              {order.discount > 0 && <Row label={order.promoCode ? `Réduction (${order.promoCode})` : "Réduction"} value={`-${formatPrice(order.discount)}`} />}
+              {order.discount > 0 && <Row label="Réduction" value={`-${formatPrice(order.discount)}`} />}
               <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-outline-variant/50 pt-2">
                 <dt className="text-label-lg font-bold text-on-surface">Total à encaisser</dt>
                 <dd className="tabular whitespace-nowrap text-headline-sm font-bold text-primary">{formatPrice(order.total)}</dd>

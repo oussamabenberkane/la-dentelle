@@ -168,16 +168,6 @@ export function TotalsBlock({ quote, pending, count, estimate, feeHint = "Calcul
           </span>
         )}
       </div>
-      {quote && quote.discount > 0 && (
-        <div className={cn("flex items-center justify-between text-body-md transition-opacity", dim)}>
-          <span className="flex items-center gap-1.5 text-on-surface-variant">
-            <Icon name="redeem" size={16} className="text-secondary" /> Code {quote.promo?.code}
-          </span>
-          <span className="font-bold text-primary-container" data-testid="discount">
-            − {formatPrice(quote.discount)}
-          </span>
-        </div>
-      )}
       <div className="flex items-center justify-between text-body-md">
         <span className="text-on-surface-variant">Frais de livraison</span>
         {!quote ? (

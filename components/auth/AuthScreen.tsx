@@ -11,7 +11,6 @@ import { useSession } from "@/lib/store/session";
 import { useOnHide } from "@/lib/use-on-hide";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
-import { WELCOME_COOKIE } from "@/components/providers/SessionBridge";
 import { ForgotForm, FormError, LoginForm, SignupForm } from "./AuthForms";
 
 type Mode = "login" | "signup";
@@ -34,11 +33,10 @@ function GoogleLogo() {
   );
 }
 
-function SocialButtons({ stacked, next, signup }: { stacked?: boolean; next: string; signup: boolean }) {
+function SocialButtons({ stacked, next }: { stacked?: boolean; next: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const go = async () => {
     setBusy("google");
-    if (signup) document.cookie = `${WELCOME_COOKIE}=1; Max-Age=600; path=/; SameSite=Lax`;
     try {
       const { error } = await authClient.signIn.social({
         provider: "google",
@@ -103,7 +101,6 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
 function Benefits() {
   const items = [
     { icon: "near_me", text: "Votre livreur sur la carte, en direct" },
-    { icon: "redeem", text: "Un code de bienvenue pour votre première commande" },
     { icon: "location_on", text: "Vos adresses et vos favoris retrouvés partout" },
   ];
   return (
@@ -288,10 +285,10 @@ export function AuthScreen({ googleEnabled }: { googleEnabled: boolean }) {
         <>
           <Divider label="Connexion express" />
           <div className="md:hidden">
-            <SocialButtons stacked next={next} signup={signup} />
+            <SocialButtons stacked next={next} />
           </div>
           <div className="hidden md:block">
-            <SocialButtons next={next} signup={signup} />
+            <SocialButtons next={next} />
           </div>
         </>
       )}

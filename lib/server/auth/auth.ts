@@ -5,7 +5,6 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import * as schema from "@/db/schema";
 import { passwordSchema } from "@/lib/contracts/primitives";
-import { onCustomerCreated } from "../hooks/customer-created";
 import { getDb } from "../db";
 import { env } from "../env";
 import { limit, rateLimitMessage } from "../security/ratelimit";
@@ -13,7 +12,7 @@ import { getClientIp } from "../security/ip";
 import { runInBackground } from "./background";
 import { devStaffLogin } from "./dev-staff";
 import { sendPasswordResetEmail } from "./email";
-import { DEV_STAFF_DOMAIN, ensureOwnerStaff, isDevStaffLoginAllowed, isEmailAllowlisted } from "./staff";
+import { ensureOwnerStaff, isDevStaffLoginAllowed, isEmailAllowlisted } from "./staff";
 
 /**
  * Better Auth for the whole app: ONE instance for customers and staff. Staff rights never live on the
@@ -191,13 +190,6 @@ function build() {
               // No account is created for a Google identity that is not on the allowlist.
               throw new APIError("FORBIDDEN", { message: FR.staffNotAllowed, code: "STAFF_NOT_ALLOWED" });
             }
-          },
-          after: async (user) => {
-            const state = await getOAuthState().catch(() => null);
-            const staffOnly = state?.serverContext?.intent === "staff" || user.email.toLowerCase().endsWith(DEV_STAFF_DOMAIN);
-            if (staffOnly) return;
-            // Welcome code + email (ORDERS). After the response: a failure never blocks a sign-up.
-            runInBackground(() => onCustomerCreated(user.id), "customer-created");
           },
         },
       },

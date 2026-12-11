@@ -11,8 +11,6 @@ import {
   orderEvents,
   orders,
   products,
-  promoCodes,
-  promoRedemptions,
   session,
   user,
 } from "@/db/schema";
@@ -28,7 +26,7 @@ import {
   type ProfileInput,
   type SignupInput,
 } from "@/lib/contracts/account";
-import { ordersUserTag, promosUserTag } from "@/lib/contracts/cache-tags";
+import { ordersUserTag } from "@/lib/contracts/cache-tags";
 import { fail, failValidation, ok, type ActionResult } from "@/lib/contracts/result";
 import { getAuth } from "@/lib/server/auth/auth";
 import { requireCustomer } from "@/lib/server/auth/dal";
@@ -43,7 +41,7 @@ import { getClientIp } from "@/lib/server/security/ip";
  * Customer account Server Actions (ORCHESTRATION §3.5). Each one re-reads the session through the DAL
  * (never trusts the client), validates with the zod schemas of `lib/contracts/account.ts`, and
  * returns an `ActionResult` with French messages. Account data is read uncached at request time, so
- * a successful mutation calls `refresh()`; order/promo caches tagged per user are `updateTag`ged
+ * a successful mutation calls `refresh()`; order caches tagged per user are `updateTag`ged
  * when account deletion changes them.
  */
 
@@ -405,9 +403,6 @@ export async function deleteMyAccount(confirmation: string): Promise<ActionResul
         })
         .where(eq(orders.userId, uid));
       await tx.update(orderEvents).set({ actorUserId: null }).where(eq(orderEvents.actorUserId, uid));
-      await tx.update(promoRedemptions).set({ userId: null }).where(eq(promoRedemptions.userId, uid));
-      // Personal codes (welcome) die with the account; the redemptions above keep the accounting trail.
-      await tx.update(promoCodes).set({ active: false }).where(eq(promoCodes.ownerUserId, uid));
       await tx.delete(customerAddresses).where(eq(customerAddresses.userId, uid));
       await tx.delete(favorites).where(eq(favorites.userId, uid));
       await tx.delete(session).where(eq(session.userId, uid));
@@ -436,7 +431,6 @@ export async function deleteMyAccount(confirmation: string): Promise<ActionResul
     await clearAuthCookies();
 
     updateTag(ordersUserTag(uid));
-    updateTag(promosUserTag(uid));
     refresh();
     return ok({ redirectTo: "/" });
   });

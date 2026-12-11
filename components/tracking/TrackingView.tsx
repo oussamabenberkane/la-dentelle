@@ -204,7 +204,7 @@ function OrderRecap({ order }: { order: OrderDTO }) {
               ))}
               {order.discount > 0 && (
                 <li className="flex justify-between py-2.5 text-body-sm text-primary-container">
-                  <span>Code {order.promoCode}</span>
+                  <span>Réduction</span>
                   <span className="font-bold">− {formatPrice(order.discount)}</span>
                 </li>
               )}

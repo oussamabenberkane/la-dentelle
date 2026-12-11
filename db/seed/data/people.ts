@@ -51,9 +51,6 @@ export const AMINE = {
   favorites: ["rechta-imperiale", "makrout-el-louz-dziriettes", "matlouh-agneau-confit"],
 } as const;
 
-/** Personal welcome code of the demo customer (500 DA off ≥ 2 000 DA, 30 days: see the assumption in settings). */
-export const AMINE_WELCOME_CODE = "BIENVENUE-AMINE";
-
 /** Dev-only staff (never seeded in production). Sign in with ALLOW_DEV_STAFF_LOGIN=true. */
 export const DEV_STAFF = [
   { key: "manager", email: "manager@dev.local", role: "manager", displayName: "Gérant (dev)", phone: null, vehicle: null },

@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { placeOrder } from "@/app/actions/orders";
 import { updateProfile } from "@/app/actions/account";
 import { cn } from "@/lib/cn";
 import type { ChangePreference, CustomerProfileDTO } from "@/lib/contracts/account";
-import { promoCodeSchema, type PromoDTO } from "@/lib/contracts/promos";
-import type { QuoteDTO } from "@/lib/contracts/orders";
 import type { ZoneDTO } from "@/lib/contracts/settings";
 import { formatNumber, formatPhone, formatPhoneIntl, formatPrice, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
 import { clearCart } from "@/lib/store/actions";
@@ -65,7 +63,7 @@ function initialState(profile: CustomerProfileDTO | null, zones: ZoneDTO[]): For
   };
 }
 
-type ErrorKey = "fullName" | "phone" | "email" | "zoneId" | "street" | "building" | "instructions" | "promo";
+type ErrorKey = "fullName" | "phone" | "email" | "zoneId" | "street" | "building" | "instructions";
 type Errors = Partial<Record<ErrorKey, string>>;
 
 /** Server `fieldErrors` paths → form fields. */
@@ -77,7 +75,6 @@ const FIELD_MAP: Record<string, ErrorKey> = {
   "address.street": "street",
   "address.building": "building",
   "address.instructions": "instructions",
-  promoCode: "promo",
 };
 
 function validate(f: FormState, guest: boolean): Errors {
@@ -116,172 +113,7 @@ function Section({ step, icon, title, subtitle, badge, children, highlight }: { 
   );
 }
 
-/**
- * Promo code. Members only: signed-in customers get the field (and their own codes as one-tap
- * chips); guests get one calm helper line, nothing more. The discount itself comes from the server quote.
- */
-function PromoField({
-  member,
-  promos,
-  quote,
-  pending,
-  applied,
-  onApply,
-  fieldError,
-  quoteError,
-  loginHref,
-}: {
-  member: boolean;
-  promos: PromoDTO[];
-  quote: QuoteDTO | null;
-  pending: boolean;
-  applied: string;
-  onApply: (code: string) => void;
-  fieldError?: string;
-  quoteError?: string | null;
-  loginHref: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState("");
-  const [localError, setLocalError] = useState<string | null>(null);
-  const inputId = useId();
-
-  if (!member) {
-    return (
-      <p className="text-body-sm text-on-surface-variant">
-        Les codes promo sont réservés aux membres.{" "}
-        <Link href={loginHref} className="font-bold text-primary underline-offset-2 hover:underline">
-          Créer un compte
-        </Link>
-      </p>
-    );
-  }
-
-  const usable = promos.filter((p) => p.usable);
-  const result = applied && quote?.promo?.code === applied ? quote.promo : null;
-  const rejected = result?.status === "invalid" || result?.status === "account_required";
-  // The quote action refused the whole request (e.g. malformed code): still tell the diner why.
-  const quoteFailure = applied && !pending && !result && quoteError ? quoteError : null;
-
-  function apply() {
-    const parsed = promoCodeSchema.safeParse(value);
-    if (!parsed.success) {
-      setLocalError(parsed.error.issues[0]?.message ?? "Code promo invalide.");
-      return;
-    }
-    setLocalError(null);
-    setValue(parsed.data);
-    onApply(parsed.data);
-  }
-
-  if (!open && !applied) {
-    return (
-      <div className="flex flex-col gap-2">
-        <button type="button" onClick={() => setOpen(true)} className="flex w-fit items-center gap-1.5 rounded-lg py-1.5 text-label-lg font-bold text-primary hover:underline">
-          <Icon name="redeem" size={18} /> J&apos;ai un code promo
-        </button>
-        {usable.length > 0 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Vos codes promo">
-            {usable.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => {
-                  setValue(p.code);
-                  setOpen(true);
-                  onApply(p.code);
-                }}
-                data-testid={p.showcase ? "checkout-promo-chip-showcase" : "checkout-promo-chip"}
-                data-code={p.code}
-                className={cn(
-                  "inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-label-md font-bold text-on-secondary-fixed-variant",
-                  p.showcase ? "bg-secondary-container hover:bg-secondary-fixed-dim" : "bg-secondary-fixed/60 hover:bg-secondary-fixed",
-                )}
-                title={p.label}
-              >
-                <Icon name="redeem" size={14} className="shrink-0" /> {p.code}
-                {p.showcase && <span className="min-w-0 truncate font-medium">{p.showcase.title}</span>}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      {/* Not a <form>: this block sits inside the checkout form, and forms cannot nest. */}
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <label htmlFor={inputId} className="sr-only">
-            Code promo
-          </label>
-          <input
-            id={inputId}
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value.toUpperCase());
-              setLocalError(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                apply();
-              }
-            }}
-            placeholder="Code promo"
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            aria-invalid={!!fieldError || !!localError || rejected || !!quoteFailure || undefined}
-            aria-describedby={`${inputId}-msg`}
-            className={cn(inputClasses, "h-11 uppercase tracking-wide")}
-          />
-        </div>
-        <Button type="button" variant="secondary" size="md" loading={!!applied && pending} onClick={apply} className="shrink-0">
-          Appliquer
-        </Button>
-      </div>
-      <div id={`${inputId}-msg`} aria-live="polite" className="min-h-5 text-body-sm">
-        {fieldError || localError ? (
-          <p role="alert" className="flex items-start gap-1 text-error">
-            <Icon name="error" size={16} className="mt-0.5" /> {fieldError ?? localError}
-          </p>
-        ) : result?.status === "applied" ? (
-          <p className="flex flex-wrap items-center gap-x-2 text-primary-container">
-            <Icon name="check_circle" fill size={16} />
-            <span>
-              Code <strong>{result.code}</strong> appliqué{quote && quote.discount > 0 ? ` : − ${formatPrice(quote.discount)}` : ""}.
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setValue("");
-                setOpen(false);
-                onApply("");
-              }}
-              className="font-bold text-on-surface-variant underline-offset-2 hover:text-error hover:underline"
-            >
-              Retirer
-            </button>
-          </p>
-        ) : rejected ? (
-          <p role="alert" className="flex items-start gap-1 text-error">
-            <Icon name="error" size={16} className="mt-0.5" /> {result?.message ?? "Ce code n'est pas valide."}
-          </p>
-        ) : quoteFailure ? (
-          <p role="alert" className="flex items-start gap-1 text-error">
-            <Icon name="error" size={16} className="mt-0.5" /> {quoteFailure}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: CustomerProfileDTO | null; promos: PromoDTO[] }) {
+function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerProfileDTO | null }) {
   const router = useRouter();
   const cart = useCart();
   const { cart: items } = useAppState();
@@ -296,7 +128,6 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
   });
   const [submitting, setSubmitting] = useState(false);
   const [placed, setPlaced] = useState(false);
-  const [promoCode, setPromoCode] = useState("");
   // Leaving the page (e.g. to the confirmation) must not leave a stale pending overlay behind.
   useOnHide(() => {
     setSubmitting(false);
@@ -304,13 +135,12 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
     setErrors({});
   });
 
-  const { quote, pending, error: quoteError, refetch } = useQuote({ lines: items, zoneId: f.zoneId || null, promoCode: member ? promoCode : "" });
+  const { quote, pending, error: quoteError, refetch } = useQuote({ lines: items, zoneId: f.zoneId || null });
   const zone = zones.find((z) => z.id === f.zoneId);
   const lineProblems = cart.lines.filter((l) => lineProblem(l, quote?.lines.find((q) => q.slug === l.product.slug)) !== null);
   const ordering = quote?.ordering;
   const closed = !!ordering && ordering.state !== "open";
   const blockedReason = closed ? (ordering?.message ?? "Le restaurant n'accepte pas de commande pour le moment.") : lineProblems.length > 0 ? "Retirez les plats épuisés pour confirmer." : null;
-  const loginHref = "/connexion?mode=inscription&next=%2Fcommande";
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => {
     setF((s) => ({ ...s, [k]: v }));
@@ -391,7 +221,6 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
           instructions: f.instructions.trim(),
         },
         changePreference: f.change,
-        promoCode: member && promoCode ? promoCode : undefined,
         saveAddress: member && f.saveToProfile,
       });
       if (res.ok) {
@@ -408,7 +237,6 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
         const key = FIELD_MAP[path];
         if (key) next[key] = message;
       }
-      if (res.code === "PROMO_INVALID") next.promo = res.message;
       setErrors(next);
       if (next.zoneId || next.street) setEditingAddress(true);
       switch (res.code) {
@@ -419,9 +247,6 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
         case "UNAVAILABLE":
           refetch();
           toast({ title: res.code === "CLOSED" ? "Commande impossible pour le moment" : "Un plat n'est plus disponible", description: res.message, tone: "error" });
-          break;
-        case "PROMO_INVALID":
-          setPromoCode("");
           break;
         case "VALIDATION":
           toast({ title: "Informations à corriger", description: res.message, tone: "error" });
@@ -450,9 +275,6 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
     </>
   );
 
-  const promoBlock = (
-    <PromoField member={member} promos={promos} quote={quote} pending={pending} applied={promoCode} onApply={setPromoCode} fieldError={errors.promo} quoteError={quoteError} loginHref={loginHref} />
-  );
   const totals = <TotalsBlock quote={quote} pending={pending} count={cart.count} estimate={cart.estimate} feeHint="Choisissez votre commune" />;
 
   return (
@@ -704,11 +526,8 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
             </div>
           </Section>
 
-          {/* Mobile promo + totals (checkout-mobile) */}
-          <div className="flex flex-col gap-4 md:hidden">
-            <div className="rounded-2xl bg-surface-container-lowest p-4 shadow-card">{promoBlock}</div>
-            <div>{totals}</div>
-          </div>
+          {/* Mobile totals (checkout-mobile) */}
+          <div className="md:hidden">{totals}</div>
         </div>
 
         {/* Desktop summary (checkout-desktop right column) */}
@@ -748,7 +567,6 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
                 );
               })}
             </ul>
-            <div className="mb-4">{promoBlock}</div>
             {totals}
             {blockedReason && (
               <p role="status" className="mt-4 flex items-start gap-2 rounded-xl bg-surface-container-high px-3.5 py-3 text-body-sm text-on-surface">
@@ -826,9 +644,9 @@ function CheckoutForm({ zones, profile, promos }: { zones: ZoneDTO[]; profile: C
   );
 }
 
-export function CheckoutView({ zones, profile, promos }: { zones: ZoneDTO[]; profile: CustomerProfileDTO | null; promos: PromoDTO[] }) {
+export function CheckoutView({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerProfileDTO | null }) {
   const hydrated = useHydrated();
   if (!hydrated) return <PageSkeleton />;
   // key: re-initialise prefilled values if the account changes
-  return <CheckoutForm key={profile?.id ?? "guest"} zones={zones} profile={profile} promos={promos} />;
+  return <CheckoutForm key={profile?.id ?? "guest"} zones={zones} profile={profile} />;
 }

@@ -26,9 +26,9 @@ import {
  *
  *   guest G:   en_attente -> confirmee (manager) -> preparation -> prete (kitchen) -> courier assigned (manager)
  *              -> en_route (courier) -> wrong handover code -> right code -> livree; then claimed by an account.
- *   customer F (fresh account with its welcome code):
- *     O1 promo order refused by the manager     -> the code is given back
- *     O2 promo order (double-clicked) cancelled -> the code is given back
+ *   customer F (fresh account):
+ *     O1 order refused by the manager
+ *     O2 order (double-clicked) cancelled
  *     O3 en_route; 5 wrong codes lock the courier; the manager delivers on their behalf with a reason.
  *   then: wrong-role action calls, courier position rules, cache freshness (sold out, pause, closed hours),
  *   account export and deletion.
@@ -52,7 +52,6 @@ let guestOrder = { id: "", path: "", token: "" };
 /** Why the guest order could not be placed (null = it was). Reported by the LAST test so the customer tests still run. */
 let guestError: string | null = null;
 const needGuest = () => test.skip(!guestOrder.id, "the guest order could not be placed: see the last test of this file");
-let promoCode = "";
 let placeRef: (ActionRef & { body: string }) | null = null;
 let quoteRef: ActionRef;
 const orders = { o1: "", o2: "", o3: "", o4: "" };
@@ -142,7 +141,7 @@ async function statusOf(request: APIRequestContext, id: string, token?: string |
 }
 
 /** Places an order from the signed-in customer's checkout and returns its id. */
-async function placeAsF(opts: { lines: { slug: string; quantity: number }[]; usePromo?: boolean; doubleClick?: boolean }): Promise<string> {
+async function placeAsF(opts: { lines: { slug: string; quantity: number }[]; doubleClick?: boolean }): Promise<string> {
   const page = F.page;
   await cartWith(page, opts.lines);
   await page.goto("/commande", { waitUntil: "load" });
@@ -151,10 +150,6 @@ async function placeAsF(opts: { lines: { slug: string; quantity: number }[]; use
   await page.getByLabel("Commune").selectOption({ label: "Hydra / Sidi Yahia" });
   await page.getByLabel(/Rue \/ Voie/).fill(GUEST.street);
   await page.getByLabel(/Bâtiment/).fill(GUEST.building);
-  if (opts.usePromo) {
-    await page.getByRole("group", { name: "Vos codes promo" }).getByRole("button").first().click();
-    await expect(tid(page, "discount")).toBeVisible({ timeout: 20_000 });
-  }
   await expect(tid(page, "total")).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0, { timeout: 20_000 });
   const confirm = page.getByRole("button", { name: /Confirmer la commande/ }).first();
@@ -362,50 +357,30 @@ test("handover: a wrong code is refused with a message, the right one delivers, 
   expect((await postCourierPosition(courier.request, guestOrder.id)).status()).toBe(409);
 });
 
-// ---------------------------------------------------------------------------- customer orders, promo and refusal
+// ---------------------------------------------------------------------------- customer orders, refusal and cancellation
 
-test("fresh customer: welcome code applies once, discounts the server total, and the form shows it", async ({ browser }) => {
+test("fresh customer: the checkout total is the server total", async ({ browser }) => {
   test.setTimeout(900_000); // may wait out a sign-up rate limit shared with the other suites
   F = await withSignInRetry(() => signUpFresh(browser, "wiring"));
   const page = F.page;
   await cartWith(page, [{ slug: SLUGS.rechta, quantity: 1 }]);
   await page.goto("/commande", { waitUntil: "load" });
-  const chips = page.getByRole("group", { name: "Vos codes promo" }).getByRole("button");
-  await expect(chips.first(), "a new account receives its welcome code").toBeVisible({ timeout: 30_000 });
-  promoCode = ((await chips.first().textContent()) ?? "").match(/[A-Z0-9]+(?:-[A-Z0-9]+)+/)?.[0] ?? "";
-  expect(promoCode).not.toBe("");
   await page.getByLabel("Commune").selectOption({ label: "Hydra / Sidi Yahia" });
-  await chips.first().click();
-  await expect(tid(page, "discount")).toBeVisible({ timeout: 20_000 });
+  await expect(tid(page, "total")).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0, { timeout: 20_000 });
   const ui = await readTotals(page);
-  expect(ui).toMatchObject({ subtotal: 2600, fee: 600, discount: 500, total: 2700 });
-  // Only one discount line, however often it is re-applied.
-  await expect(tid(page, "discount")).toHaveCount(1);
+  expect(ui).toMatchObject({ subtotal: 2600, fee: 600, discount: 0, total: 3200 });
 
   quoteRef = await learnQuote(page);
   placeRef = await learnPlaceOrder(page, [{ slug: SLUGS.rechta, quantity: 1 }]);
-  const server = await quote(page.request, quoteRef, { lines: [{ slug: SLUGS.rechta, quantity: 1 }], zoneId: "hydra", promoCode });
-  expect(server.quote).toMatchObject({ discount: 500, total: 2700 });
-  expect(server.quote?.promo?.status).toBe("applied");
-  // Below the code's minimum subtotal (2 000 DA) it gives nothing.
-  const small = await quote(page.request, quoteRef, { lines: [{ slug: MENTHE.slug, quantity: 1 }], zoneId: "hydra", promoCode });
-  expect(small.quote?.discount).toBe(0);
-  expect(small.quote?.promo?.status).not.toBe("applied");
-  // Another customer cannot use this personal code.
-  const other = await quote(demo.request, quoteRef, { lines: [{ slug: SLUGS.rechta, quantity: 1 }], zoneId: "hydra", promoCode });
-  expect(other.quote?.discount).toBe(0);
-  expect(other.quote?.promo?.status).not.toBe("applied");
+  const server = await quote(page.request, quoteRef, { lines: [{ slug: SLUGS.rechta, quantity: 1 }], zoneId: "hydra" });
+  expect(server.quote).toMatchObject({ total: 3200 });
 });
 
-test("O1: promo order is placed, the code is spent, a second use is refused (PROMO_INVALID); the manager refuses and the code returns", async ({ page }) => {
-  void page;
-  const issues: string[] = [];
-  F.page.on("pageerror", (e) => issues.push(String(e)));
-  orders.o1 = await placeAsF({ lines: [{ slug: SLUGS.rechta, quantity: 1 }], usePromo: true });
+test("O1: an order is placed, only its owner can track it, and the manager refuses it", async () => {
+  orders.o1 = await placeAsF({ lines: [{ slug: SLUGS.rechta, quantity: 1 }] });
   expect(orders.o1).toMatch(/^LD-\d{5}$/);
 
-  // The owner reads the server's total (2 600 + 600 - 500).
   const mine = await trackingOf(F.ctx.request, orders.o1);
   expect(mine.status).toBe(200);
   expect(mine.json).toMatchObject({ status: "en_attente", mapLocked: false });
@@ -415,18 +390,7 @@ test("O1: promo order is placed, the code is spent, a second use is refused (PRO
   }
   const adminPage = await openOrder(manager, orders.o1);
   try {
-    await expect(adminPage.getByText(/2[\s  ]700/).first()).toBeVisible();
-    await expect(adminPage.getByText(promoCode).first()).toBeVisible();
-
-    // The code is spent: a quote refuses it, and so does the order itself (server side).
-    const spent = await quote(F.ctx.request, quoteRef, { lines: [{ slug: SLUGS.rechta, quantity: 1 }], zoneId: "hydra", promoCode });
-    expect(spent.quote?.discount).toBe(0);
-    expect(spent.quote?.promo?.status).not.toBe("applied");
-    const again = await callAction(F.ctx.request, placeRef!, withInput(placeRef!.body, (i) => ({ ...i, promoCode })));
-    expect(again).toMatchObject({ ok: false, code: "PROMO_INVALID" });
-    expect(again.fieldErrors?.promoCode ?? again.message).toMatch(/\S/);
-
-    // Refusal gives the code back.
+    await expect(adminPage.getByText(/3[\s\u00a0\u202f]200/).first()).toBeVisible();
     await reasonAction(adminPage, "Refuser", "Refuser la commande");
   } finally {
     await adminPage.close();
@@ -434,13 +398,10 @@ test("O1: promo order is placed, the code is spent, a second use is refused (PRO
   expect(await statusOf(F.ctx.request, orders.o1)).toBe("refusee");
   const refused = await trackingOf(F.ctx.request, orders.o1);
   expect(String(refused.json?.refusalReason ?? "")).toMatch(/\S{3,}/);
-  const back = await quote(F.ctx.request, quoteRef, { lines: [{ slug: SLUGS.rechta, quantity: 1 }], zoneId: "hydra", promoCode });
-  expect(back.quote?.promo?.status, "a refused order returns its promo code").toBe("applied");
-  expect(back.quote?.discount).toBe(500);
 });
 
-test("O2: a double click on \"Confirmer la commande\" places exactly one order, with the code spent once", async () => {
-  orders.o2 = await placeAsF({ lines: [{ slug: SLUGS.rechta, quantity: 1 }], usePromo: true, doubleClick: true });
+test("O2: a double click on \"Confirmer la commande\" places exactly one order", async () => {
+  orders.o2 = await placeAsF({ lines: [{ slug: SLUGS.rechta, quantity: 1 }], doubleClick: true });
   expect(orders.o2).toMatch(/^LD-\d{5}$/);
   expect(orders.o2).not.toBe(orders.o1);
   // The export lists every order of the account: no duplicate of O2 exists.
@@ -448,18 +409,7 @@ test("O2: a double click on \"Confirmer la commande\" places exactly one order, 
   expect(t.status).toBe(200);
 });
 
-test("#25 (fixed): re-using a spent code in the checkout field tells the customer why it was refused", async () => {
-  const page = F.page;
-  await cartWith(page, [{ slug: SLUGS.rechta, quantity: 1 }]);
-  await page.goto("/commande", { waitUntil: "load" });
-  await page.getByLabel("Commune").selectOption({ label: "Hydra / Sidi Yahia" });
-  await page.getByRole("button", { name: /J'ai un code promo/ }).click();
-  await page.getByLabel("Code promo").fill(promoCode);
-  await page.getByRole("button", { name: "Appliquer" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible({ timeout: 10_000 });
-});
-
-test("O2 cancelled by the manager: the code returns", async () => {
+test("O2 cancelled by the manager", async () => {
   expect(orders.o2, "O2 is placed by an earlier test").toMatch(/^LD-\d{5}$/);
   const page = await openOrder(manager, orders.o2);
   try {
@@ -469,8 +419,6 @@ test("O2 cancelled by the manager: the code returns", async () => {
     await page.close();
   }
   expect(await statusOf(F.ctx.request, orders.o2)).toBe("annulee");
-  const back = await quote(F.ctx.request, quoteRef, { lines: [{ slug: SLUGS.rechta, quantity: 1 }], zoneId: "hydra", promoCode });
-  expect(back.quote?.promo?.status, "a cancelled order returns its promo code").toBe("applied");
   // A terminal order accepts no more transitions and no longer shows a handover code.
   const t = await trackingOf(F.ctx.request, orders.o2);
   expect(t.json?.handoverCode).toBeNull();
@@ -577,7 +525,7 @@ test("a guest link is dead once an account claims the order (and the account rea
 
 test("error codes CLOSED (hours and pause) come back as a French message with no stack trace", async () => {
   expect(placeRef, "needs the captured placeOrder request").not.toBeNull();
-  const args = withInput(placeRef!.body, (i) => ({ ...i, promoCode: "" }));
+  const args = withInput(placeRef!.body, (i) => i);
   try {
     await closeNow();
     const closed = await callAction(demo.request, placeRef!, args);
@@ -585,13 +533,13 @@ test("error codes CLOSED (hours and pause) come back as a French message with no
     expect(closed).toMatchObject({ ok: false, code: "CLOSED" });
     expect(closed.message).toMatch(/\S/);
     expect(closed.message).not.toMatch(/Error|undefined|\bat \w+/);
-    const q = await quote(demo.request, quoteRef, { lines: [{ slug: SLUGS.makrout, quantity: 1 }], zoneId: "hydra", promoCode: "" });
+    const q = await quote(demo.request, quoteRef, { lines: [{ slug: SLUGS.makrout, quantity: 1 }], zoneId: "hydra" });
     expect(q.quote?.canOrder).toBe(false);
     expect(q.quote?.ordering.state).not.toBe("open");
   } finally {
     await openAllDay();
   }
-  const open = await quote(demo.request, quoteRef, { lines: [{ slug: SLUGS.makrout, quantity: 1 }], zoneId: "hydra", promoCode: "" });
+  const open = await quote(demo.request, quoteRef, { lines: [{ slug: SLUGS.makrout, quantity: 1 }], zoneId: "hydra" });
   expect(open.quote?.ordering.state, "reopened immediately, no stale closed state").toBe("open");
 
   try {
@@ -599,7 +547,7 @@ test("error codes CLOSED (hours and pause) come back as a French message with no
     const paused = await callAction(demo.request, placeRef!, args);
     skipIfRateLimited(paused);
     expect(paused).toMatchObject({ ok: false, code: "CLOSED" });
-    const q = await quote(demo.request, quoteRef, { lines: [{ slug: SLUGS.makrout, quantity: 1 }], zoneId: "hydra", promoCode: "" });
+    const q = await quote(demo.request, quoteRef, { lines: [{ slug: SLUGS.makrout, quantity: 1 }], zoneId: "hydra" });
     expect(q.quote?.ordering.state).toBe("paused");
   } finally {
     await setPaused(false);
@@ -611,7 +559,7 @@ test("a product marked sold out by the manager is refused at once (UNAVAILABLE) 
   const admin = await manager.newPage();
   const toggle = () => admin.getByRole("switch", { name: /menthe.*:/i }).first();
   const line = [{ slug: MENTHE.slug, quantity: 1 }];
-  const args = withInput(placeRef!.body, (i) => ({ ...i, promoCode: "", lines: [{ slug: MENTHE.slug, quantity: 8 }] }));
+  const args = withInput(placeRef!.body, (i) => ({ ...i, lines: [{ slug: MENTHE.slug, quantity: 8 }] }));
   try {
     await admin.goto("/admin/carte", { waitUntil: "load" });
     await expect(toggle()).toBeVisible({ timeout: 30_000 });
@@ -622,9 +570,9 @@ test("a product marked sold out by the manager is refused at once (UNAVAILABLE) 
 
     // Freshness: the storefront and the money path see it within seconds (documented: tag invalidated by updateTag).
     await expect
-      .poll(async () => (await quote(demo.request, quoteRef, { lines: line, zoneId: "hydra", promoCode: "" })).quote?.lines[0]?.status, { timeout: 15_000 })
+      .poll(async () => (await quote(demo.request, quoteRef, { lines: line, zoneId: "hydra" })).quote?.lines[0]?.status, { timeout: 15_000 })
       .toBe("sold_out_today");
-    const sold = await quote(demo.request, quoteRef, { lines: line, zoneId: "hydra", promoCode: "" });
+    const sold = await quote(demo.request, quoteRef, { lines: line, zoneId: "hydra" });
     expect(sold.quote?.canOrder).toBe(false);
     const refused = await callAction(demo.request, placeRef!, args);
     skipIfRateLimited(refused);
@@ -646,13 +594,13 @@ test("a product marked sold out by the manager is refused at once (UNAVAILABLE) 
     await admin.close();
   }
   await expect
-    .poll(async () => (await quote(demo.request, quoteRef, { lines: line, zoneId: "hydra", promoCode: "" })).quote?.lines[0]?.status, { timeout: 15_000 })
+    .poll(async () => (await quote(demo.request, quoteRef, { lines: line, zoneId: "hydra" })).quote?.lines[0]?.status, { timeout: 15_000 })
     .toBe("ok");
 });
 
 test("pausing orders from the back office stops ordering at once, resuming restores it", async () => {
   const admin = await manager.newPage();
-  const state = async () => (await quote(demo.request, quoteRef, { lines: [{ slug: SLUGS.makrout, quantity: 1 }], zoneId: "hydra", promoCode: "" })).quote?.ordering.state;
+  const state = async () => (await quote(demo.request, quoteRef, { lines: [{ slug: SLUGS.makrout, quantity: 1 }], zoneId: "hydra" })).quote?.ordering.state;
   try {
     await admin.goto("/admin/commandes", { waitUntil: "load" });
     await admin.getByRole("button", { name: /pause/i }).first().click();
@@ -660,7 +608,7 @@ test("pausing orders from the back office stops ordering at once, resuming resto
     await dlg.getByRole("button", { name: "Mettre en pause" }).click();
     await expect(dlg).toBeHidden({ timeout: 20_000 });
     await expect.poll(state, { timeout: 15_000 }).toBe("paused");
-    const refused = await callAction(demo.request, placeRef!, withInput(placeRef!.body, (i) => ({ ...i, promoCode: "" })));
+    const refused = await callAction(demo.request, placeRef!, withInput(placeRef!.body, (i) => i));
     expect(refused.code).toBe("CLOSED");
     await admin.getByRole("button", { name: /pause|reprendre/i }).first().click();
     await dlg.getByRole("button", { name: "Reprendre les commandes" }).click();

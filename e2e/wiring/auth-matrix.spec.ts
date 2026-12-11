@@ -186,11 +186,11 @@ test.describe("pages by role", () => {
   });
 
   test("kitchen and courier are refused on pages above their role (denied state or redirect, never the data)", async () => {
-    test.setTimeout(240_000); // cold dev compiles of /admin/reglages, /admin/promos, /admin/equipe, /admin/journal
+    test.setTimeout(240_000); // cold dev compiles of /admin/reglages, /admin/equipe, /admin/journal
     // Warm the heavy routes up with the manager so the checked pages below do not pay the first compile.
     const warm = await manager.newPage();
     try {
-      for (const p of ["/admin/reglages", "/admin/promos", "/admin/equipe", "/admin/journal", "/admin/commandes", "/admin/carte"]) await warm.goto(p, { waitUntil: "load", timeout: 120_000 }).catch(() => undefined);
+      for (const p of ["/admin/reglages", "/admin/equipe", "/admin/journal", "/admin/commandes", "/admin/carte"]) await warm.goto(p, { waitUntil: "load", timeout: 120_000 }).catch(() => undefined);
     } finally {
       await warm.close();
     }
@@ -214,7 +214,6 @@ test.describe("pages by role", () => {
       }
     };
     await denied(kitchen, "/admin/reglages");
-    await denied(kitchen, "/admin/promos");
     await denied(courier, "/admin/commandes");
     await denied(courier, "/admin/carte");
     await denied(manager, "/admin/equipe"); // owner only (staff:manage)

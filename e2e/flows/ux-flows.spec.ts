@@ -1,7 +1,7 @@
 import { test, expect, cartWith } from "../support/fixtures";
 import { bustCaches } from "../support/cache";
 import { CART_KEY, GUEST, SLUGS, VALID_PHONES } from "../support/data";
-import { FORBIDDEN_COPY, dropKnownTodo19, signedInContext, signedInContextLike, fillAndSubmitGuest, settle } from "./_helpers";
+import { FORBIDDEN_COPY, dropKnownTodo19, signedInContext, fillAndSubmitGuest, settle } from "./_helpers";
 
 test.afterEach(({ issues }) => dropKnownTodo19(issues));
 
@@ -284,25 +284,6 @@ test.describe("copy", () => {
     await settle(page);
     await page.waitForTimeout(1_500);
     expect(errs.filter((e) => /cannot be a descendant|hydrat/i.test(e))).toEqual([]);
-    await ctx.close();
-  });
-
-  test("a reused promo code gives a message", async ({ browser, viewport, isMobile, hasTouch }) => {
-    test.setTimeout(150_000); // sign-in may wait out the shared per-IP rate limit
-    const ctx = await signedInContextLike(browser, { viewport, isMobile, hasTouch });
-    const page = await ctx.newPage();
-    await page.goto("/menu", { waitUntil: "load" });
-    await page.evaluate(([k]) => localStorage.setItem(k, JSON.stringify({ version: 2, cart: [{ slug: "rechta-imperiale", quantity: 1 }], favorites: [] })), [CART_KEY]);
-    await page.goto("/commande", { waitUntil: "load" });
-    await settle(page);
-    await page.getByRole("button", { name: /code promo/i }).filter({ visible: true }).first().click();
-    await page.getByRole("textbox", { name: /code/i }).filter({ visible: true }).fill("BIENVENUE-AMINE");
-    await page.getByRole("button", { name: "Appliquer" }).filter({ visible: true }).click();
-    // the code is refused (used up or already used by this customer) with a French message in a role=alert
-    const msg = page.getByRole("alert").filter({ hasText: /limite d'utilisation|déjà utilisé|invalide|expiré|n'est plus valable/i }).filter({ visible: true }).first();
-    await expect(msg).toBeVisible({ timeout: 10_000 });
-    // the field stays visible so the diner can retry or remove the code
-    await expect(page.getByRole("textbox", { name: /code/i }).filter({ visible: true })).toHaveCount(1);
     await ctx.close();
   });
 });

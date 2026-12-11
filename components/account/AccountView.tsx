@@ -7,7 +7,6 @@ import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import type { AddressDTO, CustomerProfileDTO } from "@/lib/contracts/account";
 import type { OrderSummaryDTO } from "@/lib/contracts/orders";
-import type { PromoDTO } from "@/lib/contracts/promos";
 import type { ZoneDTO } from "@/lib/contracts/settings";
 import { formatPhoneIntl, formatPrice } from "@/lib/format";
 import { telHref, whatsappHref } from "@/lib/storefront/phone-links";
@@ -21,7 +20,7 @@ import { AddToCartButton } from "@/components/product/ProductActions";
 import { ProductImage } from "@/components/product/ProductImage";
 import { ActiveOrderCard, ActiveOrderHero, isActive, OrderHistoryRow } from "@/components/orders/OrderParts";
 import { useStorefront } from "@/components/providers/StorefrontProvider";
-import { AddressesPanel, AddressSheet, CHANGE_LABELS, PaymentPanel, PrivacyPanel, ProfileSheet, PromosPanel } from "./AccountPanels";
+import { AddressesPanel, AddressSheet, CHANGE_LABELS, PaymentPanel, PrivacyPanel, ProfileSheet } from "./AccountPanels";
 
 function Avatar({ profile, size = 64 }: { profile: CustomerProfileDTO; size?: number }) {
   return (
@@ -102,12 +101,12 @@ function ConciergeCard({ venue, whatsapp }: { venue: string; whatsapp: string | 
   );
 }
 
-export function AccountView({ profile, orders, promos, zones, isStaff }: { profile: CustomerProfileDTO; orders: OrderSummaryDTO[]; promos: PromoDTO[]; zones: ZoneDTO[]; isStaff: boolean }) {
+export function AccountView({ profile, orders, zones, isStaff }: { profile: CustomerProfileDTO; orders: OrderSummaryDTO[]; zones: ZoneDTO[]; isStaff: boolean }) {
   const router = useRouter();
   const { restaurant } = useStorefront();
   const [profileOpen, setProfileOpen] = useState(0);
   const [editing, setEditing] = useState<{ address: AddressDTO | null; n: number } | null>(null);
-  const [panel, setPanel] = useState<null | "addresses" | "payment" | "promos" | "privacy">(null);
+  const [panel, setPanel] = useState<null | "addresses" | "payment" | "privacy">(null);
   const [signingOut, setSigningOut] = useState(false);
   useOnHide(() => {
     setProfileOpen(0);
@@ -120,7 +119,6 @@ export function AccountView({ profile, orders, promos, zones, isStaff }: { profi
   const fullName = `${profile.firstName} ${profile.lastName}`.trim();
   const venue = restaurant?.conciergePhone ?? restaurant?.phone ?? null;
   const openAddress = (address: AddressDTO | null) => setEditing({ address, n: orders.length + (address ? 1 : 0) + Math.random() });
-  const usablePromos = promos.filter((p) => p.usable).length;
 
   const signOut = async () => {
     setSigningOut(true);
@@ -224,13 +222,6 @@ export function AccountView({ profile, orders, promos, zones, isStaff }: { profi
           <div className="flex flex-col gap-6 lg:col-span-5">
             {venue && <ConciergeCard venue={venue} whatsapp={restaurant?.whatsapp ?? null} />}
             <Card
-              title="Mes codes promo"
-              icon="redeem"
-              aside={usablePromos > 0 ? <span className="text-[10px] font-bold uppercase text-secondary">{usablePromos} disponible{usablePromos > 1 ? "s" : ""}</span> : undefined}
-            >
-              <PromosPanel promos={promos} />
-            </Card>
-            <Card
               title="Adresses Enregistrées"
               icon="location_on"
               aside={
@@ -290,7 +281,6 @@ export function AccountView({ profile, orders, promos, zones, isStaff }: { profi
               [
                 { icon: "location_on", title: "Mes Adresses à Alger", text: [...new Set(profile.addresses.map((a) => a.zoneName.split(" / ")[0]))].join(", ") || "Aucune adresse", badge: `${profile.addresses.length} lieu${profile.addresses.length > 1 ? "x" : ""}`, onClick: () => setPanel("addresses") },
                 { icon: "receipt_long", title: "Historique des Commandes", text: `${orders.length} commande${orders.length > 1 ? "s" : ""}`, href: "/compte/commandes" },
-                { icon: "redeem", title: "Mes codes promo", text: usablePromos ? `${usablePromos} code${usablePromos > 1 ? "s" : ""} disponible${usablePromos > 1 ? "s" : ""}` : "Aucun code disponible", onClick: () => setPanel("promos") },
                 { icon: "payments", title: "Paiement en Espèces", text: `Préférence : ${CHANGE_LABELS[profile.changePreference]}`, onClick: () => setPanel("payment") },
                 { icon: "security", title: "Confidentialité", text: "Exporter ou supprimer mes données", onClick: () => setPanel("privacy") },
                 ...(venue ? [{ icon: "concierge", title: "Conciergerie Privée", text: `${venue} · salons privés`, href: telHref(venue) }] : []),
@@ -361,11 +351,6 @@ export function AccountView({ profile, orders, promos, zones, isStaff }: { profi
             >
               <Icon name="add" size={18} /> Ajouter une adresse
             </button>
-          </div>
-        </Sheet>
-        <Sheet open={panel === "promos"} onClose={() => setPanel(null)} title="Mes codes promo">
-          <div className="pb-4">
-            <PromosPanel promos={promos} />
           </div>
         </Sheet>
         <Sheet open={panel === "payment"} onClose={() => setPanel(null)} title="Paiement en espèces">

@@ -1,9 +1,8 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, doublePrecision, index, integer, pgTable, smallint, text, uuid } from "drizzle-orm/pg-core";
-import { promoKindEnum } from "./enums";
 import { timestamps } from "./helpers";
 
-/** Singleton row (id = 1): restaurant info, ordering switches and the welcome-promo config. */
+/** Singleton row (id = 1): restaurant info, ordering switches. */
 export const settings = pgTable(
   "settings",
   {
@@ -23,12 +22,6 @@ export const settings = pgTable(
     pauseMessage: text("pause_message"),
     /** Off: no orders on Friday and Saturday, whatever the weekly hours say. */
     weekendOrdering: boolean("weekend_ordering").notNull().default(true),
-    // ---- welcome promo (personal code issued at sign-up) ----
-    welcomePromoActive: boolean("welcome_promo_active").notNull().default(true),
-    welcomePromoKind: promoKindEnum("welcome_promo_kind").notNull().default("fixed"),
-    welcomePromoValue: integer("welcome_promo_value").notNull().default(500),
-    welcomePromoMinSubtotal: integer("welcome_promo_min_subtotal").notNull().default(2000),
-    welcomePromoValidDays: integer("welcome_promo_valid_days").notNull().default(30),
     ...timestamps(),
   },
   (t) => [

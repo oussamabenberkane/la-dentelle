@@ -32,7 +32,6 @@ export async function sendOrderEmail(orderId: string, kind: OrderEmailKind): Pro
       deliveryFee: o.deliveryFee,
       discount: o.discount,
       total: o.total,
-      promoCode: null,
       changePreference: o.changePreference,
       communeName: o.communeName,
       street: o.street,

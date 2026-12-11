@@ -39,7 +39,7 @@ const TONE: Record<BadgeTone, string> = {
   culinary: "bg-tertiary-fixed text-tertiary",
 };
 
-/** Small pill for non-order states (availability, promo status, role). Pair it with an icon or a clear word. */
+/** Small pill for non-order states (availability, role). Pair it with an icon or a clear word. */
 export function Badge({ tone = "neutral", icon, children, className }: { tone?: BadgeTone; icon?: string; children: React.ReactNode; className?: string }) {
   return (
     <span className={cn("inline-flex min-h-6 items-center gap-1 whitespace-nowrap rounded-full px-2 text-label-md font-bold", TONE[tone], className)}>

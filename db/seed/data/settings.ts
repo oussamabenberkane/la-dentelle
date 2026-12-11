@@ -24,18 +24,6 @@ export const OPENING_HOURS = [
 ] as const;
 
 /**
- * ASSUMPTION — owner to confirm: welcome promo issued to every new customer.
- * 500 DA off an order of at least 2 000 DA, valid 30 days after sign-up.
- */
-export const WELCOME_PROMO = {
-  active: true,
-  kind: "fixed",
-  value: 500,
-  minSubtotal: 2000,
-  validDays: 30,
-} as const;
-
-/**
  * Promo ribbon. The mock cited a non-existent code "DENTELLE"; this is a neutral free-delivery
  * message (the threshold above). Editable in the back office.
  */

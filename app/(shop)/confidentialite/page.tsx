@@ -137,7 +137,7 @@ export default function PrivacyPage() {
                   <B>Vos adresses de livraison</B> : commune, rue, bâtiment, instructions pour le livreur.
                 </li>
                 <li>
-                  <B>Vos commandes</B> : plats, montants, code promo utilisé, statut, horaires, préférence de monnaie. Le paiement se fait en espèces à la livraison : nous ne
+                  <B>Vos commandes</B> : plats, montants, statut, horaires, préférence de monnaie. Le paiement se fait en espèces à la livraison : nous ne
                   collectons aucune donnée bancaire.
                 </li>
                 <li>

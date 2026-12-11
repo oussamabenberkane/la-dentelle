@@ -23,7 +23,7 @@ function GuestAccountCard({ orderId, trackingPath }: { orderId: string; tracking
       <div className="min-w-0 flex-1">
         <h2 className="text-label-lg font-bold text-on-surface">Suivez votre livreur en direct</h2>
         <p className="mt-0.5 max-w-prose text-body-sm text-on-surface-variant">
-          Avec un compte gratuit, la carte en temps réel et vos codes promo s&apos;ajoutent à cette commande.
+          Avec un compte gratuit, la carte en temps réel s&apos;ajoute à cette commande.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <ButtonLink href={`/connexion?mode=inscription&next=${encodeURIComponent(trackingPath)}`} size="sm" variant="solid">
@@ -128,7 +128,7 @@ export function ConfirmationView({ order, token }: { order: OrderDTO | null; tok
             </div>
             {order.discount > 0 && (
               <div className="flex justify-between text-primary-container">
-                <span>Code {order.promoCode}</span>
+                <span>Réduction</span>
                 <span className="font-bold">− {formatPrice(order.discount)}</span>
               </div>
             )}

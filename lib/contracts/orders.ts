@@ -15,7 +15,6 @@ import {
   text,
   uuidSchema,
 } from "./primitives";
-import { promoCodeSchema } from "./promos";
 
 export { MAX_QUANTITY } from "./primitives";
 export type { ChangePreference, OrderStatus, PaymentMethod };
@@ -34,18 +33,11 @@ export const CartLineInputSchema = z.object({
 });
 export type CartLineInput = z.input<typeof CartLineInputSchema>;
 
-/** Empty string from a form field means "no code". Output: string | undefined. */
-const optionalPromoCode = z
-  .union([z.literal(""), promoCodeSchema])
-  .optional()
-  .transform((v) => (v ? v : undefined));
-
 /** The client sends slugs and quantities only; prices always come from the server. */
 export const QuoteInputSchema = z.object({
   lines: z.array(CartLineInputSchema).min(1, "Votre panier est vide.").max(40, "Panier trop volumineux."),
   /** Delivery zone; null until the customer has picked an address. */
   zoneId: slugSchema.nullish().transform((v) => v ?? null),
-  promoCode: optionalPromoCode,
 });
 export type QuoteInput = z.input<typeof QuoteInputSchema>;
 
@@ -63,8 +55,6 @@ export interface QuoteLineDTO {
   note?: string;
 }
 
-export type QuotePromoStatus = "applied" | "invalid" | "account_required";
-
 export interface QuoteDTO {
   lines: QuoteLineDTO[];
   subtotal: number;
@@ -75,11 +65,8 @@ export interface QuoteDTO {
   freeDeliveryThreshold: number;
   /** DA still missing for free delivery (0 once reached). */
   amountToFreeDelivery: number;
-  discount: number;
-  /** subtotal + (deliveryFee ?? 0) - discount. Final only when `deliveryFee !== null`. */
+  /** subtotal + (deliveryFee ?? 0). Final only when `deliveryFee !== null`. */
   total: number;
-  /** null when no code was sent. Promo codes are for signed-in customers only. */
-  promo: { code: string; status: QuotePromoStatus; message: string | null } | null;
   ordering: OrderingStatusDTO;
   /** Open, no unavailable line, non-empty cart, zone known. */
   canOrder: boolean;
@@ -105,8 +92,6 @@ export const PlaceOrderInputSchema = z.object({
   email: optionalEmailSchema,
   address: OrderAddressInputSchema,
   changePreference: z.enum(CHANGE_PREFERENCES).default("exact"),
-  /** Signed-in customers only. */
-  promoCode: optionalPromoCode,
   /** Signed-in customers: also save this address to the account. */
   saveAddress: z.boolean().default(false),
 });
@@ -157,7 +142,6 @@ export interface OrderDTO {
   deliveryFee: number;
   discount: number;
   total: number;
-  promoCode: string | null;
   paymentMethod: PaymentMethod;
   changePreference: ChangePreference;
   contact: { fullName: string; phone: string };
@@ -240,7 +224,6 @@ export interface BoardOrderDTO {
   itemCount: number;
   total: number;
   changePreference: ChangePreference;
-  promoCode: string | null;
   courier: { id: string; displayName: string } | null;
 }
 

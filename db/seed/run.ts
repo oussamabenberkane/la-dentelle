@@ -7,8 +7,7 @@
  * customer's password hash (re-hashed so the demo password always works) and the owner's staff
  * role. Everything runs in one transaction.
  *
- * ASSUMPTIONS the owner should review (marked in db/seed/data/settings.ts): opening hours and the
- * welcome promo (500 DA off ≥ 2 000 DA, 30 days).
+ * ASSUMPTIONS the owner should review (marked in db/seed/data/settings.ts): opening hours.
  *
  * Does not import `lib/data/*` (deleted in wave 4) nor `lib/server/*` (`server-only` throws in tsx).
  */
@@ -27,7 +26,6 @@ import {
   openingHours,
   productLabels,
   products,
-  promoCodes,
   promoRibbon,
   settings,
   staffMembers,
@@ -37,11 +35,11 @@ import type { SeedDb, SeedTx } from "./client";
 import { CATEGORIES, LABELS } from "./data/catalogue";
 import { HERO_SLIDES, HOME_SECTIONS } from "./data/content";
 import { DELIVERY_FEE, DELIVERY_ZONES, RESTAURANT_POINT } from "./data/delivery";
-import { AMINE, AMINE_WELCOME_CODE, DEMO_PASSWORD, DEV_STAFF } from "./data/people";
+import { AMINE, DEMO_PASSWORD, DEV_STAFF } from "./data/people";
 import { PRODUCTS } from "./data/products";
-import { FREE_DELIVERY_THRESHOLD, OPENING_HOURS, PROMO_RIBBON, RESTAURANT_INFO, WELCOME_PROMO } from "./data/settings";
+import { FREE_DELIVERY_THRESHOLD, OPENING_HOURS, PROMO_RIBBON, RESTAURANT_INFO } from "./data/settings";
 import { seedOrders } from "./orders";
-import { DAY, seedUuid } from "./util";
+import { seedUuid } from "./util";
 
 export interface SeedOptions {
   /** Epoch ms "now" (live demo orders are placed relative to it). */
@@ -147,11 +145,6 @@ async function seedSettings(tx: SeedTx) {
       lng: RESTAURANT_POINT.lng,
       freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD,
       orderingPaused: false,
-      welcomePromoActive: WELCOME_PROMO.active,
-      welcomePromoKind: WELCOME_PROMO.kind,
-      welcomePromoValue: WELCOME_PROMO.value,
-      welcomePromoMinSubtotal: WELCOME_PROMO.minSubtotal,
-      welcomePromoValidDays: WELCOME_PROMO.validDays,
     })
     .onConflictDoNothing();
 
@@ -242,7 +235,7 @@ async function seedStaff(tx: SeedTx, opts: SeedOptions) {
   return ids;
 }
 
-async function seedCustomer(tx: SeedTx, now: number) {
+async function seedCustomer(tx: SeedTx) {
   await tx
     .insert(user)
     .values({
@@ -301,23 +294,6 @@ async function seedCustomer(tx: SeedTx, now: number) {
     .values(AMINE.favorites.map((slug) => ({ id: seedUuid(`favorite:amine:${slug}`), userId, productId: seedUuid(`product:${slug}`) })))
     .onConflictDoNothing();
 
-  await tx
-    .insert(promoCodes)
-    .values({
-      id: seedUuid("promo:welcome:amine"),
-      code: AMINE_WELCOME_CODE,
-      kind: WELCOME_PROMO.kind,
-      value: WELCOME_PROMO.value,
-      minSubtotal: WELCOME_PROMO.minSubtotal,
-      endsAt: new Date(now + WELCOME_PROMO.validDays * DAY),
-      maxRedemptions: 1,
-      perCustomerLimit: 1,
-      active: true,
-      ownerUserId: userId,
-      isWelcome: true,
-    })
-    .onConflictDoNothing();
-
   return userId;
 }
 
@@ -329,7 +305,7 @@ export async function runSeed(db: SeedDb, opts: SeedOptions) {
     await seedSettings(tx);
     await seedContent(tx);
     const staff = await seedStaff(tx, opts);
-    const amineId = await seedCustomer(tx, opts.now);
+    const amineId = await seedCustomer(tx);
     if (!opts.guestSecret) opts.log("WARNING: GUEST_TOKEN_SECRET is not set: seeded guest orders get no tracking token.");
     return seedOrders(tx, { now: opts.now, staff, amineId, guestSecret: opts.guestSecret, resetOrders: opts.resetOrders });
   });

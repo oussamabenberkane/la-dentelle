@@ -1,22 +1,15 @@
 import type { BrowserContext } from "@playwright/test";
-import { bustCaches } from "../support/cache";
 import { asCustomer, asStaff, expect, requireDevServer } from "../support/fixtures";
-import { sql, stamp } from "./_sql";
-import { learnQuote, quote, quoteSettled, readTotals, seedCart, signUpFresh, test, withSignInRetry, type ActionRef, type QuoteData } from "./_helpers";
+import { test, withSignInRetry } from "./_helpers";
 
 /**
  * Remaining B4 gaps (docs/qa/E2E_REPORT.md "Not covered"):
- *   - percent promo rounding: the server FLOORS the discount (`Math.floor(subtotal * percent / 100)`), caps it at the
- *     subtotal, and the checkout shows exactly what the server quotes;
  *   - uploads authorization: `/api/admin/uploads` hands out a token only to the right staff role, for the right folder.
  *
  * (Archived and hidden product pages are covered in backoffice-crud.spec.ts, where the product is created and removed.)
- *
- * Promo codes are inserted with SQL (unique `E2RND-…`) and switched off in `afterAll`; nothing here places an order.
  */
 
 const ORIGIN = process.env.BETTER_AUTH_URL ?? "";
-const run = stamp().toUpperCase();
 
 let demo: BrowserContext;
 let blobConfigured = true;
@@ -25,117 +18,7 @@ let kitchen: BrowserContext;
 let courier: BrowserContext;
 
 test.afterAll(async () => {
-  await sql(`update promo_codes set active = false, showcase_active = false where code like 'E2RND-%'`).catch(() => undefined);
-  await bustCaches("promos:showcase").catch(() => undefined);
   for (const c of [demo, manager, kitchen, courier]) await c?.close();
-});
-
-// ---------------------------------------------------------------------------- percent rounding
-
-test.describe("percent promo: the discount is the floor of subtotal x percent / 100, capped at the subtotal", () => {
-  test.describe.configure({ mode: "serial" });
-  let ref: ActionRef;
-  const codes: Record<string, string> = {};
-
-  async function promo(tag: string, kind: "percent" | "fixed" | "free_delivery", value: number, minSubtotal = 0): Promise<string> {
-    const code = `E2RND-${run}-${tag}`.slice(0, 24);
-    await sql(`insert into promo_codes (code, kind, value, min_subtotal, active, per_customer_limit) values ($1, $2, $3, $4, true, null)`, [code, kind, value, minSubtotal]);
-    codes[tag] = code;
-    return code;
-  }
-
-  const ask = async (lines: { slug: string; quantity: number }[], promoCode: string): Promise<QuoteData> => {
-    const r = await quote(demo.request, ref, { lines, zoneId: "hydra", promoCode });
-    expect(r.ok, JSON.stringify(r)).toBe(true);
-    return r.quote!;
-  };
-
-  test.beforeAll(async ({ browser }) => {
-    test.setTimeout(240_000);
-    requireDevServer(test);
-    // A throwaway customer: the promo check is limited to 15 per 10 minutes PER USER, and these quotes would use
-    // up the demo customer's share (promo-showcase.spec.ts applies a chip as the demo customer right after).
-    demo = (await withSignInRetry(() => signUpFresh(browser, "rnd"))).ctx;
-    const page = await (await browser.newContext()).newPage();
-    try {
-      ref = await learnQuote(page);
-    } finally {
-      await page.context().close();
-    }
-    await promo("P15", "percent", 15);
-    await promo("P1", "percent", 1);
-    await promo("P99", "percent", 99);
-    await promo("P33", "percent", 33);
-    await promo("P100", "percent", 100);
-    await promo("FIX", "fixed", 5000);
-    await promo("FREE", "free_delivery", 0);
-    await promo("MIN", "percent", 10, 2000);
-  });
-
-  // Prices come from the seed: the-menthe-timimoun 250, mhalbi-fleur-oranger 450, kesra-khobz-dar 850, makrout 1600, rechta 2600.
-  const CASES: { name: string; lines: { slug: string; quantity: number }[]; tag: string; subtotal: number; discount: number }[] = [
-    { name: "15 % of 250 DA is 37.5, floored to 37 (not 38)", lines: [{ slug: "the-menthe-timimoun", quantity: 1 }], tag: "P15", subtotal: 250, discount: 37 },
-    { name: "15 % of 450 DA is 67.5, floored to 67", lines: [{ slug: "mhalbi-fleur-oranger", quantity: 1 }], tag: "P15", subtotal: 450, discount: 67 },
-    { name: "1 % of 250 DA is 2.5, floored to 2", lines: [{ slug: "the-menthe-timimoun", quantity: 1 }], tag: "P1", subtotal: 250, discount: 2 },
-    { name: "99 % of 250 DA is 247.5, floored to 247", lines: [{ slug: "the-menthe-timimoun", quantity: 1 }], tag: "P99", subtotal: 250, discount: 247 },
-    { name: "33 % of 850 DA is 280.5, floored to 280", lines: [{ slug: "kesra-khobz-dar", quantity: 1 }], tag: "P33", subtotal: 850, discount: 280 },
-    { name: "33 % of 1 600 DA is exactly 528", lines: [{ slug: "makrout-el-louz-dziriettes", quantity: 1 }], tag: "P33", subtotal: 1600, discount: 528 },
-    { name: "33 % of 2 x 450 + 250 DA (1 150) is 379.5, floored to 379", lines: [{ slug: "mhalbi-fleur-oranger", quantity: 2 }, { slug: "the-menthe-timimoun", quantity: 1 }], tag: "P33", subtotal: 1150, discount: 379 },
-    { name: "100 % takes the whole subtotal (never more)", lines: [{ slug: "the-menthe-timimoun", quantity: 1 }], tag: "P100", subtotal: 250, discount: 250 },
-    { name: "a fixed 5 000 DA code is capped at the subtotal", lines: [{ slug: "the-menthe-timimoun", quantity: 1 }], tag: "FIX", subtotal: 250, discount: 250 },
-  ];
-
-  for (const c of CASES) {
-    test(c.name, async () => {
-      const q = await ask(c.lines, codes[c.tag]);
-      expect(q.promo, JSON.stringify(q.promo)).toMatchObject({ code: codes[c.tag], status: "applied" });
-      expect(q.subtotal).toBe(c.subtotal);
-      expect(q.discount).toBe(c.discount);
-      // total = subtotal + delivery fee - discount, all integers (dinars have no decimals).
-      expect(q.total).toBe(q.subtotal + (q.deliveryFee ?? 0) - q.discount);
-      expect(Number.isInteger(q.discount) && Number.isInteger(q.total)).toBe(true);
-      expect(q.total).toBeGreaterThanOrEqual(0);
-    });
-  }
-
-  test("a free-delivery code waives exactly the zone fee below the threshold, and nothing above it", async () => {
-    const below = await ask([{ slug: "the-menthe-timimoun", quantity: 1 }], codes.FREE);
-    expect(below.promo?.status).toBe("applied");
-    expect(below.deliveryFee).toBe(600);
-    expect(below.discount).toBe(600);
-    expect(below.total).toBe(250);
-    const above = await ask([{ slug: "rechta-imperiale", quantity: 2 }], codes.FREE);
-    expect(above.deliveryFee, "over the threshold the fee is already 0").toBe(0);
-    expect(above.discount).toBe(0);
-  });
-
-  test("a code below its minimum subtotal is refused with a French message and no discount", async () => {
-    const q = await ask([{ slug: "the-menthe-timimoun", quantity: 1 }], codes.MIN);
-    expect(q.discount).toBe(0);
-    expect(q.promo?.status).toBe("invalid");
-    expect(q.promo?.message).toMatch(/valable dès/);
-    const ok = await ask([{ slug: "rechta-imperiale", quantity: 1 }], codes.MIN);
-    expect(ok.promo?.status).toBe("applied");
-    expect(ok.discount).toBe(260);
-  });
-
-  test("the checkout shows the very discount and total the server quotes (floor, not round)", async () => {
-    const page = await demo.newPage();
-    try {
-      await seedCart(page, [{ slug: "the-menthe-timimoun", quantity: 1 }]);
-      await page.goto("/commande", { waitUntil: "load" });
-      await page.getByLabel("Commune").selectOption({ label: "Hydra / Sidi Yahia" });
-      await quoteSettled(page);
-      await page.getByRole("button", { name: /J'ai un code promo/ }).first().click();
-      await page.getByLabel("Code promo").fill(codes.P15);
-      await page.getByRole("button", { name: "Appliquer" }).click();
-      await expect.poll(async () => (await readTotals(page)).discount, { timeout: 20_000 }).toBe(37);
-      const t = await readTotals(page);
-      expect(t).toMatchObject({ subtotal: 250, fee: 600, discount: 37, total: 813 });
-    } finally {
-      await page.close();
-    }
-  });
 });
 
 // ---------------------------------------------------------------------------- uploads authorization
