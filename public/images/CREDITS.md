@@ -37,4 +37,6 @@ Stock photos from Wikimedia Commons, resized to 1600 px or less. They illustrate
 | `images/menu/makloub-viande-hachee.jpg` | [Calzone St jacque.JPG](https://commons.wikimedia.org/wiki/File:Calzone_St_jacque.JPG) | Mario56 | CC BY-SA 3.0 |
 | `images/menu/makloub-mixte.jpg` | [Calzone Tradition.JPG](https://commons.wikimedia.org/wiki/File:Calzone_Tradition.JPG) | Mario56 | CC BY-SA 3.0 |
 | `images/menu/makloub-du-chef.jpg` | [Calzone Tradition + poivrons.JPG](https://commons.wikimedia.org/wiki/File:Calzone_Tradition_%2B_poivrons.JPG) | Mario56 | CC BY-SA 3.0 |
+| `images/menu/poutine-viande-hachee.jpg` | [Breakfast poutine with hollandaise spiced ground beef, mushrooms, caramelized onions & cheese mix with a poached egg.jpg](https://commons.wikimedia.org/wiki/File:Breakfast_poutine_with_hollandaise_spiced_ground_beef,_mushrooms,_caramelized_onions_%26_cheese_mix_with_a_poached_egg.jpg) | Kaush949 | CC BY-SA 4.0 |
+| `images/menu/poutine-mixte.jpg` | [Classic Poutine (7755629742).jpg](https://commons.wikimedia.org/wiki/File:Classic_Poutine_(7755629742).jpg) | Jen Arrr | CC BY-SA 2.0 |
 | `images/auth-bg.jpg` | [Wood-fired Pizza Oven at Baronessa Italian Restaurant.jpg](https://commons.wikimedia.org/wiki/File:Wood-fired_Pizza_Oven_at_Baronessa_Italian_Restaurant.jpg) | Zacatillo1 | CC BY-SA 4.0 |

@@ -78,8 +78,8 @@ export const PRODUCTS: SeedProduct[] = [
   sandwich("Sandwich Viande Hachée", "Viande hachée", 400, "Sandwich à la viande hachée."),
 
   poutine("Poutine Poulet", "Poulet", 500, "Frites dorées, sauce généreuse, poulet et fromage fondant.", { popularityBaseline: 9 }),
-  poutine("Poutine Viande Hachée", "Viande hachée", 600, "Frites dorées, sauce généreuse, viande hachée et fromage fondant."),
-  poutine("Poutine Mixte", "Mixte", 700, "Frites dorées, sauce généreuse, poulet, viande hachée et fromage fondant.", { popularityBaseline: 7 }),
+  poutine("Poutine Viande Hachée", "Viande hachée", 600, "Frites dorées, sauce généreuse, viande hachée et fromage fondant.", { images: ["/images/menu/poutine-viande-hachee.jpg"] }),
+  poutine("Poutine Mixte", "Mixte", 700, "Frites dorées, sauce généreuse, poulet, viande hachée et fromage fondant.", { images: ["/images/menu/poutine-mixte.jpg"], popularityBaseline: 7 }),
 
   burger("Burger Chicken", "Chicken", 300, "Burger au poulet.", { popularityBaseline: 5 }),
   burger("Burger Viande Hachée", "Viande hachée", 350, "Burger à la viande hachée."),
