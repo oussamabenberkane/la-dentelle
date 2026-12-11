@@ -80,8 +80,8 @@ function build() {
     },
 
     account: {
-      // A Google sign-in with the email of an existing account links to it (Google verifies emails).
-      accountLinking: { enabled: true, trustedProviders: ["google"] },
+      // Google can verify an existing password account's email while linking it.
+      accountLinking: { enabled: true, requireLocalEmailVerified: false },
     },
 
     user: {
