@@ -20,7 +20,7 @@ test("an existing account must authenticate before Google can be linked", async 
   await expect(page.getByRole("link", { name: "Mot de passe oublié ?" })).toHaveAttribute("href", "/connexion?mode=oubli");
 });
 
-test("password recovery starts explicit Google linking and preserves the admin destination", async ({ page }) => {
+test("Google linking returns directly to the admin destination", async ({ page }) => {
   const requests: string[] = [];
   await page.route("**/api/auth/sign-in/email", async (route) => {
     requests.push("password");
@@ -31,7 +31,7 @@ test("password recovery starts explicit Google linking and preserves the admin d
     requests.push("link");
     expect(route.request().postDataJSON()).toMatchObject({
       provider: "google",
-      callbackURL: "/admin/connexion?next=%2Fadmin%2Fcommandes",
+      callbackURL: "/api/auth/complete-google-link?next=%2Fadmin%2Fcommandes",
       errorCallbackURL: "/admin/connexion?error=account_not_linked&next=%2Fadmin%2Fcommandes",
     });
     // Stand in for Google's authorization URL; no real Google identity is used by this test.

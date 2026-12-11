@@ -37,8 +37,7 @@ export function SignInPanel({ next, errorMessage, accountNotLinked, devLogin, si
       }
       const result = await authClient.linkSocial({
         provider: "google",
-        // A subsequent Google sign-in also refreshes the local email verification flag.
-        callbackURL: `/admin/connexion?next=${encodeURIComponent(next)}`,
+        callbackURL: `/api/auth/complete-google-link?next=${encodeURIComponent(next)}`,
         errorCallbackURL: `/admin/connexion?error=account_not_linked&next=${encodeURIComponent(next)}`,
       });
       if (result.error) {
@@ -105,7 +104,7 @@ export function SignInPanel({ next, errorMessage, accountNotLinked, devLogin, si
             <FormError message={error} />
             {signedInAsCustomer && (
               <div className="rounded-lg bg-secondary-container/50 px-3 py-2 text-body-sm text-on-secondary-fixed">
-                <p>Votre session n&apos;a pas encore accès à l&apos;espace équipe. Si vous venez de lier votre compte, continuez avec Google pour terminer la connexion.</p>
+                <p>Votre session n&apos;a pas accès à l&apos;espace équipe. Utilisez le compte Google autorisé par le restaurant.</p>
                 <Btn size="sm" variant="secondary" className="mt-2" loading={pending === "out"} onClick={signOut}>
                   Changer de compte
                 </Btn>
@@ -120,7 +119,7 @@ export function SignInPanel({ next, errorMessage, accountNotLinked, devLogin, si
                 void linkGoogle();
               }}>
                 <h2 className="text-label-lg font-bold text-on-surface">Lier votre compte Google</h2>
-                <p className="text-body-sm text-on-surface-variant">Saisissez les identifiants de votre compte existant, puis choisissez le compte Google avec la même adresse email. Une fois lié, continuez avec Google pour accéder à votre espace.</p>
+                <p className="text-body-sm text-on-surface-variant">Confirmez une seule fois votre compte existant, puis choisissez le compte Google avec la même adresse email. Vous serez connecté automatiquement.</p>
                 <InputField label="Adresse email du compte existant" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} disabled={pending !== null} />
                 <InputField label="Mot de passe du compte existant" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} disabled={pending !== null} />
                 <Link href="/connexion?mode=oubli" className="inline-block py-2 text-body-sm text-primary underline">Mot de passe oublié ?</Link>
