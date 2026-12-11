@@ -34,22 +34,32 @@ export function useAddToCart() {
   };
 }
 
-/** Round "+" button. Dishes sold in several sizes open their page to pick one. */
-export function AddToCartButton({ product, className }: { product: DishRef; className?: string }) {
+/** `wide` = full-width button (tablet and desktop cards), `pill` = small pill (phone cards). */
+export function AddToCartButton({ product, variant = "wide", className }: { product: DishRef; variant?: "wide" | "pill"; className?: string }) {
   const t = useT();
   const add = useAddToCart();
   const [added, setAdded] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
-  const classes = cn(
-    "z-10 grid size-9 place-items-center rounded-full bg-primary text-on-primary shadow-float transition-[background-color,transform] hover:bg-primary-container active:scale-90",
-    className,
-  );
+  const soldOut = isSoldOut(product);
+  const size = variant === "wide" ? "h-10 w-full gap-1.5 rounded-xl px-4 text-label-md" : "h-8 gap-1 rounded-full px-3 text-[11px]";
+  const base = cn("relative z-10 inline-flex shrink-0 items-center justify-center font-bold whitespace-nowrap transition-[background-color,transform] active:scale-95", size, className);
+  const icon = variant === "wide" ? 18 : 15;
+
+  if (soldOut) {
+    return (
+      <button type="button" disabled aria-label={t("{name}: épuisé aujourd'hui", { name: product.name })} className={cn(base, "cursor-not-allowed bg-surface-container-high text-on-surface-variant")}>
+        <Icon name="block" size={icon} />
+        {t("Épuisé")}
+      </button>
+    );
+  }
 
   if (product.sizes?.length) {
     return (
-      <Link href={`/menu/${product.slug}`} aria-label={t("Choisir la taille de {name}", { name: product.name })} className={classes}>
-        <Icon name="add" size={22} />
+      <Link href={`/menu/${product.slug}`} aria-label={t("Choisir la taille de {name}", { name: product.name })} className={cn(base, "bg-primary-container text-on-primary hover:bg-primary")}>
+        <Icon name="add" size={icon} />
+        {t("Choisir")}
       </Link>
     );
   }
@@ -66,9 +76,10 @@ export function AddToCartButton({ product, className }: { product: DishRef; clas
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => setAdded(false), 1200);
       }}
-      className={classes}
+      className={cn(base, "text-on-primary", added ? "bg-primary" : "bg-primary-container hover:bg-primary")}
     >
-      <Icon name={added ? "check" : "add"} size={22} />
+      <Icon name={added ? "check" : "add"} size={icon} />
+      {added ? t("Ajouté") : t("Ajouter")}
     </button>
   );
 }

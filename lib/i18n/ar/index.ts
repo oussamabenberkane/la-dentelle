@@ -2,6 +2,7 @@ import type { Dictionary } from "../translate";
 
 /** Arabic, keyed by the French source string (see ../translate.ts). */
 export const ar: Dictionary = {
+  "{name}: épuisé aujourd'hui": "{name}: نفد اليوم",
   "Aujourd'hui": "اليوم",
   "7 jours": "7 أيام",
   "30 jours": "30 يوماً",

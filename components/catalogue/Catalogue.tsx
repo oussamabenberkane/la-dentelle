@@ -209,7 +209,7 @@ export function CatalogueSkeleton() {
       <div className="mb-5 h-11 max-w-md animate-pulse rounded-full bg-surface-container" />
       <div className={PRODUCT_GRID}>
         {Array.from({ length: 9 }).map((_, i) => (
-          <div key={i} className="h-28 animate-pulse rounded-2xl bg-surface-container" />
+          <div key={i} className="h-44 animate-pulse rounded-[20px] bg-surface-container sm:h-64 sm:rounded-2xl" />
         ))}
       </div>
     </div>

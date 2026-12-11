@@ -89,7 +89,7 @@ Page …
 
 Mobile-first, photo-led, little text.
 
-- **Cards:** one delivery-app row card (`components/product/ProductCard.tsx`) everywhere: 1 column on phones, 2 from 640 px, 3 from 1024 px. Same height with or without a photo.
+- **Cards:** photo on top. Compact 2-up card on phones, framed card with a full-width add button from 640 px. Columns follow the width (`PRODUCT_GRID`, auto-fill with a minimum card width), so tablets and in-between window sizes keep cards between ~140 and ~230 px wide.
 - **Hero:** headline, one button, one photo. Nothing is printed over the photo.
 - **Navigation:** Accueil, La carte, Suivi. Account, cart and language sit beside it.
 - **Menu page:** search plus one "Filtres" button. Category, preferences and sort live in a bottom sheet (phone) or side panel (desktop). Applied filters show as removable chips.
