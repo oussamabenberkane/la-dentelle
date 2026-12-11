@@ -69,6 +69,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   email_not_found: "Ce service ne nous a pas transmis votre adresse email : utilisez l'inscription par email.",
   access_denied: "Connexion annulée.",
   account_not_linked: "Un compte existe déjà avec cet email : connectez-vous avec votre mot de passe.",
+  LINKING_DIFFERENT_EMAILS_NOT_ALLOWED: "Choisissez le compte Google avec la même adresse email que votre compte existant.",
+  email_does_not_match: "Choisissez le compte Google avec la même adresse email que votre compte existant.",
   unable_to_create_user: "Impossible de créer le compte. Réessayez.",
   signup_disabled: "Impossible de créer le compte. Réessayez.",
 };

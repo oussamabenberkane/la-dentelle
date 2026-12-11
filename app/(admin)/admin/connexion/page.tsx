@@ -28,6 +28,7 @@ async function SignIn({ searchParams }: { searchParams: Promise<{ next?: string;
     <SignInPanel
       next={next}
       errorMessage={error ? authErrorMessage(error) : null}
+      accountNotLinked={error === "account_not_linked"}
       devLogin={isDevStaffLoginAllowed()}
       signedInAsCustomer={Boolean(viewer && !viewer.staff)}
     />

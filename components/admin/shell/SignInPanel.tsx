@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { authClient, devStaffSignIn, staffGoogleSignIn } from "@/lib/auth-client";
+import { authClient, authErrorMessage, devStaffSignIn, staffGoogleSignIn } from "@/lib/auth-client";
 import { Btn } from "@/components/admin/ui/Btn";
 import { FormError, InputField } from "@/components/admin/ui/Fields";
 
@@ -15,11 +16,41 @@ const DEV_ACCOUNTS = [
 ];
 
 /** Staff sign-in: Google (allowlist) and, in development only, an email-only login for the seeded accounts. */
-export function SignInPanel({ next, errorMessage, devLogin, signedInAsCustomer }: { next: string; errorMessage: string | null; devLogin: boolean; signedInAsCustomer: boolean }) {
+export function SignInPanel({ next, errorMessage, accountNotLinked, devLogin, signedInAsCustomer }: { next: string; errorMessage: string | null; accountNotLinked: boolean; devLogin: boolean; signedInAsCustomer: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(errorMessage);
-  const [pending, setPending] = useState<"google" | "dev" | "out" | null>(null);
+  const [pending, setPending] = useState<"google" | "link" | "dev" | "out" | null>(null);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const linkGoogle = async () => {
+    setError(null);
+    setPending("link");
+    try {
+      // Prove ownership of the existing account before explicitly attaching Google.
+      const signIn = await authClient.signIn.email({ email: email.trim(), password });
+      setPassword("");
+      if (signIn.error) {
+        setError(authErrorMessage(signIn.error));
+        setPending(null);
+        return;
+      }
+      const result = await authClient.linkSocial({
+        provider: "google",
+        // A subsequent Google sign-in also refreshes the local email verification flag.
+        callbackURL: `/admin/connexion?next=${encodeURIComponent(next)}`,
+        errorCallbackURL: `/admin/connexion?error=account_not_linked&next=${encodeURIComponent(next)}`,
+      });
+      if (result.error) {
+        setError(authErrorMessage(result.error));
+        setPending(null);
+      }
+    } catch {
+      setPassword("");
+      setError("La liaison avec Google a échoué. Réessayez dans un instant.");
+      setPending(null);
+    }
+  };
 
   const google = async () => {
     setError(null);
@@ -74,7 +105,7 @@ export function SignInPanel({ next, errorMessage, devLogin, signedInAsCustomer }
             <FormError message={error} />
             {signedInAsCustomer && (
               <div className="rounded-lg bg-secondary-container/50 px-3 py-2 text-body-sm text-on-secondary-fixed">
-                <p>Vous êtes connecté avec un compte client, qui n&apos;a pas accès à l&apos;espace équipe.</p>
+                <p>Votre session n&apos;a pas encore accès à l&apos;espace équipe. Si vous venez de lier votre compte, continuez avec Google pour terminer la connexion.</p>
                 <Btn size="sm" variant="secondary" className="mt-2" loading={pending === "out"} onClick={signOut}>
                   Changer de compte
                 </Btn>
@@ -83,6 +114,19 @@ export function SignInPanel({ next, errorMessage, devLogin, signedInAsCustomer }
             <Btn variant="primary" className="w-full" icon="login" loading={pending === "google"} disabled={pending !== null && pending !== "google"} onClick={google}>
               Continuer avec Google
             </Btn>
+            {accountNotLinked && (
+              <form className="space-y-3 rounded-xl border border-outline-variant p-4" onSubmit={(event) => {
+                event.preventDefault();
+                void linkGoogle();
+              }}>
+                <h2 className="text-label-lg font-bold text-on-surface">Lier votre compte Google</h2>
+                <p className="text-body-sm text-on-surface-variant">Saisissez les identifiants de votre compte existant, puis choisissez le compte Google avec la même adresse email. Une fois lié, continuez avec Google pour accéder à votre espace.</p>
+                <InputField label="Adresse email du compte existant" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} disabled={pending !== null} />
+                <InputField label="Mot de passe du compte existant" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} disabled={pending !== null} />
+                <Link href="/connexion?mode=oubli" className="inline-block py-2 text-body-sm text-primary underline">Mot de passe oublié ?</Link>
+                <Btn type="submit" variant="secondary" className="w-full" loading={pending === "link"} disabled={pending !== null}>Vérifier et lier Google</Btn>
+              </form>
+            )}
           </div>
 
           {devLogin && (
