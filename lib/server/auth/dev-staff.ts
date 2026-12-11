@@ -10,7 +10,7 @@ import { DEV_STAFF_DOMAIN, isDevStaffLoginAllowed } from "./staff";
 
 /**
  * DEVELOPMENT-ONLY staff sign-in by email (no password, no Google): `POST /api/auth/dev-staff/sign-in`
- * with `{ "email": "manager@dev.local" }`.
+ * with `{ "email": "admin@dev.local" }`.
  *
  * It is impossible to enable in production:
  *  1. `getAuth()` only registers this plugin when `isDevStaffLoginAllowed()` is true

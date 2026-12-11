@@ -21,13 +21,13 @@ import { getDb, type Tx } from "@/lib/server/db";
 import { env } from "@/lib/server/env";
 
 /**
- * Staff management (`staff:manage`, owner only). Staff sign in with Google: inviting someone adds
+ * Staff management (`staff:manage`, admins only). Staff sign in with Google: inviting someone adds
  * their email to the allowlist; the row is linked to their account at their first sign-in.
  * Every change writes the audit log in the same transaction.
  */
 
-const LAST_OWNER =
-  "Il doit rester au moins un propriétaire actif. Nommez d'abord un autre propriétaire.";
+const LAST_ADMIN =
+  "Il doit rester au moins un administrateur actif. Nommez d'abord un autre administrateur.";
 
 async function ownerEmail(): Promise<string | null> {
   try {
@@ -37,10 +37,10 @@ async function ownerEmail(): Promise<string | null> {
   }
 }
 
-/** Locks the active owners and returns how many remain active (serialises concurrent demotions). */
-async function lockedActiveOwnerIds(tx: Tx): Promise<string[]> {
+/** Locks the active admins and returns their ids (serialises concurrent demotions). */
+async function lockedActiveAdminIds(tx: Tx): Promise<string[]> {
   const rows = await tx.execute<{ id: string }>(
-    sql`select id from ${staffMembers} where role = 'owner' and active = true for update`,
+    sql`select id from ${staffMembers} where role = 'admin' and active = true for update`,
   );
   return rows.rows.map((r) => r.id);
 }
@@ -96,15 +96,15 @@ export async function updateStaffRole(input: UpdateStaffRoleInput): Promise<Acti
     const bootstrap = await ownerEmail();
 
     const outcome = await getDb().transaction(async (tx) => {
-      const owners = await lockedActiveOwnerIds(tx);
+      const admins = await lockedActiveAdminIds(tx);
       const [target] = await tx.select().from(staffMembers).where(eq(staffMembers.id, id)).limit(1);
       if (!target) return { row: null, failure: fail("NOT_FOUND", "Membre introuvable.") };
       if (target.role === role) return { row: target, failure: null };
-      if (target.role === "owner") {
+      if (target.role === "admin") {
         if (bootstrap && target.email === bootstrap) {
-          return { row: null, failure: fail("CONFLICT", "Ce compte est le propriétaire principal (défini par l'hébergeur) : son rôle ne peut pas changer ici.") };
+          return { row: null, failure: fail("CONFLICT", "Ce compte est l'administrateur principal (défini par l'hébergeur) : son rôle ne peut pas changer ici.") };
         }
-        if (target.active && owners.length <= 1) return { row: null, failure: fail("CONFLICT", LAST_OWNER) };
+        if (target.active && admins.length <= 1) return { row: null, failure: fail("CONFLICT", LAST_ADMIN) };
       }
       const [row] = await tx
         .update(staffMembers)
@@ -137,15 +137,15 @@ export async function setStaffActive(input: SetStaffActiveInput): Promise<Action
     const bootstrap = await ownerEmail();
 
     const outcome = await getDb().transaction(async (tx) => {
-      const owners = await lockedActiveOwnerIds(tx);
+      const admins = await lockedActiveAdminIds(tx);
       const [target] = await tx.select().from(staffMembers).where(eq(staffMembers.id, id)).limit(1);
       if (!target) return { row: null, failure: fail("NOT_FOUND", "Membre introuvable.") };
       if (target.active === active) return { row: target, failure: null };
-      if (!active && target.role === "owner") {
+      if (!active && target.role === "admin") {
         if (bootstrap && target.email === bootstrap) {
-          return { row: null, failure: fail("CONFLICT", "Ce compte est le propriétaire principal (défini par l'hébergeur) : il ne peut pas être désactivé ici.") };
+          return { row: null, failure: fail("CONFLICT", "Ce compte est l'administrateur principal (défini par l'hébergeur) : il ne peut pas être désactivé ici.") };
         }
-        if (owners.length <= 1) return { row: null, failure: fail("CONFLICT", LAST_OWNER) };
+        if (admins.length <= 1) return { row: null, failure: fail("CONFLICT", LAST_ADMIN) };
       }
       const [row] = await tx
         .update(staffMembers)

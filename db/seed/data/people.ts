@@ -51,8 +51,7 @@ export const AMINE = {
 
 /** Dev-only staff (never seeded in production). Sign in with ALLOW_DEV_STAFF_LOGIN=true. */
 export const DEV_STAFF = [
-  { key: "manager", email: "manager@dev.local", role: "manager", displayName: "Gérant (dev)", phone: null, vehicle: null },
-  { key: "kitchen", email: "cuisine@dev.local", role: "kitchen", displayName: "Cuisine (dev)", phone: null, vehicle: null },
+  { key: "admin", email: "admin@dev.local", role: "admin", displayName: "Admin (dev)", phone: null, vehicle: null },
   {
     key: "courier",
     email: "livreur@dev.local",

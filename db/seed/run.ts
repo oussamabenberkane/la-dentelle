@@ -201,17 +201,17 @@ async function seedContent(tx: SeedTx) {
     .onConflictDoNothing();
 }
 
-/** Returns the staff ids by dev key (courier/manager/kitchen) when they were seeded. */
+/** Returns the staff ids by dev key (admin/courier) when they were seeded. */
 async function seedStaff(tx: SeedTx, opts: SeedOptions) {
-  const ids: Partial<Record<"manager" | "kitchen" | "courier", string>> = {};
+  const ids: Partial<Record<"admin" | "courier", string>> = {};
 
   const ownerEmail = opts.ownerEmail?.trim().toLowerCase();
   if (ownerEmail) {
     await tx
       .insert(staffMembers)
-      .values({ id: seedUuid("staff:owner"), email: ownerEmail, role: "owner", displayName: "Propriétaire", active: true })
-      // The owner always keeps the owner role, even if the row existed already.
-      .onConflictDoUpdate({ target: staffMembers.email, set: { role: "owner", active: true } });
+      .values({ id: seedUuid("staff:owner"), email: ownerEmail, role: "admin", displayName: "Administrateur", active: true })
+      // The owner always keeps the admin role, even if the row existed already.
+      .onConflictDoUpdate({ target: staffMembers.email, set: { role: "admin", active: true } });
     opts.log("owner staff row ensured for OWNER_EMAIL");
   } else {
     opts.log("WARNING: OWNER_EMAIL is not set, no owner row created. Set it in .env.local and re-run db:seed.");

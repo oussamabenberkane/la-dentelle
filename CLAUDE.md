@@ -115,4 +115,4 @@ The admin is a **tool surface**: clarity, density and speed come before decorati
 - Never commit `.env*` files except `.env.example`.
 
 ## Demo data
-Seed customer: Amine Benali, email `amine.benali@example.dz`, password `dentelle2025`, phone `550 48 92 11` (phone OTP `123456` is removed with the mock). Seed orders `LD-84920` (en route), `LD-79102`, `LD-74311` (delivered), plus orders in every admin status. Staff seeds per role are described in `AGENT_AUTH.md`.
+Seed customer: Amine Benali, email `amine.benali@example.dz`, password `dentelle2025`, phone `550 48 92 11` (phone OTP `123456` is removed with the mock). Seed orders `LD-84920` (en route), `LD-79102`, `LD-74311` (delivered), plus orders in every admin status. Two staff roles: `admin` (everything) and `courier` (own deliveries); dev logins `admin@dev.local` and `livreur@dev.local`.

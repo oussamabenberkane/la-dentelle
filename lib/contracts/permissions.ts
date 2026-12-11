@@ -10,7 +10,7 @@ export const PERMISSIONS = [
   "orders:kitchen",
   "orders:assign",
   "orders:cancel",
-  /** Courier work on the orders assigned to them (owner/manager may override). */
+  /** Courier work on the orders assigned to them (an admin may override). */
   "deliveries:own",
   "catalogue:availability",
   "catalogue:write",
@@ -26,27 +26,8 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-const MANAGER: readonly Permission[] = [
-  "orders:read",
-  "orders:accept",
-  "orders:kitchen",
-  "orders:assign",
-  "orders:cancel",
-  "deliveries:own",
-  "catalogue:availability",
-  "catalogue:write",
-  "content:write",
-  "zones:write",
-  "settings:write",
-  "customers:read",
-  "reports:read",
-  "exports:read",
-];
-
 export const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
-  owner: [...MANAGER, "staff:manage", "audit:read"],
-  manager: MANAGER,
-  kitchen: ["orders:read", "orders:accept", "orders:kitchen", "catalogue:availability"],
+  admin: PERMISSIONS,
   courier: ["deliveries:own"],
 };
 

@@ -194,7 +194,7 @@ function DeliveryCard({
 /**
  * Courier screen (phone first). Lists the orders assigned to the signed-in staff member, starts GPS
  * sharing on pick-up and asks for the customer's handover code on delivery.
- * An owner/manager sees only their own assigned runs here (the full board is `/admin/commandes`).
+ * An admin sees only their own assigned runs here (the full board is `/admin/commandes`).
  */
 export function CourierView({ initial, staffId, focusId }: { initial: OrderBoardDTO | null; staffId: string; focusId?: string }) {
   const { board, status, lastOkAt, refresh, patchOrder } = useOrderFeed({ initial });

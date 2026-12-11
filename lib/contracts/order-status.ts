@@ -80,7 +80,7 @@ export interface TransitionRule {
   action: string;
   /** For `deliveries:own`: the actor must be the order's assigned courier... */
   requiresAssignedCourier: boolean;
-  /** ...unless their role is listed here (owner / manager override). */
+  /** ...unless their role is listed here (admin override). */
   overrideRoles: readonly StaffRole[];
   /** A reason is always required (refuse, cancel). */
   reasonRequired: boolean;
@@ -115,7 +115,7 @@ export const TRANSITIONS: readonly TransitionRule[] = [
     permission: "deliveries:own",
     action: "Partir en livraison",
     requiresAssignedCourier: true,
-    overrideRoles: ["owner", "manager"],
+    overrideRoles: ["admin"],
   }),
   rule({
     from: "en_route",
@@ -123,7 +123,7 @@ export const TRANSITIONS: readonly TransitionRule[] = [
     permission: "deliveries:own",
     action: "Confirmer la livraison",
     requiresAssignedCourier: true,
-    overrideRoles: ["owner", "manager"],
+    overrideRoles: ["admin"],
     overrideReasonRequired: true,
     requiresHandoverCode: true,
   }),
@@ -146,7 +146,7 @@ export function transitionsFrom(from: OrderStatus): TransitionRule[] {
 }
 
 /**
- * Courier assignment is not a status change: `orders:assign` (owner, manager) at any time before
+ * Courier assignment is not a status change: `orders:assign` (admin) at any time before
  * `en_route`. Unassigning follows the same rule.
  */
 export const ASSIGNABLE_STATUSES = ["en_attente", "confirmee", "preparation", "prete"] as const satisfies readonly OrderStatus[];

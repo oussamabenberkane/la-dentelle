@@ -14,7 +14,7 @@ export const guestToken = (orderId: string) => `dev-guest-token-${orderId}`;
 export interface OrderSeedContext {
   now: number;
   /** Staff ids by dev key; empty in production (events then use the `system` actor). */
-  staff: Partial<Record<"manager" | "kitchen" | "courier", string>>;
+  staff: Partial<Record<"admin" | "courier", string>>;
   amineId: string;
   /** Needed to hash guest tokens; guest orders get no token (and a warning) without it. */
   guestSecret: string | undefined;
@@ -129,7 +129,7 @@ function eventsFor(o: SeedOrder, createdAt: number, ctx: OrderSeedContext) {
         ? { actorKind: "customer" as const, actorUserId: ctx.amineId, actorStaffId: null }
         : { actorKind: "guest" as const, actorUserId: null, actorStaffId: null };
     }
-    const key = status === "confirmee" ? "manager" : status === "preparation" || status === "prete" ? "kitchen" : "courier";
+    const key = status === "confirmee" || status === "preparation" || status === "prete" ? "admin" : "courier";
     const staffId = ctx.staff[key];
     return staffId
       ? { actorKind: "staff" as const, actorUserId: null, actorStaffId: staffId }

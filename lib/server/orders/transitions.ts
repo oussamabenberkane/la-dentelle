@@ -16,7 +16,7 @@ import { safeEqual } from "./tokens";
  * - one transaction, the order row locked (`for update`) and re-read, so two staff accepting the same
  *   order, or a step skipped, can never both succeed;
  * - `TRANSITIONS` (lib/contracts/order-status.ts) decides what is allowed and which permission it needs;
- * - the courier rules (assigned courier, owner/manager override with a reason, handover code) live here;
+ * - the courier rules (assigned courier, admin override with a reason, handover code) live here;
  * - it writes `order_events` and the audit log, sets the timestamps/ETA,
  * and returns what the action needs to invalidate tags and send the email.
  */
@@ -30,7 +30,7 @@ class Abort extends Error {
 export interface TransitionExtra {
   /** `en_attente → confirmee`: minutes from now until delivery. */
   etaMinutes?: number;
-  /** Refusal / cancellation reason, or the override reason when a manager delivers for a courier. */
+  /** Refusal / cancellation reason, or the override reason when an admin delivers for a courier. */
   reason?: string;
   /** `en_route → livree`: the code the customer gives the courier. */
   handoverCode?: string;
@@ -44,7 +44,7 @@ export interface TransitionResult {
   userId: string | null;
   /** True when the order has an email address (a status email may be sent). */
   hasEmail: boolean;
-  /** An owner/manager acted on a delivery step on behalf of the assigned courier. */
+  /** An admin acted on a delivery step on behalf of the assigned courier. */
   override: boolean;
 }
 

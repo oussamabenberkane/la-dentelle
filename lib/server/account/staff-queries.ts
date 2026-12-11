@@ -30,7 +30,7 @@ export async function listStaff(): Promise<StaffMemberDTO[]> {
     .from(staffMembers)
     .orderBy(
       sql`${staffMembers.active} desc`,
-      sql`array_position(array['owner','manager','kitchen','courier'], ${staffMembers.role}::text)`,
+      sql`array_position(array['admin','courier'], ${staffMembers.role}::text)`,
       asc(staffMembers.displayName),
     );
   return rows.map(toStaffDTO);

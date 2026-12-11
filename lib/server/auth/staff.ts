@@ -88,7 +88,7 @@ export async function isEmailAllowlisted(email: string): Promise<boolean> {
 let ownerEnsured: Promise<void> | undefined;
 
 /**
- * Ensures `OWNER_EMAIL` is an active owner (bootstrap / break-glass). Idempotent, once per instance.
+ * Ensures `OWNER_EMAIL` is an active admin (bootstrap / break-glass). Idempotent, once per instance.
  * Does nothing when the variable is empty (dev) or the database is unreachable (logged).
  */
 export function ensureOwnerStaff(): Promise<void> {
@@ -98,12 +98,12 @@ export function ensureOwnerStaff(): Promise<void> {
       if (!ownerEmail) return;
       await getDb()
         .insert(staffMembers)
-        .values({ email: ownerEmail, role: "owner", active: true, displayName: "Propriétaire" })
+        .values({ email: ownerEmail, role: "admin", active: true, displayName: "Administrateur" })
         .onConflictDoUpdate({
           target: staffMembers.email,
-          set: { role: "owner", active: true },
-          // Only touch the row when it is not already an active owner.
-          setWhere: sql`${staffMembers.role} <> 'owner' or ${staffMembers.active} = false`,
+          set: { role: "admin", active: true },
+          // Only touch the row when it is not already an active admin.
+          setWhere: sql`${staffMembers.role} <> 'admin' or ${staffMembers.active} = false`,
         });
     } catch (err) {
       ownerEnsured = undefined;

@@ -40,7 +40,7 @@ export function AccessDenied({ homeHref = "/admin", homeLabel = "Retour à l'acc
   return (
     <ErrorState
       title="Accès refusé"
-      message={message ?? "Votre rôle ne donne pas accès à cet écran. Si c'est une erreur, demandez au propriétaire de modifier vos droits."}
+      message={message ?? "Votre rôle ne donne pas accès à cet écran. Si c'est une erreur, demandez à un administrateur de modifier vos droits."}
       action={
         <BtnLink href={homeHref} variant="primary" icon="home">
           {homeLabel}

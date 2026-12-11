@@ -16,7 +16,7 @@ const MAX_DIGITS = 4;
 /**
  * Numeric keypad for the customer's handover code (`deliverOrder`). 64 px keys, works with a physical
  * keyboard too. Server errors ("Code incorrect.", the rate-limit message) are shown as returned and the
- * digits are cleared so the courier can retype. `requireReason` is for an owner/manager delivering on
+ * digits are cleared so the courier can retype. `requireReason` is for an admin delivering on
  * behalf of the assigned courier (the server then requires a reason).
  */
 export function DeliverDialog({

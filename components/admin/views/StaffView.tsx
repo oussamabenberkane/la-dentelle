@@ -18,9 +18,7 @@ import { useAdminAction } from "@/components/admin/ui/use-admin-action";
 
 const ROLE_OPTIONS = STAFF_ROLES.map((r) => ({ value: r, label: STAFF_ROLE_LABEL[r] }));
 const ROLE_HINT: Record<StaffRole, string> = {
-  owner: "Accès complet, équipe et journal compris.",
-  manager: "Tout, sauf l'équipe et le journal.",
-  kitchen: "Commandes en cuisine et disponibilité des plats.",
+  admin: "Accès complet.",
   courier: "Uniquement ses livraisons.",
 };
 
@@ -125,7 +123,7 @@ function ActiveSwitch({ member, self }: { member: StaffMemberDTO; self: boolean 
 function InviteForm({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [role, setRole] = useState<StaffRole>("kitchen");
+  const [role, setRole] = useState<StaffRole>("courier");
   const [phone, setPhone] = useState("");
   const [vehicle, setVehicle] = useState("");
   const a = useAdminAction();

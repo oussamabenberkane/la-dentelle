@@ -267,7 +267,7 @@ export type PickUpOrderInput = z.input<typeof PickUpOrderInputSchema>;
 export const DeliverOrderInputSchema = z.object({
   id: orderIdSchema,
   handoverCode: z.string().trim().regex(/^\d{3,4}$/, "Le code de remise comporte 3 ou 4 chiffres."),
-  /** Required when an owner/manager delivers on behalf of the assigned courier. */
+  /** Required when an admin delivers on behalf of the assigned courier. */
   overrideReason: reasonSchema.optional(),
 });
 export type DeliverOrderInput = z.input<typeof DeliverOrderInputSchema>;

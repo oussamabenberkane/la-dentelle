@@ -308,13 +308,13 @@ async function clearAuthCookies() {
  * Orders are kept for accounting with their totals but lose every personal field; addresses,
  * sessions and sign-in methods are deleted; the user row becomes an anonymous tombstone
  * (`deleted_at` set, unusable email, no phone) so its email and phone can be reused.
- * Staff members cannot delete their account here (their allowlist row is managed by the owner).
+ * Staff members cannot delete their account here (their allowlist row is managed by an admin).
  */
 export async function deleteMyAccount(confirmation: string): Promise<ActionResult<{ redirectTo: string }>> {
   return guard(async () => {
     const viewer = await requireCustomer();
     if (viewer.staff) {
-      return fail("CONFLICT", "Un compte de l'équipe ne peut pas être supprimé ici. Demandez au propriétaire de le retirer de l'équipe.");
+      return fail("CONFLICT", "Un compte de l'équipe ne peut pas être supprimé ici. Demandez à un administrateur de le retirer de l'équipe.");
     }
     if (typeof confirmation !== "string" || confirmation.trim().toUpperCase() !== DELETE_ACCOUNT_CONFIRMATION) {
       return fail("VALIDATION", `Tapez ${DELETE_ACCOUNT_CONFIRMATION} pour confirmer la suppression.`, {

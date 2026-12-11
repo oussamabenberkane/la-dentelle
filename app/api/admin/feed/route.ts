@@ -6,7 +6,7 @@ import { getOrderBoard } from "@/lib/server/orders/board";
 
 /**
  * GET /api/admin/feed?since=<epoch ms of the previous serverTime>: the live order board, polled every
- * ~5 s. `orders:read` (owner, manager, kitchen) gets every active order; a courier (`deliveries:own`)
+ * ~5 s. `orders:read` (admin) gets every active order; a courier (`deliveries:own`)
  * only the orders assigned to them. Never cached.
  */
 const NO_STORE = { "Cache-Control": "no-store" } as const;

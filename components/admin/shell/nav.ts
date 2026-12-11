@@ -48,7 +48,7 @@ export function navFor(permissions: readonly Permission[]): NavItem[] {
 
 /** Where each role lands after signing in. */
 export function homeFor(role: StaffRole): string {
-  return role === "courier" ? "/admin/livraisons" : role === "kitchen" ? "/admin/commandes" : "/admin";
+  return role === "courier" ? "/admin/livraisons" : "/admin";
 }
 
 /** The four destinations of the phone's bottom bar, in priority order, filtered by role. */

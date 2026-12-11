@@ -60,7 +60,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Mot de passe invalide : 8 caractères minimum, dont au moins un chiffre.",
   PASSWORD_TOO_LONG: "Mot de passe trop long (128 caractères maximum).",
   RATE_LIMITED: "Trop de tentatives. Patientez un instant avant de réessayer.",
-  STAFF_NOT_ALLOWED: "Ce compte Google n'a pas accès à l'espace équipe. Contactez le propriétaire du restaurant.",
+  STAFF_NOT_ALLOWED: "Ce compte Google n'a pas accès à l'espace équipe. Contactez l'administrateur du restaurant.",
   EMAIL_NOT_FOUND: "Ce service ne nous a pas transmis votre adresse email : utilisez l'inscription par email.",
   email_not_found: "Ce service ne nous a pas transmis votre adresse email : utilisez l'inscription par email.",
   access_denied: "Connexion annulée.",

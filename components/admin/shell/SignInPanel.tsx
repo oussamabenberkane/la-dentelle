@@ -8,9 +8,7 @@ import { Btn } from "@/components/admin/ui/Btn";
 import { FormError, InputField } from "@/components/admin/ui/Fields";
 
 const DEV_ACCOUNTS = [
-  { email: "owner@dev.local", label: "Propriétaire" },
-  { email: "manager@dev.local", label: "Gérant" },
-  { email: "cuisine@dev.local", label: "Cuisine" },
+  { email: "admin@dev.local", label: "Administrateur" },
   { email: "livreur@dev.local", label: "Livreur" },
 ];
 
@@ -112,7 +110,7 @@ export function SignInPanel({ next, errorMessage, devLogin, signedInAsCustomer }
                   void dev();
                 }}
               >
-                <InputField label="Adresse email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="manager@dev.local" />
+                <InputField label="Adresse email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@dev.local" />
                 <Btn type="submit" variant="secondary" className="w-full" loading={pending === "dev"} disabled={!email.trim() || (pending !== null && pending !== "dev")}>
                   Se connecter
                 </Btn>

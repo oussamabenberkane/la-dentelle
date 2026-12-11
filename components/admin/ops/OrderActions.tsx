@@ -259,7 +259,7 @@ function AssignDialog({ open, order, couriers, canManageTeam, onClose, onDone }:
               Ajoutez un livreur dans Équipe
             </a>
           ) : (
-            "Demandez au propriétaire d'ajouter un livreur dans Équipe."
+            "Demandez à un administrateur d'ajouter un livreur dans Équipe."
           )}
         </p>
       ) : (
@@ -289,7 +289,7 @@ function AssignDialog({ open, order, couriers, canManageTeam, onClose, onDone }:
  * The actions a viewer may take on one order, as buttons plus the dialogs they open. Only transitions
  * allowed for the status AND the role are rendered (the server re-checks each of them).
  * `onChanged` runs after a successful action: the board refetches the feed, the detail page refreshes.
- * `detail` adds the owner/manager overrides (pick-up and delivery on behalf of the courier).
+ * `detail` adds the admin overrides (pick-up and delivery on behalf of the courier).
  */
 export function OrderActions({
   order,
@@ -336,7 +336,7 @@ export function OrderActions({
     if (res.ok) onChanged(order.id, { status: res.data.status });
   };
 
-  const isOverrideRole = viewer.role === "owner" || viewer.role === "manager";
+  const isOverrideRole = viewer.role === "admin";
   const isAssignedToMe = order.courier?.id === viewer.staffId;
   // A pending order is a yes/no decision first: assigning waits for the acceptance (the detail page allows it earlier).
   const assignable = canAssignCourier(s) && can("orders:assign") && (detail || s !== "en_attente");

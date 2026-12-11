@@ -5,9 +5,7 @@ import { displayPhoneSchema, emailSchema, nullableText, text, uuidSchema } from 
 export { STAFF_ROLES, type StaffRole };
 
 export const STAFF_ROLE_LABEL: Record<StaffRole, string> = {
-  owner: "Propriétaire",
-  manager: "Gérant",
-  kitchen: "Cuisine",
+  admin: "Administrateur",
   courier: "Livreur",
 };
 

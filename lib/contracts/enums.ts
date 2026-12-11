@@ -13,7 +13,7 @@ export type ChangePreference = (typeof CHANGE_PREFERENCES)[number];
 export const ADDRESS_ICONS = ["home", "work", "villa"] as const;
 export type AddressIcon = (typeof ADDRESS_ICONS)[number];
 
-export const STAFF_ROLES = ["owner", "manager", "kitchen", "courier"] as const;
+export const STAFF_ROLES = ["admin", "courier"] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 /**

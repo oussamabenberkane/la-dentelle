@@ -34,7 +34,7 @@ const FR = {
   signUpClosed: "Utilisez le formulaire d'inscription pour créer un compte.",
   profileClosed: "Modifiez votre profil depuis la page Mon compte.",
   weakPassword: "Mot de passe invalide : 8 caractères minimum, dont au moins un chiffre.",
-  staffNotAllowed: "Ce compte Google n'a pas accès à l'espace équipe. Contactez le propriétaire du restaurant.",
+  staffNotAllowed: "Ce compte Google n'a pas accès à l'espace équipe. Contactez l'administrateur du restaurant.",
 } as const;
 
 function build() {

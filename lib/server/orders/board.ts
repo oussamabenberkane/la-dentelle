@@ -9,7 +9,7 @@ import { getDb } from "../db";
 /**
  * Live board for polling (`GET /api/admin/feed`). Staff with `orders:read` see every active order; a
  * courier (`deliveries:own` only) sees only the orders assigned to them and never gets `newPendingIds`
- * (the alert is for the kitchen/manager).
+ * (the alert is for the admin).
  *
  * Cursor: send back the previous response's `serverTime` as `since`. `serverTime` is taken BEFORE the
  * queries and `since` is widened by a small overlap, so a clock skew between the app and the database
