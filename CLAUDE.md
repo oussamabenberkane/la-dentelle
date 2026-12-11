@@ -109,7 +109,7 @@ The admin is a **tool surface**: clarity, density and speed come before decorati
 4. `.env.example` and `ORCHESTRATION.md` (status board, API table, decisions) are up to date.
 
 ## Git rules
-- Single working branch **`feat/backend-admin`** (created from `main` by FOUNDATION). Never commit to `main`, never force-push, never rewrite history.
+- Push completed, verified changes to the production branch (`main`). A feature branch alone is not delivery. Never force-push or rewrite history.
 - Small Conventional Commits per task (`feat(orders): …`, `fix(auth): …`, `chore(db): …`), with the attribution trailer from the system prompt.
 - Agents may run in parallel in the **same working tree**: `git add` only paths you own (never `git add -A`, `git commit -a`, `git stash`, `git reset --hard` or `git checkout -- <others' files>`). If `index.lock` exists, wait and retry.
 - Never commit `.env*` files except `.env.example`.
