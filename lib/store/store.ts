@@ -4,8 +4,8 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Tiny persistent client store built on useSyncExternalStore. It holds ONLY what must survive a
- * reload for someone who may not have an account: the cart (slug + quantity, never a price) and the
- * guest favourites. Everything else (profile, orders, addresses, signed-in favourites) lives on the
+ * reload for someone who may not have an account: the cart (slug + quantity, never a price).
+ * Everything else (profile, orders, addresses) lives on the
  * server and reaches the UI as props.
  *
  * - The server snapshot is the deterministic INITIAL_STATE, so prerender never depends on the browser.
@@ -20,15 +20,13 @@ export interface CartItem {
 export interface AppState {
   version: 2;
   cart: CartItem[];
-  /** Guest favourites (slugs). Signed-in favourites come from the server (see `session.ts`). */
-  favorites: string[];
 }
 
 export const STORAGE_KEY = "ladentelle:v2";
 /** One-time migration: the mock era stored a v1 state; only its cart is carried over, then the key is deleted. */
 const LEGACY_KEY = "ladentelle:v1";
 
-export const INITIAL_STATE: AppState = { version: 2, cart: [], favorites: [] };
+export const INITIAL_STATE: AppState = { version: 2, cart: [] };
 
 let state: AppState = INITIAL_STATE;
 let loaded = false;
@@ -43,21 +41,17 @@ function cleanCart(value: unknown): CartItem[] {
   });
 }
 
-function cleanSlugs(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((s): s is string => typeof s === "string") : [];
-}
-
 function readStorage(): AppState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AppState>;
-      if (parsed.version === 2) return { version: 2, cart: cleanCart(parsed.cart), favorites: cleanSlugs(parsed.favorites) };
+      if (parsed.version === 2) return { version: 2, cart: cleanCart(parsed.cart) };
     }
     const legacy = window.localStorage.getItem(LEGACY_KEY);
     if (legacy) {
       const parsed = JSON.parse(legacy) as { cart?: unknown };
-      const migrated: AppState = { version: 2, cart: cleanCart(parsed.cart), favorites: [] };
+      const migrated: AppState = { version: 2, cart: cleanCart(parsed.cart) };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
       window.localStorage.removeItem(LEGACY_KEY);
       return migrated;

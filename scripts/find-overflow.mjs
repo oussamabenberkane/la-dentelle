@@ -6,7 +6,7 @@ const p = await b.newPage({ viewport: { width: Number(width), height: 900 } });
 const base = process.env.BASE ?? "http://localhost:3000";
 if (process.env.CART) {
   await p.goto(base + "/menu");
-  await p.evaluate((cart) => localStorage.setItem("ladentelle:v2", JSON.stringify({ version: 2, cart: JSON.parse(cart), favorites: [] })), process.env.CART);
+  await p.evaluate((cart) => localStorage.setItem("ladentelle:v2", JSON.stringify({ version: 2, cart: JSON.parse(cart) })), process.env.CART);
 }
 await p.goto(base + path, { waitUntil: "networkidle" });
 const res = await p.evaluate(() => {

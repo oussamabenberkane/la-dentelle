@@ -44,11 +44,6 @@ const shape = {
     .enum(["true", "false"])
     .optional()
     .transform((v) => !isProd && v === "true"),
-  /** Test-only cache-busting route (/api/test/revalidate, used by the e2e suite). Always false in production. */
-  E2E_TEST_HOOKS: z
-    .enum(["true", "false"])
-    .optional()
-    .transform((v) => !isProd && v === "true"),
 
   // ---- Email (Resend) ----
   RESEND_API_KEY: prod(z.string().min(1)),

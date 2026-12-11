@@ -3,8 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { addToCart, toggleFavorite } from "@/lib/store/actions";
-import { useIsFavorite } from "@/lib/store/hooks";
+import { addToCart } from "@/lib/store/actions";
 import { getState } from "@/lib/store/store";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
@@ -111,30 +110,5 @@ export function AddToCartButton({
         </AnimatePresence>
       )}
     </button>
-  );
-}
-
-export function FavoriteButton({ product, className, size = 32 }: { product: Pick<DishRef, "slug" | "name">; className?: string; size?: number }) {
-  const active = useIsFavorite(product.slug);
-  return (
-    <motion.button
-      type="button"
-      whileTap={{ scale: 0.8 }}
-      aria-pressed={active}
-      aria-label={active ? `Retirer ${product.name} des favoris` : `Ajouter ${product.name} aux favoris`}
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        void toggleFavorite(product.slug);
-      }}
-      style={{ width: size, height: size }}
-      className={cn(
-        "z-10 grid place-items-center rounded-full before:absolute before:-inset-2 before:content-[''] bg-surface-container-lowest/95 shadow-sm transition-colors md:bg-surface-container-lowest/90 md:backdrop-blur-sm",
-        active ? "text-error" : "text-outline hover:text-error",
-        className,
-      )}
-    >
-      <Icon name="favorite" fill={active} size={Math.round(size * 0.58)} />
-    </motion.button>
   );
 }

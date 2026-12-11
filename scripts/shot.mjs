@@ -3,7 +3,7 @@
 //        LOGIN="email:password"  signs in first through Better Auth (demo customer: amine.benali@example.dz:dentelle2025)
 //        W=<px>                  custom viewport width (e.g. 320) instead of the mode preset
 //   setupJs runs in the page before navigating (e.g. seeding the v2 cart:
-//   localStorage.setItem("ladentelle:v2", JSON.stringify({version:2,cart:[{slug:"rechta-imperiale",quantity:2}],favorites:[]})) ).
+//   localStorage.setItem("ladentelle:v2", JSON.stringify({version:2,cart:[{slug:"rechta-imperiale",quantity:2}]})) ).
 import { chromium, devices } from "@playwright/test";
 const [, , path = "/", out = "shot.png", mode = "desktop", full = "1", setup] = process.argv;
 const browser = await chromium.launch();

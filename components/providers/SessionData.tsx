@@ -1,4 +1,3 @@
-import { getMyFavorites } from "@/lib/server/account/queries";
 import { getViewer } from "@/lib/server/auth/dal";
 import { SessionBridge } from "./SessionBridge";
 
@@ -9,23 +8,17 @@ import { SessionBridge } from "./SessionBridge";
  */
 export async function SessionData() {
   let viewer: Awaited<ReturnType<typeof getViewer>> = null;
-  let favorites: string[] = [];
   try {
     viewer = await getViewer();
-    if (viewer) {
-      favorites = await getMyFavorites();
-    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     // While prerendering the static shell, `use cache: private` always rejects: expected, not a failure.
     if (!message.includes('"use cache: private" rejects')) console.error("[storefront] session read failed:", message);
     viewer = null;
-    favorites = [];
   }
   return (
     <SessionBridge
       viewer={viewer ? { userId: viewer.userId, kind: viewer.kind, firstName: viewer.firstName } : null}
-      favorites={favorites}
     />
   );
 }

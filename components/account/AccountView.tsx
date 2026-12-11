@@ -8,16 +8,13 @@ import { cn } from "@/lib/cn";
 import type { AddressDTO, CustomerProfileDTO } from "@/lib/contracts/account";
 import type { OrderSummaryDTO } from "@/lib/contracts/orders";
 import type { ZoneDTO } from "@/lib/contracts/settings";
-import { formatPhoneIntl, formatPrice } from "@/lib/format";
+import { formatPhoneIntl } from "@/lib/format";
 import { telHref, whatsappHref } from "@/lib/storefront/phone-links";
-import { useFavorites } from "@/lib/store/hooks";
 import { setSession } from "@/lib/store/session";
 import { useOnHide } from "@/lib/use-on-hide";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
 import { toast } from "@/components/ui/Toast";
-import { AddToCartButton } from "@/components/product/ProductActions";
-import { ProductImage } from "@/components/product/ProductImage";
 import { ActiveOrderCard, ActiveOrderHero, isActive, OrderHistoryRow } from "@/components/orders/OrderParts";
 import { useStorefront } from "@/components/providers/StorefrontProvider";
 import { AddressesPanel, AddressSheet, CHANGE_LABELS, PaymentPanel, PrivacyPanel, ProfileSheet } from "./AccountPanels";
@@ -42,38 +39,6 @@ function Card({ title, icon, aside, children, className }: { title: string; icon
       </div>
       {children}
     </section>
-  );
-}
-
-function Favorites({ compact }: { compact?: boolean }) {
-  const slugs = useFavorites();
-  const { products } = useStorefront();
-  const list = slugs.flatMap((s) => products.find((p) => p.slug === s) ?? []);
-  if (list.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-lowest p-6 text-center text-body-sm text-on-surface-variant">
-        Épinglez vos plats préférés avec le <Icon name="favorite" size={16} className="align-text-bottom text-error" /> pour les retrouver ici.
-        <Link href="/menu" className="mt-2 block min-h-9 font-bold text-primary">
-          Parcourir la carte
-        </Link>
-      </div>
-    );
-  }
-  return (
-    <div className={cn("grid gap-3", compact ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-3")}>
-      {list.slice(0, 6).map((p) => (
-        <div key={p.slug} className="overflow-hidden rounded-xl bg-surface-container-lowest shadow-card">
-          <Link href={`/menu/${p.slug}`} className="relative block aspect-[16/10]">
-            <ProductImage product={p} sizes="240px" />
-            <span className="absolute right-2 top-2 rounded-full bg-surface-container-lowest/90 px-2 py-0.5 text-[10px] font-bold text-primary">{formatPrice(p.price)}</span>
-          </Link>
-          <div className="p-3">
-            <p className="mb-2 truncate text-label-lg text-on-surface">{p.shortName}</p>
-            <AddToCartButton product={p} size="xs" icon="add_shopping_cart" label="Commander" className="w-full" />
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -124,7 +89,7 @@ export function AccountView({ profile, orders, zones, isStaff }: { profile: Cust
     setSigningOut(true);
     try {
       await authClient.signOut();
-      setSession({ ready: true, viewer: null, favorites: [] });
+      setSession({ ready: true, viewer: null });
       toast({ title: "À bientôt !", description: "Vous êtes déconnecté.", tone: "info", icon: "logout" });
       router.push("/");
       router.refresh();
@@ -212,10 +177,6 @@ export function AccountView({ profile, orders, zones, isStaff }: { profile: Cust
                   </Link>
                 </p>
               )}
-            </section>
-            <section aria-label="Vos créations favorites">
-              <h2 className="mb-3 text-headline-sm font-semibold text-primary">Vos Créations Favorites</h2>
-              <Favorites />
             </section>
           </div>
 
@@ -317,11 +278,6 @@ export function AccountView({ profile, orders, zones, isStaff }: { profile: Cust
             })}
           </ul>
         </div>
-
-        <section aria-label="Vos créations favorites">
-          <h2 className="mb-2 px-1 text-label-sm uppercase tracking-wider text-secondary">Vos créations favorites</h2>
-          <Favorites compact />
-        </section>
 
         <div className="flex flex-col items-center gap-2">
           <button type="button" onClick={signOut} disabled={signingOut} className="flex h-12 items-center gap-2 rounded-full bg-surface-container-high px-6 text-label-lg text-on-surface hover:text-error disabled:opacity-60">

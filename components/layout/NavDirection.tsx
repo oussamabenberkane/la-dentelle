@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef } from "react";
 /**
  * Spatial order of the app, used to decide whether a navigation moves "forward" (content slides in
  * from the right) or "back" (from the left). Deeper = later. Mirrors the mobile tab order
- * (Accueil → Carte → Favoris → Profil) and the purchase funnel (Carte → Plat → Panier → Commande).
+ * (Accueil → Carte → Profil) and the purchase funnel (Carte → Plat → Panier → Commande).
  */
 const ORDER: [RegExp, number][] = [
   [/^\/$/, 0],
@@ -15,7 +15,6 @@ const ORDER: [RegExp, number][] = [
   [/^\/panier/, 20],
   [/^\/commande\/confirmation/, 22],
   [/^\/commande/, 21],
-  [/^\/favoris/, 30],
   [/^\/compte\/.+/, 41],
   [/^\/compte/, 40],
   [/^\/suivi/, 42],

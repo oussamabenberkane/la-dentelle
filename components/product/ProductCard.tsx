@@ -3,7 +3,7 @@ import type { ProductDTO } from "@/lib/contracts/catalogue";
 import { cn } from "@/lib/cn";
 import { formatNumber, formatPrice } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
-import { AddToCartButton, FavoriteButton } from "./ProductActions";
+import { AddToCartButton } from "./ProductActions";
 import { ProductImage } from "./ProductImage";
 
 const href = (p: ProductDTO) => `/menu/${p.slug}`;
@@ -28,7 +28,7 @@ function CardBadge({ product }: { product: ProductDTO }) {
 }
 
 /**
- * Desktop product card (home 4-up, catalogue 3-up, favourites): a hairline frame holding the photo, the
+ * Desktop product card (home 4-up, catalogue 3-up): a hairline frame holding the photo, the
  * name and price, one line of description and a full-width add button. Tags, pairing, origin and prep
  * time live on the product page.
  */
@@ -47,7 +47,6 @@ function FramedCard({ product, priority, aspect, sizes }: { product: ProductDTO;
           priority={priority}
         />
         <CardBadge product={product} />
-        <FavoriteButton product={product} className="absolute right-3 top-3" size={32} />
       </div>
       <div className="flex flex-1 flex-col px-2 pb-2 pt-3.5">
         <div className="flex items-start justify-between gap-3">
@@ -114,7 +113,6 @@ export function CompactCard({ product, priority }: { product: ProductDTO; priori
           priority={priority}
         />
         {soldOut && <SoldOutChip className="absolute left-2 top-2" />}
-        <FavoriteButton product={product} className="absolute right-2 top-2" />
       </div>
       <div className="mt-auto flex flex-wrap items-end justify-between gap-x-1 gap-y-2 pt-1">
         <div className="flex min-w-0 flex-col">

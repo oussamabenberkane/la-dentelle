@@ -132,7 +132,7 @@ export function DesktopHeader() {
       </div>
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Navigation">
         <nav aria-label="Navigation tablette" className="flex flex-col gap-1 pb-4">
-          {[...DESKTOP_NAV, { href: "/favoris", label: "Mes Favoris", match: (p: string) => p.startsWith("/favoris") }].map((item) => (
+          {DESKTOP_NAV.map((item) => (
             <Link
               key={item.href}
               href={navHref(item.href, signedIn)}

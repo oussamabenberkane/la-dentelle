@@ -160,7 +160,7 @@ export default function PrivacyPage() {
               <UL>
                 <li>Préparer, livrer et suivre votre commande, et vous contacter à son sujet (téléphone, e-mail).</li>
                 <li>Vous donner un lien de suivi, et la position du livreur sur la carte lorsque la commande est rattachée à votre compte.</li>
-                <li>Vous permettre de retrouver vos adresses, vos favoris et vos commandes dans votre compte.</li>
+                <li>Vous permettre de retrouver vos adresses et vos commandes dans votre compte.</li>
                 <li>Vous envoyer les e-mails liés à votre commande (réception, acceptation, livraison) et à votre compte (confirmation, mot de passe oublié).</li>
                 <li>Protéger le service contre les fraudes, les robots et les abus, et tenir notre comptabilité.</li>
               </UL>
@@ -254,7 +254,7 @@ export default function PrivacyPage() {
 
             <Section id="cookies" title={SECTIONS[7].title}>
               <p>
-                Nous utilisons un cookie de session lorsque vous êtes connecté. Le stockage de votre navigateur garde votre panier et vos favoris d&apos;invité sur votre appareil.
+                Nous utilisons un cookie de session lorsque vous êtes connecté. Le stockage de votre navigateur garde votre panier sur votre appareil.
                 Nous n&apos;utilisons aucun cookie publicitaire ni outil de suivi publicitaire.
               </p>
             </Section>

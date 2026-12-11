@@ -1,6 +1,6 @@
 import "server-only";
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import { customerAddresses, deliveryZones, favorites, orderEvents, orderLines, orders, products, user } from "@/db/schema";
+import { customerAddresses, deliveryZones, orderEvents, orderLines, orders, user } from "@/db/schema";
 import { getDb } from "../db";
 
 /**
@@ -12,7 +12,7 @@ export async function buildAccountExport(userId: string) {
   const [profile] = await db.select().from(user).where(eq(user.id, userId)).limit(1);
   if (!profile) return null;
 
-  const [addresses, favs, orderRows] = await Promise.all([
+  const [addresses, orderRows] = await Promise.all([
     db
       .select({
         label: customerAddresses.label,
@@ -27,12 +27,6 @@ export async function buildAccountExport(userId: string) {
       .innerJoin(deliveryZones, eq(customerAddresses.communeId, deliveryZones.id))
       .where(eq(customerAddresses.userId, userId))
       .orderBy(asc(customerAddresses.createdAt)),
-    db
-      .select({ slug: products.slug, name: products.name, addedAt: favorites.createdAt })
-      .from(favorites)
-      .innerJoin(products, eq(favorites.productId, products.id))
-      .where(eq(favorites.userId, userId))
-      .orderBy(desc(favorites.createdAt)),
     db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt)),
   ]);
 
@@ -56,7 +50,6 @@ export async function buildAccountExport(userId: string) {
       memberSince: profile.createdAt.toISOString(),
     },
     addresses: addresses.map((a) => ({ ...a, createdAt: a.createdAt.toISOString() })),
-    favorites: favs.map((f) => ({ slug: f.slug, name: f.name, addedAt: f.addedAt.toISOString() })),
     orders: orderRows.map((o) => ({
       id: o.id,
       status: o.status,

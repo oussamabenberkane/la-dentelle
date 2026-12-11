@@ -18,7 +18,6 @@ import {
   categories,
   customerAddresses,
   deliveryZones,
-  favorites,
   heroSlides,
   homeSectionProducts,
   homeSections,
@@ -287,11 +286,6 @@ async function seedCustomer(tx: SeedTx) {
         isDefault: a.isDefault,
       })),
     )
-    .onConflictDoNothing();
-
-  await tx
-    .insert(favorites)
-    .values(AMINE.favorites.map((slug) => ({ id: seedUuid(`favorite:amine:${slug}`), userId, productId: seedUuid(`product:${slug}`) })))
     .onConflictDoNothing();
 
   return userId;

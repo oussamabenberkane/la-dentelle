@@ -1,26 +1,22 @@
 "use server";
 
-import { and, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, count, eq, ne, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { refresh, updateTag } from "next/cache";
 import {
   account,
   customerAddresses,
   deliveryZones,
-  favorites,
   orderEvents,
   orders,
-  products,
   session,
   user,
 } from "@/db/schema";
 import {
   AddressIdInputSchema,
   AddressInputSchema,
-  MergeFavoritesInputSchema,
   ProfileInputSchema,
   SignupInputSchema,
-  ToggleFavoriteInputSchema,
   type AddressInput,
   type CustomerProfileDTO,
   type ProfileInput,
@@ -33,7 +29,7 @@ import { requireCustomer } from "@/lib/server/auth/dal";
 import { guard } from "@/lib/server/auth/errors";
 import { safeNextPath } from "@/lib/server/auth/next-path";
 import { getDb } from "@/lib/server/db";
-import { loadCustomerProfile, loadFavoriteSlugs } from "@/lib/server/account/queries";
+import { loadCustomerProfile } from "@/lib/server/account/queries";
 import { limit, rateLimitMessage } from "@/lib/server/security/ratelimit";
 import { getClientIp } from "@/lib/server/security/ip";
 
@@ -53,7 +49,6 @@ const MSG = {
 /** Same word as `DELETE_ACCOUNT_CONFIRMATION` in `lib/auth-client.ts` (a "use server" file cannot import a client module cleanly). */
 const DELETE_ACCOUNT_CONFIRMATION = "SUPPRIMER";
 const MAX_ADDRESSES = 10;
-const MAX_FAVORITES = 200;
 
 function isUniqueViolation(error: unknown, constraintHint: string): boolean {
   let e: unknown = error;
@@ -292,64 +287,6 @@ export async function setDefaultAddress(id: string): Promise<ActionResult<null>>
   });
 }
 
-// ---------------------------------------------------------------- favourites
-
-export async function toggleFavorite(slug: string): Promise<ActionResult<{ favorite: boolean }>> {
-  return guard<{ favorite: boolean }>(async () => {
-    const viewer = await requireCustomer();
-    const parsed = ToggleFavoriteInputSchema.safeParse({ slug });
-    if (!parsed.success) return failValidation(parsed.error, "Plat introuvable.");
-    const db = getDb();
-
-    const [product] = await db
-      .select({ id: products.id })
-      .from(products)
-      .where(and(eq(products.slug, parsed.data.slug), isNull(products.archivedAt)))
-      .limit(1);
-    if (!product) return fail("NOT_FOUND", "Ce plat n'est plus au menu.");
-
-    const removed = await db
-      .delete(favorites)
-      .where(and(eq(favorites.userId, viewer.userId), eq(favorites.productId, product.id)))
-      .returning({ id: favorites.id });
-    if (removed.length > 0) {
-      refresh();
-      return ok({ favorite: false });
-    }
-
-    const [{ n }] = await db.select({ n: count() }).from(favorites).where(eq(favorites.userId, viewer.userId));
-    if (n >= MAX_FAVORITES) return fail("CONFLICT", "Vous avez atteint le maximum de favoris. Retirez-en un pour en ajouter.");
-    await db.insert(favorites).values({ userId: viewer.userId, productId: product.id }).onConflictDoNothing();
-    refresh();
-    return ok({ favorite: true });
-  });
-}
-
-/** Merges the guest's local favourites right after sign-in. Unknown, archived and hidden slugs are ignored. */
-export async function mergeGuestFavorites(slugs: string[]): Promise<ActionResult<{ favorites: string[] }>> {
-  return guard(async () => {
-    const viewer = await requireCustomer();
-    const parsed = MergeFavoritesInputSchema.safeParse(slugs);
-    if (!parsed.success) return failValidation(parsed.error);
-    const unique = [...new Set(parsed.data)];
-    const db = getDb();
-
-    if (unique.length > 0) {
-      const found = await db
-        .select({ id: products.id })
-        .from(products)
-        .where(and(inArray(products.slug, unique), isNull(products.archivedAt), ne(products.availability, "hidden")));
-      const [{ n }] = await db.select({ n: count() }).from(favorites).where(eq(favorites.userId, viewer.userId));
-      const room = Math.max(0, MAX_FAVORITES - n);
-      const toAdd = found.slice(0, room).map((p) => ({ userId: viewer.userId, productId: p.id }));
-      if (toAdd.length > 0) await db.insert(favorites).values(toAdd).onConflictDoNothing();
-    }
-
-    refresh();
-    return ok({ favorites: await loadFavoriteSlugs(viewer.userId) });
-  });
-}
-
 // ---------------------------------------------------------------- deletion
 
 const ANONYMISED = {
@@ -369,7 +306,7 @@ async function clearAuthCookies() {
 /**
  * Deletes the signed-in customer's account after a typed confirmation (`SUPPRIMER`).
  * Orders are kept for accounting with their totals but lose every personal field; addresses,
- * favourites, sessions and sign-in methods are deleted; the user row becomes an anonymous tombstone
+ * sessions and sign-in methods are deleted; the user row becomes an anonymous tombstone
  * (`deleted_at` set, unusable email, no phone) so its email and phone can be reused.
  * Staff members cannot delete their account here (their allowlist row is managed by the owner).
  */
@@ -404,7 +341,6 @@ export async function deleteMyAccount(confirmation: string): Promise<ActionResul
         .where(eq(orders.userId, uid));
       await tx.update(orderEvents).set({ actorUserId: null }).where(eq(orderEvents.actorUserId, uid));
       await tx.delete(customerAddresses).where(eq(customerAddresses.userId, uid));
-      await tx.delete(favorites).where(eq(favorites.userId, uid));
       await tx.delete(session).where(eq(session.userId, uid));
       await tx.delete(account).where(eq(account.userId, uid));
       await tx

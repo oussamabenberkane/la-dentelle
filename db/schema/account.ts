@@ -1,10 +1,9 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, pgTable, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
-import { products } from "./catalogue";
 import { deliveryZones } from "./delivery";
 import { addressIconEnum } from "./enums";
-import { timestamps, tstz } from "./helpers";
+import { timestamps } from "./helpers";
 
 /**
  * Saved delivery addresses.
@@ -35,19 +34,4 @@ export const customerAddresses = pgTable(
     index("customer_addresses_commune_idx").on(t.communeId),
     uniqueIndex("customer_addresses_default_uq").on(t.userId).where(sql`${t.isDefault}`),
   ],
-);
-
-export const favorites = pgTable(
-  "favorites",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    productId: uuid("product_id")
-      .notNull()
-      .references(() => products.id, { onDelete: "cascade" }),
-    createdAt: tstz("created_at").notNull().defaultNow(),
-  },
-  (t) => [unique("favorites_user_product_uq").on(t.userId, t.productId), index("favorites_product_idx").on(t.productId)],
 );

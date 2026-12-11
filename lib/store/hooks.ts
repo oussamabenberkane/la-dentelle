@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import { useStorefront } from "@/components/providers/StorefrontProvider";
 import type { LeanProduct } from "@/lib/storefront/lean-product";
-import { useSession } from "./session";
 import { useAppState } from "./store";
 
 export interface CartLine {
@@ -35,15 +34,4 @@ export function useCart() {
 export function useCartQuantity(slug: string) {
   const { cart } = useAppState();
   return cart.find((i) => i.slug === slug)?.quantity ?? 0;
-}
-
-/** Favourite slugs of whoever is looking: the account's list when signed in, the local list otherwise. */
-export function useFavorites(): string[] {
-  const { viewer, favorites } = useSession();
-  const local = useAppState().favorites;
-  return viewer ? favorites : local;
-}
-
-export function useIsFavorite(slug: string) {
-  return useFavorites().includes(slug);
 }

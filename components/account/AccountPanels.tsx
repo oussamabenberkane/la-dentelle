@@ -314,7 +314,7 @@ export function PrivacyPanel() {
         open={open}
         onClose={() => !pending && setOpen(false)}
         title="Supprimer mon compte"
-        description="Cette action est définitive : adresses et favoris sont effacés."
+        description="Cette action est définitive : vos adresses sont effacées."
         footer={
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => setOpen(false)} disabled={pending}>

@@ -85,7 +85,3 @@ export type AddressInput = z.input<typeof AddressInputSchema>;
 
 export const AddressIdInputSchema = z.object({ id: uuidSchema });
 
-export const ToggleFavoriteInputSchema = z.object({ slug: slugSchema });
-
-/** Slugs of the guest's local favourites, merged right after sign-in. */
-export const MergeFavoritesInputSchema = z.array(slugSchema).max(100);

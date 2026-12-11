@@ -1,6 +1,6 @@
 import "server-only";
-import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
-import { account, customerAddresses, deliveryZones, favorites, products, user } from "@/db/schema";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { account, customerAddresses, deliveryZones, user } from "@/db/schema";
 import type { AddressDTO, AuthProvider, CustomerProfileDTO } from "@/lib/contracts/account";
 import { requireCustomer } from "../auth/dal";
 import { AuthError } from "../auth/errors";
@@ -63,20 +63,4 @@ export async function loadCustomerProfile(userId: string): Promise<CustomerProfi
 export async function getMyProfile(): Promise<CustomerProfileDTO> {
   const viewer = await requireCustomer();
   return loadCustomerProfile(viewer.userId);
-}
-
-/** Slugs of the viewer's favourites that are still on the menu (archived and hidden products are skipped). */
-export async function loadFavoriteSlugs(userId: string): Promise<string[]> {
-  const rows = await getDb()
-    .select({ slug: products.slug })
-    .from(favorites)
-    .innerJoin(products, eq(favorites.productId, products.id))
-    .where(and(eq(favorites.userId, userId), isNull(products.archivedAt), ne(products.availability, "hidden")))
-    .orderBy(desc(favorites.createdAt));
-  return rows.map((r) => r.slug);
-}
-
-export async function getMyFavorites(): Promise<string[]> {
-  const viewer = await requireCustomer();
-  return loadFavoriteSlugs(viewer.userId);
 }

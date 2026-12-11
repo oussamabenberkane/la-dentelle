@@ -47,8 +47,6 @@ export const AMINE = {
       isDefault: false,
     },
   ],
-  /** Favourites for the demo account. */
-  favorites: ["rechta-imperiale", "makrout-el-louz-dziriettes", "matlouh-agneau-confit"],
 } as const;
 
 /** Dev-only staff (never seeded in production). Sign in with ALLOW_DEV_STAFF_LOGIN=true. */

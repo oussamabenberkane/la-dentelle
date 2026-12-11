@@ -6,7 +6,6 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { ProductDTO } from "@/lib/contracts/catalogue";
 import { Icon } from "@/components/ui/Icon";
-import { FavoriteButton } from "./ProductActions";
 import { ProductImage } from "./ProductImage";
 
 /** Crossfading gallery with thumbnails (desktop) and swipe + dots (mobile). */
@@ -61,7 +60,6 @@ export function ProductGallery({ product }: { product: ProductDTO }) {
         ) : (
           product.badge && <span className="absolute left-4 top-4 rounded-full bg-primary-container px-3 py-1 text-label-md text-on-primary shadow-sm">{product.badge}</span>
         )}
-        <FavoriteButton product={product} size={40} className="absolute right-4 top-4" />
 
         {count > 1 && (
           <>

@@ -8,7 +8,6 @@ export const DESKTOP_NAV = [
 export const MOBILE_NAV = [
   { href: "/", label: "Accueil", icon: "home", match: (p: string) => p === "/" },
   { href: "/menu", label: "Carte & Offres", icon: "restaurant_menu", match: (p: string) => p.startsWith("/menu") },
-  { href: "/favoris", label: "Favoris", icon: "favorite", match: (p: string) => p.startsWith("/favoris") },
   { href: "/compte", label: "Profil", icon: "account_circle", match: (p: string) => p.startsWith("/compte") },
 ];
 
@@ -41,7 +40,6 @@ export function mobileRoute(pathname: string): MobileRoute {
   if (pathname === "/compte/commandes") return { title: "Mes Commandes", back: "/compte" };
   if (pathname.startsWith("/compte")) return { title: "Profil" };
   if (pathname.startsWith("/suivi")) return { title: "Suivi en Direct", back: "/compte", hideTabBar: true };
-  if (pathname.startsWith("/favoris")) return { title: "Mes Favoris", cartPill: true };
   if (pathname.startsWith("/confidentialite")) return { title: "Confidentialité", back: "/" };
   return { title: "La Dentelle" };
 }

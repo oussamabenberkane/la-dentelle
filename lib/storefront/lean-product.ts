@@ -1,6 +1,6 @@
 import type { ProductDTO } from "@/lib/contracts/catalogue";
 
-/** Just enough of a dish to render a cart line, a header badge or a favourite chip. */
+/** Just enough of a dish to render a cart line or a header badge. */
 export type LeanProduct = Pick<ProductDTO, "slug" | "name" | "shortName" | "category" | "price" | "icon" | "availability" | "pairing" | "origin" | "unit"> & {
   /** First photo only (the full gallery is fetched by the product page). */
   images: string[];

@@ -101,7 +101,7 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
 function Benefits() {
   const items = [
     { icon: "near_me", text: "Votre livreur sur la carte, en direct" },
-    { icon: "location_on", text: "Vos adresses et vos favoris retrouvés partout" },
+    { icon: "location_on", text: "Vos adresses retrouvées partout" },
   ];
   return (
     <div className="rounded-2xl bg-secondary-fixed/40 p-4">
