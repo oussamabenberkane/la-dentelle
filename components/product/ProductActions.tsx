@@ -42,7 +42,7 @@ export function AddToCartButton({ product, variant = "wide", className }: { prod
   const timer = useRef<ReturnType<typeof setTimeout>>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
   const soldOut = isSoldOut(product);
-  const size = variant === "wide" ? "h-10 w-full gap-1.5 rounded-xl px-4 text-label-md shadow-sm" : "h-8 gap-1 rounded-full px-3 text-[11px] shadow-sm";
+  const size = variant === "wide" ? "h-10 w-full gap-1.5 rounded-lg px-4 text-label-md shadow-sm" : "h-8 gap-1 rounded-full px-3 text-[11px] shadow-sm";
   const base = cn("relative z-10 inline-flex shrink-0 items-center justify-center font-bold whitespace-nowrap transition-[background-color,transform] active:scale-95", size, className);
   const icon = variant === "wide" ? 18 : 15;
 

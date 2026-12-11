@@ -41,21 +41,21 @@ function FramedCard({ product, priority, className }: { product: ProductDTO; pri
   return (
     <article
       data-testid="product-card"
-      className={cn("group relative h-full min-w-0 flex-col rounded-2xl border border-outline-variant/70 bg-surface-container-lowest p-2 transition-colors duration-200 hover:border-outline", className)}
+      className={cn("group relative h-full min-w-0 flex-col overflow-hidden rounded-lg border border-outline-variant/70 bg-surface-container-lowest transition-colors duration-200 hover:border-outline", className)}
     >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-container">
+      <div className="relative aspect-[5/4] overflow-hidden bg-surface-container">
         <ProductImage
           product={product}
           sizes="(min-width:1024px) 300px, 280px"
           priority={priority}
           imgClassName={cn("transition-transform duration-500 ease-out group-hover:scale-[1.03]", dim(soldOut))}
         />
-        <Badge product={product} className="absolute start-2.5 top-2.5" />
+        <Badge product={product} className="absolute start-3 top-3" />
       </div>
-      <div className="flex flex-1 flex-col px-2 pb-2 pt-3.5">
+      <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3.5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="min-w-0 text-[15px] font-semibold leading-snug text-on-surface">
-            <Link href={href(product)} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary-container">
+            <Link href={href(product)} className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary-container">
               {product.name}
             </Link>
           </h3>
