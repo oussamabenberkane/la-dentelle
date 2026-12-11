@@ -3,7 +3,7 @@ import { getCatalogue } from "@/lib/server/catalogue/queries";
 import { getHomeContent } from "@/lib/server/content/queries";
 import { localizeCatalogue, localizeHome } from "@/lib/storefront/localize";
 import { homeSectionMenuHref } from "@/lib/storefront/home-section-link";
-import { Hero } from "@/components/home/Hero";
+import { HomeHero } from "@/components/home/HomeHero";
 import { ProductCarousel } from "@/components/home/ProductCarousel";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { PRODUCT_CONTAINER } from "@/components/product/grid";
@@ -21,7 +21,7 @@ export default async function HomePage() {
 
   return (
     <PageTransition>
-      <Hero slides={content.heroSlides.filter((s) => s.active)} />
+      <HomeHero />
       <div className={`${PRODUCT_CONTAINER} space-y-10 pb-20 pt-8 md:space-y-14 md:pt-4`}>
         {sections.map((s, si) => (
           <ProductCarousel

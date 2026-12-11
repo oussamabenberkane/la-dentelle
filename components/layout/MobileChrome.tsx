@@ -21,6 +21,8 @@ export function MobileTopBar() {
   const router = useRouter();
   const { ready, viewer } = useSession();
   const route = mobileRoute(pathname);
+  // Pages without a back button use the shared navbar (SiteNavbar / hero) instead.
+  if (!route.back) return null;
 
   return (
     <header style={{ viewTransitionName: "mobile-top-bar" }} className="pt-safe sticky top-0 z-50 w-full border-b border-outline-variant/50 bg-surface/90 backdrop-blur-xl md:hidden">
@@ -112,7 +114,7 @@ export function MobileCartPill() {
           exit={{ y: 30, opacity: 0 }}
           transition={{ type: "spring", stiffness: 380, damping: 30 }}
           style={{ viewTransitionName: "cart-pill" }}
-          className="pointer-events-none fixed inset-x-0 bottom-[76px] z-40 flex justify-center px-4 md:hidden"
+          className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 md:hidden"
         >
           <Link
             href="/panier"

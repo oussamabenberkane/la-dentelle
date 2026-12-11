@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { DesktopHeader } from "@/components/layout/DesktopHeader";
-import { BottomNav, MobileCartPill, MobileTopBar } from "@/components/layout/MobileChrome";
+import { MobileCartPill, MobileTopBar } from "@/components/layout/MobileChrome";
+import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { OrderingBanner } from "@/components/layout/OrderingBanner";
 import { GroupTransition } from "@/components/layout/PageTransition";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -25,7 +25,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   return (
     <StorefrontProvider value={value}>
       <Suspense fallback={null}>
-        <DesktopHeader />
+        <SiteNavbar />
         <MobileTopBar />
       </Suspense>
       <Suspense fallback={null}>
@@ -36,14 +36,13 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       </Suspense>
       <ClaimGuestOrders />
       <GroupTransition>
-        <main id="contenu" className="flex w-full flex-1 flex-col bg-surface pb-36 md:pb-0">
+        <main id="contenu" className="flex w-full flex-1 flex-col bg-surface pb-24 md:pb-0">
           {children}
         </main>
       </GroupTransition>
       <SiteFooter settings={settings} />
       <Suspense fallback={null}>
         <MobileCartPill />
-        <BottomNav />
       </Suspense>
     </StorefrontProvider>
   );

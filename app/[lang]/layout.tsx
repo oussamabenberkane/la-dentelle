@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { IBM_Plex_Sans_Arabic, Plus_Jakarta_Sans } from "next/font/google";
+import { Aref_Ruqaa, Bagel_Fat_One, Cairo, IBM_Plex_Sans_Arabic, Montserrat, Pinyon_Script, Plus_Jakarta_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { NavDirection } from "@/components/layout/NavDirection";
@@ -26,6 +26,13 @@ const arabic = IBM_Plex_Sans_Arabic({
   display: "swap",
   preload: false,
 });
+
+// Hero + navbar typefaces (components/dentelle-hero). Arabic ones only download when Arabic text shows.
+const ldSans = Montserrat({ variable: "--font-ld-sans", subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], display: "swap" });
+const ldScript = Pinyon_Script({ variable: "--font-ld-script", subsets: ["latin"], weight: "400", display: "swap" });
+const ldDisplay = Bagel_Fat_One({ variable: "--font-ld-display", subsets: ["latin"], weight: "400", display: "swap" });
+const ldCairo = Cairo({ variable: "--font-ld-cairo", subsets: ["arabic"], weight: ["400", "500", "600", "700"], display: "swap", preload: false });
+const ldAref = Aref_Ruqaa({ variable: "--font-ld-aref", subsets: ["arabic"], weight: ["400", "700"], display: "swap", preload: false });
 
 const symbols = localFont({
   src: "../fonts/material-symbols-outlined.woff2",
@@ -60,7 +67,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const t = await getT();
 
   return (
-    <html lang={lang} dir={dirOf(lang)} className={`${jakarta.variable} ${arabic.variable} ${symbols.variable} scroll-smooth`} data-scroll-behavior="smooth">
+    <html lang={lang} dir={dirOf(lang)} className={`${jakarta.variable} ${arabic.variable} ${ldSans.variable} ${ldScript.variable} ${ldDisplay.variable} ${ldCairo.variable} ${ldAref.variable} ${symbols.variable} scroll-smooth`} data-scroll-behavior="smooth">
       <body className="flex min-h-dvh flex-col">
         <I18nProvider locale={lang} dictionary={dictionaryOf(lang)}>
           <a
