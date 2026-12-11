@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 import { Icon } from "./Icon";
 
 interface Props {
@@ -15,18 +16,19 @@ interface Props {
 }
 
 /** Segmented pill (− value +) from DESIGN.md "Quantity Selector". */
-export function QuantitySelector({ value, onChange, min = 1, max = 20, size = "md", label = "Quantité", className }: Props) {
+export function QuantitySelector({ value, onChange, min = 1, max = 20, size = "md", label, className }: Props) {
+  const t = useT();
   const btn = size === "sm" ? "size-8" : size === "lg" ? "size-11" : "size-9";
   const width = size === "sm" ? "w-7" : size === "lg" ? "w-10" : "w-8";
   return (
     <div
       role="group"
-      aria-label={label}
+      aria-label={label ?? t("Quantité")}
       className={cn("inline-flex items-center gap-1 rounded-full bg-surface-container-low p-1", className)}
     >
       <button
         type="button"
-        aria-label="Diminuer la quantité"
+        aria-label={t("Diminuer la quantité")}
         disabled={value <= min}
         onClick={() => onChange(value - 1)}
         className={cn(
@@ -53,7 +55,7 @@ export function QuantitySelector({ value, onChange, min = 1, max = 20, size = "m
       </span>
       <button
         type="button"
-        aria-label="Augmenter la quantité"
+        aria-label={t("Augmenter la quantité")}
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
         className={cn(

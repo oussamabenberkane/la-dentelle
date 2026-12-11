@@ -61,6 +61,7 @@ function comparableProduct(
   v: {
     slug: string;
     name: string;
+    nameAr: string;
     shortName: string;
     categoryId: string;
     price: number;
@@ -105,6 +106,7 @@ export async function upsertProduct(input: ProductInput): Promise<ActionResult<{
     const values = {
       slug: data.slug,
       name: data.name,
+      nameAr: data.nameAr,
       shortName: data.shortName,
       categoryId: data.categoryId,
       price: data.sizes.length > 0 ? Math.min(...data.sizes.map((s) => s.price)) : data.price,
@@ -331,14 +333,14 @@ export async function upsertCategory(input: CategoryInput): Promise<ActionResult
         if (current) {
           [saved] = await tx
             .update(categories)
-            .set({ name: data.name, short: data.short, icon: data.icon })
+            .set({ name: data.name, nameAr: data.nameAr, short: data.short, icon: data.icon })
             .where(eq(categories.id, data.id))
             .returning();
         } else {
           const [{ top }] = await tx.select({ top: max(categories.sort) }).from(categories);
           [saved] = await tx
             .insert(categories)
-            .values({ id: data.id, name: data.name, short: data.short, icon: data.icon, sort: (top ?? -1) + 1 })
+            .values({ id: data.id, name: data.name, nameAr: data.nameAr, short: data.short, icon: data.icon, sort: (top ?? -1) + 1 })
             .returning();
         }
         await writeAudit({
@@ -347,14 +349,14 @@ export async function upsertCategory(input: CategoryInput): Promise<ActionResult
           entity: "category",
           entityId: saved.id,
           diff: current
-            ? changedFields({ name: current.name, short: current.short, icon: current.icon }, { name: saved.name, short: saved.short, icon: saved.icon })
+            ? changedFields({ name: current.name, nameAr: current.nameAr, short: current.short, icon: current.icon }, { name: saved.name, nameAr: saved.nameAr, short: saved.short, icon: saved.icon })
             : { name: saved.name },
           tx,
         });
         return saved;
       });
       invalidate([CACHE_TAGS.catalogue]);
-      return ok({ id: row.id, name: row.name, short: row.short, icon: row.icon });
+      return ok({ id: row.id, name: row.name, nameAr: row.nameAr, short: row.short, icon: row.icon });
     } catch (error) {
       if (isUniqueViolation(error)) return fail("CONFLICT", "Cet identifiant de catégorie existe déjà.", { id: "Identifiant déjà utilisé." });
       throw error;
@@ -441,14 +443,14 @@ export async function upsertLabel(input: LabelInput): Promise<ActionResult<Label
         if (current) {
           [saved] = await tx
             .update(labels)
-            .set({ name: data.name, tone: data.tone, icon: data.icon })
+            .set({ name: data.name, nameAr: data.nameAr, tone: data.tone, icon: data.icon })
             .where(eq(labels.id, data.id))
             .returning();
         } else {
           const [{ top }] = await tx.select({ top: max(labels.sort) }).from(labels);
           [saved] = await tx
             .insert(labels)
-            .values({ id: data.id, name: data.name, tone: data.tone, icon: data.icon, sort: (top ?? -1) + 1 })
+            .values({ id: data.id, name: data.name, nameAr: data.nameAr, tone: data.tone, icon: data.icon, sort: (top ?? -1) + 1 })
             .returning();
         }
         await writeAudit({
@@ -457,14 +459,14 @@ export async function upsertLabel(input: LabelInput): Promise<ActionResult<Label
           entity: "label",
           entityId: saved.id,
           diff: current
-            ? changedFields({ name: current.name, tone: current.tone, icon: current.icon }, { name: saved.name, tone: saved.tone, icon: saved.icon })
+            ? changedFields({ name: current.name, nameAr: current.nameAr, tone: current.tone, icon: current.icon }, { name: saved.name, nameAr: saved.nameAr, tone: saved.tone, icon: saved.icon })
             : { name: saved.name, tone: saved.tone },
           tx,
         });
         return saved;
       });
       invalidate([CACHE_TAGS.catalogue]);
-      const dto: LabelDTO = { id: row.id, name: row.name, tone: row.tone };
+      const dto: LabelDTO = { id: row.id, name: row.name, nameAr: row.nameAr, tone: row.tone };
       if (row.icon) dto.icon = row.icon;
       return ok(dto);
     } catch (error) {

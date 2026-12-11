@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { setOrderingPaused } from "@/app/actions/admin/settings";
@@ -31,6 +32,7 @@ type Filter = "all" | (typeof ACTIVE_STATUSES)[number];
 
 /** Pause switch: pausing asks for an optional customer message, resuming is one tap. */
 function PauseSwitch({ paused: initial }: { paused: boolean }) {
+  const tr = useT();
   const [paused, setPaused] = useState(initial);
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -50,8 +52,8 @@ function PauseSwitch({ paused: initial }: { paused: boolean }) {
       <Switch
         checked={!paused}
         pending={action.pending && !open}
-        label="Commandes en ligne"
-        description={paused ? "En pause" : "Ouvertes"}
+        label={tr("Commandes en ligne")}
+        description={paused ? tr("En pause") : tr("Ouvertes")}
         onChange={(next) => {
           action.clear();
           if (next) void apply(false);
@@ -66,27 +68,27 @@ function PauseSwitch({ paused: initial }: { paused: boolean }) {
         open={open}
         onClose={() => setOpen(false)}
         busy={action.pending}
-        title="Mettre les commandes en pause ?"
-        description="Les clients ne peuvent plus commander. Les commandes déjà reçues continuent."
+        title={tr("Mettre les commandes en pause ?")}
+        description={tr("Les clients ne peuvent plus commander. Les commandes déjà reçues continuent.")}
         size="sm"
         footer={
           <>
             <Btn variant="secondary" onClick={() => setOpen(false)} disabled={action.pending}>
-              Annuler
+              {tr("Annuler")}
             </Btn>
             <Btn variant="primary" icon="pause" className="min-h-12" loading={action.pending} onClick={() => apply(true)}>
-              Mettre en pause
+              {tr("Mettre en pause")}
             </Btn>
           </>
         }
       >
         <InputField
-          label="Message affiché aux clients"
+          label={tr("Message affiché aux clients")}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           maxLength={200}
-          placeholder="Ex. Fort rush en cuisine, reprise dans 20 minutes."
-          hint="Facultatif. Sans message, le texte par défaut est utilisé."
+          placeholder={tr("Ex. Fort rush en cuisine, reprise dans 20 minutes.")}
+          hint={tr("Facultatif. Sans message, le texte par défaut est utilisé.")}
           error={action.fieldErrors.message}
           data-autofocus=""
         />
@@ -114,6 +116,7 @@ export function OrderBoard({
   /** Null when the viewer cannot pause ordering. */
   pause: { paused: boolean } | null;
 }) {
+  const tr = useT();
   const alerts = useOrderAlerts();
   const { board, status, lastOkAt, refresh, patchOrder } = useOrderFeed({ initial, onBoard: alerts.ingest });
   const hasPending = (board?.orders ?? []).some((o) => o.status === "en_attente");
@@ -160,14 +163,14 @@ export function OrderBoard({
   return (
     <div>
       <PageHeader
-        title="Commandes"
-        description={board ? `${orders.length} en cours` : "Chargement des commandes"}
+        title={tr("Commandes")}
+        description={board ? tr("{length} en cours", { length: orders.length }) : tr("Chargement des commandes")}
         actions={
           <>
             {pause && <PauseSwitch paused={pause.paused} />}
             {viewer.permissions.includes("catalogue:availability") && (
               <BtnLink href="/admin/carte" variant="secondary" icon="no_meals" className={toggleBtn}>
-                Plats épuisés
+                {tr("Plats épuisés")}
               </BtnLink>
             )}
           </>
@@ -175,35 +178,35 @@ export function OrderBoard({
       />
 
       {/* Alert controls: three explicit, per-device choices; sound off is always visible. */}
-      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Alertes de nouvelle commande">
+      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={tr("Alertes de nouvelle commande")}>
         {alerts.sound === "off" ? (
           <Btn variant="secondary" icon="volume_off" className={toggleBtn} onClick={alerts.enableSound}>
-            Activer le son
+            {tr("Activer le son")}
           </Btn>
         ) : alerts.sound === "blocked" ? (
           <Btn variant="primary" icon="volume_up" className={cn(toggleBtn, "bg-secondary-container text-on-secondary-fixed hover:bg-secondary-fixed")} onClick={alerts.enableSound}>
-            Son bloqué : touchez pour réactiver
+            {tr("Son bloqué : touchez pour réactiver")}
           </Btn>
         ) : (
           <Btn variant="secondary" icon="volume_up" className={toggleBtn} aria-pressed onClick={alerts.disableSound}>
-            Son activé
+            {tr("Son activé")}
           </Btn>
         )}
         {alerts.notifPermission === "default" && (
           <Btn variant="secondary" icon="notifications" className={toggleBtn} onClick={alerts.requestNotifications}>
-            Activer les notifications
+            {tr("Activer les notifications")}
           </Btn>
         )}
         {alerts.notifPermission === "granted" && (
           <span className="inline-flex min-h-12 items-center gap-1.5 px-2 text-label-md font-bold text-on-surface-variant">
             <Icon name="notifications_active" size={18} className="text-primary" />
-            Notifications activées
+            {tr("Notifications activées")}
           </span>
         )}
         {alerts.notifPermission === "denied" && (
-          <span className="inline-flex min-h-12 items-center gap-1.5 px-2 text-label-md font-bold text-on-surface-variant" title="Autorisez les notifications dans les réglages du navigateur pour ce site.">
+          <span className="inline-flex min-h-12 items-center gap-1.5 px-2 text-label-md font-bold text-on-surface-variant" title={tr("Autorisez les notifications dans les réglages du navigateur pour ce site.")}>
             <Icon name="notifications_off" size={18} />
-            Notifications bloquées par le navigateur
+            {tr("Notifications bloquées par le navigateur")}
           </span>
         )}
         {wakeLock.supported && (
@@ -214,22 +217,22 @@ export function OrderBoard({
             aria-pressed={wakeLock.held}
             onClick={() => setWake(wakeWanted ? "off" : "on")}
           >
-            {wakeLock.held ? "Écran toujours allumé" : "Garder l'écran allumé"}
+            {wakeLock.held ? tr("Écran toujours allumé") : tr("Garder l'écran allumé")}
           </Btn>
         )}
-        <span className="ml-auto inline-flex items-center gap-1.5 text-body-sm text-on-surface-variant" role="status" aria-live="polite">
+        <span className="ms-auto inline-flex items-center gap-1.5 text-body-sm text-on-surface-variant" role="status" aria-live="polite">
           {status === "live" && (
             <>
               <span className="size-2 rounded-full bg-primary-container" aria-hidden />
-              En direct
-              {sinceOk !== null && <span className="tabular" suppressHydrationWarning>{` : mis à jour il y a ${sinceOk} s`}</span>}
+              {tr("En direct")}
+              {sinceOk !== null && <span className="tabular" suppressHydrationWarning>{tr(" : mis à jour il y a {sinceOk} s", { sinceOk: sinceOk })}</span>}
             </>
           )}
           {status === "loading" && "Chargement…"}
           {status === "reconnecting" && (
             <>
               <Icon name="wifi_off" size={16} className="text-secondary" />
-              Reconnexion…
+              {tr("Reconnexion…")}
             </>
           )}
         </span>
@@ -239,7 +242,7 @@ export function OrderBoard({
         <p role="status" className="mb-3 flex items-start gap-2 rounded-xl bg-secondary-container px-3.5 py-2.5 text-body-sm text-on-secondary-fixed">
           <Icon name="wifi_off" size={18} className="mt-0.5 shrink-0" />
           <span>
-            <strong>Connexion perdue.</strong> Les commandes affichées peuvent ne plus être à jour. Nouvel essai automatique, vous n&apos;avez rien à faire.
+            <strong>{tr("Connexion perdue.")}</strong>{" "}{tr("Les commandes affichées peuvent ne plus être à jour. Nouvel essai automatique, vous n'avez rien à faire.")}
           </span>
         </p>
       )}
@@ -248,26 +251,26 @@ export function OrderBoard({
         <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-secondary-container px-4 py-3 text-on-secondary-fixed">
           <p className="flex items-center gap-2 text-body-lg font-bold">
             <Icon name="notifications_active" size={24} />
-            {alerts.alertIds.length > 1 ? `${alerts.alertIds.length} nouvelles commandes` : "Nouvelle commande"}
+            {alerts.alertIds.length > 1 ? tr("{length} nouvelles commandes", { length: alerts.alertIds.length }) : tr("Nouvelle commande")}
           </p>
           <Btn variant="primary" icon="visibility" className="min-h-12 px-6" onClick={() => alerts.acknowledge(alerts.alertIds)}>
-            Vu
+            {tr("Vu")}
           </Btn>
         </div>
       )}
 
       {status === "expired" ? (
         <ErrorState
-          title="Session expirée"
-          message="Votre connexion a pris fin. Connectez-vous de nouveau pour retrouver les commandes en direct."
+          title={tr("Session expirée")}
+          message={tr("Votre connexion a pris fin. Connectez-vous de nouveau pour retrouver les commandes en direct.")}
           action={
             <BtnLink href="/admin/connexion?next=%2Fadmin%2Fcommandes" variant="primary" icon="login">
-              Se reconnecter
+              {tr("Se reconnecter")}
             </BtnLink>
           }
         />
       ) : status === "loading" && !board ? (
-        <div role="status" aria-busy="true" aria-label="Chargement des commandes" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div role="status" aria-busy="true" aria-label={tr("Chargement des commandes")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-72 rounded-xl" />
           ))}
@@ -275,7 +278,7 @@ export function OrderBoard({
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2" role="search">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer par statut">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={tr("Filtrer par statut")}>
               {([["all", "Toutes", orders.length], ...ACTIVE_STATUSES.map((s) => [s, ORDER_STATUS_SHORT[s], counts.get(s) ?? 0] as const)] as const).map(([value, label, n]) => (
                 <button
                   key={value}
@@ -287,24 +290,24 @@ export function OrderBoard({
                     filter === value ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low",
                   )}
                 >
-                  {label}
+                  {tr(label)}
                   <span className={cn("tabular rounded-full px-1.5 text-label-md", filter === value ? "bg-on-primary/20" : "bg-surface-container-high text-on-surface-variant")}>{n}</span>
                 </button>
               ))}
             </div>
-            <SearchField value={query} onChange={setQuery} label="Rechercher une commande" placeholder="N° de commande, nom ou téléphone" className="sm:max-w-72" />
-            {canAssign && <CheckField label="Sans livreur" checked={noCourier} onChange={setNoCourier} />}
+            <SearchField value={query} onChange={setQuery} label={tr("Rechercher une commande")} placeholder={tr("N° de commande, nom ou téléphone")} className="sm:max-w-72" />
+            {canAssign && <CheckField label={tr("Sans livreur")} checked={noCourier} onChange={setNoCourier} />}
           </div>
 
           {orders.length === 0 ? (
             <EmptyState
               icon="receipt_long"
-              title="Aucune commande en cours"
-              description="Les nouvelles commandes apparaissent ici toutes seules, avec un signal sonore si le son est activé."
+              title={tr("Aucune commande en cours")}
+              description={tr("Les nouvelles commandes apparaissent ici toutes seules, avec un signal sonore si le son est activé.")}
               action={
                 alerts.sound === "off" ? (
                   <Btn variant="primary" icon="volume_up" onClick={alerts.enableSound}>
-                    Activer le son
+                    {tr("Activer le son")}
                   </Btn>
                 ) : undefined
               }
@@ -312,13 +315,13 @@ export function OrderBoard({
           ) : bands.length === 0 ? (
             <EmptyState
               icon="search_off"
-              title="Aucune commande ne correspond"
-              description={outsideId ? `${outsideId} n'est pas sur le tableau : il est peut-être déjà terminé.` : "Changez le filtre ou la recherche."}
+              title={tr("Aucune commande ne correspond")}
+              description={outsideId ? tr("{outsideId} n'est pas sur le tableau : il est peut-être déjà terminé.", { outsideId: outsideId }) : tr("Changez le filtre ou la recherche.")}
               action={
                 <>
                   {outsideId && (
                     <BtnLink href={`/admin/commandes/${outsideId}`} variant="primary" icon="receipt_long">
-                      Ouvrir {outsideId}
+                      {tr("Ouvrir")}{" "}{outsideId}
                     </BtnLink>
                   )}
                   <Btn
@@ -329,7 +332,7 @@ export function OrderBoard({
                       setNoCourier(false);
                     }}
                   >
-                    Tout afficher
+                    {tr("Tout afficher")}
                   </Btn>
                 </>
               }
@@ -337,9 +340,9 @@ export function OrderBoard({
           ) : (
             <div className="grid gap-5">
               {bands.map((b) => (
-                <section key={b.status} aria-label={`${ORDER_STATUS_SHORT[b.status]} : ${b.items.length}`}>
+                <section key={b.status} aria-label={`${tr(ORDER_STATUS_SHORT[b.status])} : ${b.items.length}`}>
                   <h2 className="mb-2 flex items-center gap-2 text-label-lg font-bold text-on-surface">
-                    {ORDER_STATUS_SHORT[b.status]}
+                    {tr(ORDER_STATUS_SHORT[b.status])}
                     <span className="tabular rounded-full bg-surface-container-high px-2 text-label-md text-on-surface-variant">{b.items.length}</span>
                   </h2>
                   <div className={cn("ops-grid", b.status === "en_attente" && "ops-grid-wide")}>
@@ -363,9 +366,9 @@ export function OrderBoard({
           )}
           {viewer.permissions.includes("orders:read") && (
             <p className="mt-6 text-body-sm text-on-surface-variant">
-              Une commande terminée ? Tapez son numéro dans la recherche pour l&apos;ouvrir, ou{" "}
+              {tr("Une commande terminée ? Tapez son numéro dans la recherche pour l'ouvrir, ou")}{" "}
               <Link href="/admin/clients" className="inline-flex min-h-11 items-center font-bold text-primary hover:underline">
-                cherchez le client
+                {tr("cherchez le client")}
               </Link>
               .
             </p>

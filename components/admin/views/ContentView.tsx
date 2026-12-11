@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import Image from "next/image";
 import { useMemo, useRef, useState } from "react";
 import { saveHeroSlides, saveHomeSections, saveRibbon } from "@/app/actions/admin/content";
@@ -26,9 +27,10 @@ interface ProductChoice {
 }
 
 export function ContentView({ content, products }: { content: HomeContentDTO; products: ProductChoice[] }) {
+  const tr = useT();
   return (
     <>
-      <PageHeader title="Contenu de l'accueil" description="Bandeau d'offre, diaporama d'en-tête et sections de plats de la page d'accueil. Chaque bloc s'enregistre séparément." />
+      <PageHeader title={tr("Contenu de l'accueil")} description={tr("Bandeau d'offre, diaporama d'en-tête et sections de plats de la page d'accueil. Chaque bloc s'enregistre séparément.")} />
       <div className="grid grid-cols-1 gap-4">
         <RibbonPanel ribbon={content.ribbon} />
         <HeroPanel slides={content.heroSlides} />
@@ -39,17 +41,18 @@ export function ContentView({ content, products }: { content: HomeContentDTO; pr
 }
 
 function RibbonPanel({ ribbon }: { ribbon: HomeContentDTO["ribbon"] }) {
+  const tr = useT();
   const initial = useMemo(() => ({ tag: ribbon?.tag ?? "", text: ribbon?.text ?? "", active: ribbon?.active ?? false }), [ribbon]);
   const [f, setF] = useState(initial);
   const a = useAdminAction();
   const dirty = JSON.stringify(f) !== JSON.stringify(initial);
   return (
-    <Panel title="Bandeau d'offre" description="La ligne affichée en haut de l'accueil.">
+    <Panel title={tr("Bandeau d'offre")} description={tr("La ligne affichée en haut de l'accueil.")}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[12rem_1fr]">
-        <InputField label="Étiquette" value={f.tag} maxLength={30} placeholder="Nouveau" error={a.fieldErrors.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} />
-        <InputField label="Texte" required value={f.text} maxLength={200} error={a.fieldErrors.text} onChange={(e) => setF({ ...f, text: e.target.value })} />
+        <InputField label={tr("Étiquette")} value={f.tag} maxLength={30} placeholder={tr("Nouveau")} error={a.fieldErrors.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} />
+        <InputField label={tr("Texte")} required value={f.text} maxLength={200} error={a.fieldErrors.text} onChange={(e) => setF({ ...f, text: e.target.value })} />
       </div>
-      <Switch className="mt-4 max-w-md" checked={f.active} onChange={(v) => setF({ ...f, active: v })} label="Afficher le bandeau" description={f.active ? "Visible sur l'accueil." : "Masqué."} />
+      <Switch className="mt-4 max-w-md" checked={f.active} onChange={(v) => setF({ ...f, active: v })} label={tr("Afficher le bandeau")} description={f.active ? tr("Visible sur l'accueil.") : tr("Masqué.")} />
       <div className="mt-4 rounded-lg bg-secondary-container/50 px-3 py-2 text-body-sm text-on-secondary-fixed">
         <span className="font-bold">{f.tag}</span> {f.text || "Votre texte apparaît ici."}
       </div>
@@ -69,6 +72,8 @@ interface SlideForm {
   badgeTone: Tone;
   badgeIcon: string | null;
   title: string;
+  titleAr: string;
+  ctaLabelAr: string;
   text: string;
   ctaLabel: string;
   ctaHref: string;
@@ -87,6 +92,8 @@ const fromSlide = (s: HeroSlideDTO, k: number): SlideForm => ({
   badgeTone: s.badge.tone,
   badgeIcon: s.badge.icon ?? null,
   title: s.title,
+  titleAr: s.titleAr,
+  ctaLabelAr: s.ctaLabelAr,
   text: s.text,
   ctaLabel: s.cta.label,
   ctaHref: s.cta.href,
@@ -96,9 +103,10 @@ const fromSlide = (s: HeroSlideDTO, k: number): SlideForm => ({
   active: s.active,
 });
 
-const blankSlide = (k: number): SlideForm => ({ k, image: null, alt: "", badgeLabel: "", badgeTone: "secondary", badgeIcon: null, title: "", text: "", ctaLabel: "Commander", ctaHref: "/menu", cta2Label: "", cta2Href: "", noteLabel: "", active: true });
+const blankSlide = (k: number): SlideForm => ({ k, image: null, alt: "", badgeLabel: "", badgeTone: "secondary", badgeIcon: null, title: "", titleAr: "", ctaLabelAr: "اطلب الآن", text: "", ctaLabel: "Commander", ctaHref: "/menu", cta2Label: "", cta2Href: "", noteLabel: "", active: true });
 
 function HeroPanel({ slides }: { slides: HeroSlideDTO[] }) {
+  const tr = useT();
   const counter = useRef(slides.length);
   const initial = useMemo(() => slides.map((s, i) => fromSlide(s, i)), [slides]);
   const [list, setList] = useState(initial);
@@ -126,6 +134,8 @@ function HeroPanel({ slides }: { slides: HeroSlideDTO[] }) {
             alt: s.alt,
             badge: { label: s.badgeLabel, tone: s.badgeTone, ...(s.badgeIcon ? { icon: s.badgeIcon } : {}) },
             title: s.title,
+            titleAr: s.titleAr,
+            ctaLabelAr: s.ctaLabelAr,
             text: s.text,
             cta: { label: s.ctaLabel, href: s.ctaHref },
             ...(s.cta2Label || s.cta2Href ? { secondaryCta: { label: s.cta2Label, href: s.cta2Href } } : {}),
@@ -138,8 +148,8 @@ function HeroPanel({ slides }: { slides: HeroSlideDTO[] }) {
 
   return (
     <Panel
-      title="Diaporama d'en-tête"
-      description="Jusqu'à 8 diapositives, dans l'ordre d'affichage. Une photo large et lumineuse fonctionne le mieux."
+      title={tr("Diaporama d'en-tête")}
+      description={tr("Jusqu'à 8 diapositives, dans l'ordre d'affichage. Une photo large et lumineuse fonctionne le mieux.")}
       actions={
         list.length < 8 && (
           <Btn
@@ -152,13 +162,13 @@ function HeroPanel({ slides }: { slides: HeroSlideDTO[] }) {
               setOpen(k);
             }}
           >
-            Ajouter une diapositive
+            {tr("Ajouter une diapositive")}
           </Btn>
         )
       }
     >
       {list.length === 0 ? (
-        <EmptyState icon="view_carousel" title="Aucune diapositive" description="L'accueil n'affiche pas de diaporama tant qu'aucune diapositive n'est active." />
+        <EmptyState icon="view_carousel" title={tr("Aucune diapositive")} description={tr("L'accueil n'affiche pas de diaporama tant qu'aucune diapositive n'est active.")} />
       ) : (
         <ol className="space-y-2">
           {list.map((s, i) => {
@@ -170,40 +180,42 @@ function HeroPanel({ slides }: { slides: HeroSlideDTO[] }) {
                   <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-container text-primary">
                     {s.image ? <Image src={s.image} alt="" fill sizes="48px" className="object-cover" /> : <Icon name="add_photo_alternate" size={22} />}
                   </span>
-                  <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.k)} className="min-w-0 flex-1 rounded-md py-1 text-left">
+                  <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.k)} className="min-w-0 flex-1 rounded-md py-1 text-start">
                     <span className="block truncate text-body-sm font-bold text-on-surface">{s.title || "Nouvelle diapositive"}</span>
-                    <span className="block text-body-sm text-on-surface-variant">{s.active ? "Affichée" : "Masquée"}</span>
+                    <span className="block text-body-sm text-on-surface-variant">{s.active ? tr("Affichée") : tr("Masquée")}</span>
                   </button>
-                  {Object.keys(a.fieldErrors).some((key) => key.startsWith(`${i}.`)) && <Badge tone="danger" icon="error">À corriger</Badge>}
-                  <IconBtn icon="arrow_upward" label={`Monter la diapositive ${i + 1}`} disabled={i === 0} onClick={() => move(i, -1)} />
-                  <IconBtn icon="arrow_downward" label={`Descendre la diapositive ${i + 1}`} disabled={i === list.length - 1} onClick={() => move(i, 1)} />
-                  <IconBtn icon={isOpen ? "expand_less" : "expand_more"} label={isOpen ? "Replier" : "Modifier"} onClick={() => setOpen(isOpen ? null : s.k)} />
+                  {Object.keys(a.fieldErrors).some((key) => key.startsWith(`${i}.`)) && <Badge tone="danger" icon="error">{tr("À corriger")}</Badge>}
+                  <IconBtn icon="arrow_upward" label={tr("Monter la diapositive {v0}", { v0: i + 1 })} disabled={i === 0} onClick={() => move(i, -1)} />
+                  <IconBtn icon="arrow_downward" label={tr("Descendre la diapositive {v0}", { v0: i + 1 })} disabled={i === list.length - 1} onClick={() => move(i, 1)} />
+                  <IconBtn icon={isOpen ? "expand_less" : "expand_more"} label={isOpen ? tr("Replier") : tr("Modifier")} onClick={() => setOpen(isOpen ? null : s.k)} />
                 </div>
                 {isOpen && (
                   <div className="grid grid-cols-1 gap-5 border-t border-outline-variant/50 p-4 lg:grid-cols-[18rem_1fr]">
                     <div className="space-y-4">
-                      <ImageUploader label="Photo" folder="hero" value={s.image} onChange={(url) => patch(s.k, { image: url })} alt={s.alt} onAltChange={(alt) => patch(s.k, { alt })} altError={err("alt")} error={err("image")} aspect="aspect-[16/9]" sizes="288px" />
+                      <ImageUploader label={tr("Photo")} folder="hero" value={s.image} onChange={(url) => patch(s.k, { image: url })} alt={s.alt} onAltChange={(alt) => patch(s.k, { alt })} altError={err("alt")} error={err("image")} aspect="aspect-[16/9]" sizes="288px" />
                       <SlidePreview s={s} />
                     </div>
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <InputField label="Titre" required value={s.title} maxLength={120} error={err("title")} onChange={(e) => patch(s.k, { title: e.target.value })} containerClassName="md:col-span-2" />
-                      <TextAreaField label="Texte" required rows={2} value={s.text} maxLength={300} error={err("text")} onChange={(e) => patch(s.k, { text: e.target.value })} containerClassName="md:col-span-2" />
-                      <InputField label="Badge" required value={s.badgeLabel} maxLength={40} error={err("badge.label")} onChange={(e) => patch(s.k, { badgeLabel: e.target.value })} />
-                      <InputField label="Note (facultative)" value={s.noteLabel} maxLength={60} error={err("note.label")} onChange={(e) => patch(s.k, { noteLabel: e.target.value })} />
+                      <InputField label={tr("Titre")} required value={s.title} maxLength={120} error={err("title")} onChange={(e) => patch(s.k, { title: e.target.value })} containerClassName="md:col-span-2" />
+                      <TextAreaField label={tr("Texte")} required rows={2} value={s.text} maxLength={300} error={err("text")} onChange={(e) => patch(s.k, { text: e.target.value })} containerClassName="md:col-span-2" />
+                      <InputField label={tr("Badge")} required value={s.badgeLabel} maxLength={40} error={err("badge.label")} onChange={(e) => patch(s.k, { badgeLabel: e.target.value })} />
+                      <InputField label={tr("Note (facultative)")} value={s.noteLabel} maxLength={60} error={err("note.label")} onChange={(e) => patch(s.k, { noteLabel: e.target.value })} />
                       <div className="md:col-span-2">
-                        <TonePicker label="Couleur du badge" value={s.badgeTone} onChange={(t) => patch(s.k, { badgeTone: t })} />
+                        <TonePicker label={tr("Couleur du badge")} value={s.badgeTone} onChange={(t) => patch(s.k, { badgeTone: t })} />
                       </div>
                       <div className="md:col-span-2">
-                        <IconPicker label="Icône du badge" allowNone value={s.badgeIcon} onChange={(v) => patch(s.k, { badgeIcon: v })} />
+                        <IconPicker label={tr("Icône du badge")} allowNone value={s.badgeIcon} onChange={(v) => patch(s.k, { badgeIcon: v })} />
                       </div>
-                      <InputField label="Bouton principal" required value={s.ctaLabel} maxLength={40} error={err("cta.label")} onChange={(e) => patch(s.k, { ctaLabel: e.target.value })} />
-                      <InputField label="Lien du bouton principal" required value={s.ctaHref} error={err("cta.href")} hint="Chemin de la boutique (/menu) ou adresse https." onChange={(e) => patch(s.k, { ctaHref: e.target.value })} />
-                      <InputField label="Bouton secondaire (facultatif)" value={s.cta2Label} maxLength={40} error={err("secondaryCta.label")} onChange={(e) => patch(s.k, { cta2Label: e.target.value })} />
-                      <InputField label="Lien du bouton secondaire" value={s.cta2Href} error={err("secondaryCta.href")} onChange={(e) => patch(s.k, { cta2Href: e.target.value })} />
-                      <Switch className="md:col-span-2" checked={s.active} onChange={(v) => patch(s.k, { active: v })} label="Afficher cette diapositive" />
+                      <InputField label={tr("Titre en arabe")} dir="rtl" lang="ar" value={s.titleAr} maxLength={120} error={err("titleAr")} onChange={(e) => patch(s.k, { titleAr: e.target.value })} containerClassName="md:col-span-2" />
+                      <InputField label={tr("Bouton en arabe")} dir="rtl" lang="ar" value={s.ctaLabelAr} maxLength={40} error={err("ctaLabelAr")} onChange={(e) => patch(s.k, { ctaLabelAr: e.target.value })} />
+                      <InputField label={tr("Bouton principal")} required value={s.ctaLabel} maxLength={40} error={err("cta.label")} onChange={(e) => patch(s.k, { ctaLabel: e.target.value })} />
+                      <InputField label={tr("Lien du bouton principal")} required value={s.ctaHref} error={err("cta.href")} hint={tr("Chemin de la boutique (/menu) ou adresse https.")} onChange={(e) => patch(s.k, { ctaHref: e.target.value })} />
+                      <InputField label={tr("Bouton secondaire (facultatif)")} value={s.cta2Label} maxLength={40} error={err("secondaryCta.label")} onChange={(e) => patch(s.k, { cta2Label: e.target.value })} />
+                      <InputField label={tr("Lien du bouton secondaire")} value={s.cta2Href} error={err("secondaryCta.href")} onChange={(e) => patch(s.k, { cta2Href: e.target.value })} />
+                      <Switch className="md:col-span-2" checked={s.active} onChange={(v) => patch(s.k, { active: v })} label={tr("Afficher cette diapositive")} />
                       <div className="md:col-span-2">
                         <Btn variant="danger" size="sm" icon="delete" onClick={() => { setList((l) => l.filter((x) => x.k !== s.k)); setOpen(null); }}>
-                          Supprimer la diapositive
+                          {tr("Supprimer la diapositive")}
                         </Btn>
                       </div>
                     </div>
@@ -252,6 +264,7 @@ interface SectionForm {
   kickerTone: Tone;
   metaText: string;
   title: string;
+  titleAr: string;
   text: string;
   asideText: string;
   asideHref: string;
@@ -267,6 +280,7 @@ const fromSection = (s: HomeSectionDTO, k: number): SectionForm => ({
   kickerTone: s.kicker.tone,
   metaText: s.meta?.text ?? "",
   title: s.title,
+  titleAr: s.titleAr,
   text: s.text,
   asideText: s.aside?.text ?? "",
   asideHref: s.aside?.href ?? "",
@@ -275,6 +289,7 @@ const fromSection = (s: HomeSectionDTO, k: number): SectionForm => ({
 });
 
 function SectionsPanel({ sections, products }: { sections: HomeSectionDTO[]; products: ProductChoice[] }) {
+  const tr = useT();
   const counter = useRef(2000);
   const initial = useMemo(() => sections.map((s, i) => fromSection(s, i)), [sections]);
   const [list, setList] = useState(initial);
@@ -302,6 +317,7 @@ function SectionsPanel({ sections, products }: { sections: HomeSectionDTO[]; pro
             kicker: { label: s.kickerLabel, tone: s.kickerTone },
             ...(s.metaText ? { meta: { text: s.metaText } } : {}),
             title: s.title,
+            titleAr: s.titleAr,
             text: s.text,
             ...(s.asideText ? { aside: { text: s.asideText, ...(s.asideHref ? { href: s.asideHref } : {}) } } : {}),
             productSlugs: s.productSlugs,
@@ -313,8 +329,8 @@ function SectionsPanel({ sections, products }: { sections: HomeSectionDTO[]; pro
 
   return (
     <Panel
-      title="Sections de plats"
-      description="Jusqu'à 6 sections sous le diaporama, chacune avec ses plats choisis (12 maximum)."
+      title={tr("Sections de plats")}
+      description={tr("Jusqu'à 6 sections sous le diaporama, chacune avec ses plats choisis (12 maximum).")}
       actions={
         list.length < 6 && (
           <Btn
@@ -323,17 +339,17 @@ function SectionsPanel({ sections, products }: { sections: HomeSectionDTO[]; pro
             icon="add"
             onClick={() => {
               const k = counter.current++;
-              setList((l) => [...l, { k, isNew: true, key: "", kickerLabel: "", kickerTone: "secondary", metaText: "", title: "", text: "", asideText: "", asideHref: "", productSlugs: [], active: true }]);
+              setList((l) => [...l, { k, isNew: true, key: "", kickerLabel: "", kickerTone: "secondary", metaText: "", title: "", titleAr: "", text: "", asideText: "", asideHref: "", productSlugs: [], active: true }]);
               setOpen(k);
             }}
           >
-            Ajouter une section
+            {tr("Ajouter une section")}
           </Btn>
         )
       }
     >
       {list.length === 0 ? (
-        <EmptyState icon="view_carousel" title="Aucune section" description="Ajoutez une section pour mettre des plats en avant sur l'accueil." />
+        <EmptyState icon="view_carousel" title={tr("Aucune section")} description={tr("Ajoutez une section pour mettre des plats en avant sur l'accueil.")} />
       ) : (
         <ol className="space-y-2">
           {list.map((s, i) => {
@@ -343,53 +359,54 @@ function SectionsPanel({ sections, products }: { sections: HomeSectionDTO[]; pro
             return (
               <li key={s.k} className="rounded-lg border border-outline-variant/60">
                 <div className="flex items-center gap-2 px-3 py-1.5">
-                  <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.k)} className="min-w-0 flex-1 rounded-md py-1 text-left">
+                  <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.k)} className="min-w-0 flex-1 rounded-md py-1 text-start">
                     <span className="block truncate text-body-sm font-bold text-on-surface">{s.title || "Nouvelle section"}</span>
                     <span className="block text-body-sm text-on-surface-variant">
-                      {s.productSlugs.length} {s.productSlugs.length > 1 ? "plats" : "plat"}, {s.active ? "affichée" : "masquée"}
+                      {s.productSlugs.length} {s.productSlugs.length > 1 ? tr("plats") : tr("plat")}, {s.active ? tr("affichée") : tr("masquée")}
                     </span>
                   </button>
-                  {Object.keys(a.fieldErrors).some((key) => key.startsWith(`${i}.`)) && <Badge tone="danger" icon="error">À corriger</Badge>}
-                  <IconBtn icon="arrow_upward" label={`Monter la section ${i + 1}`} disabled={i === 0} onClick={() => move(i, -1)} />
-                  <IconBtn icon="arrow_downward" label={`Descendre la section ${i + 1}`} disabled={i === list.length - 1} onClick={() => move(i, 1)} />
-                  <IconBtn icon={isOpen ? "expand_less" : "expand_more"} label={isOpen ? "Replier" : "Modifier"} onClick={() => setOpen(isOpen ? null : s.k)} />
+                  {Object.keys(a.fieldErrors).some((key) => key.startsWith(`${i}.`)) && <Badge tone="danger" icon="error">{tr("À corriger")}</Badge>}
+                  <IconBtn icon="arrow_upward" label={tr("Monter la section {v0}", { v0: i + 1 })} disabled={i === 0} onClick={() => move(i, -1)} />
+                  <IconBtn icon="arrow_downward" label={tr("Descendre la section {v0}", { v0: i + 1 })} disabled={i === list.length - 1} onClick={() => move(i, 1)} />
+                  <IconBtn icon={isOpen ? "expand_less" : "expand_more"} label={isOpen ? tr("Replier") : tr("Modifier")} onClick={() => setOpen(isOpen ? null : s.k)} />
                 </div>
                 {isOpen && (
                   <div className="grid grid-cols-1 gap-4 border-t border-outline-variant/50 p-4 md:grid-cols-2">
-                    <InputField label="Titre" required value={s.title} maxLength={120} error={err("title")} onChange={(e) => patch(s.k, { title: e.target.value, ...(s.isNew ? { key: slugify(e.target.value) } : {}) })} containerClassName="md:col-span-2" />
-                    <InputField label="Surtitre" required value={s.kickerLabel} maxLength={50} error={err("kicker.label")} onChange={(e) => patch(s.k, { kickerLabel: e.target.value })} />
-                    <InputField label="Ancre de la section" value={s.key} readOnly={!s.isNew} error={err("key")} hint="Lien #ancre ; fixée à la création." onChange={(e) => patch(s.k, { key: slugify(e.target.value) })} />
+                    <InputField label={tr("Titre")} required value={s.title} maxLength={120} error={err("title")} onChange={(e) => patch(s.k, { title: e.target.value, ...(s.isNew ? { key: slugify(e.target.value) } : {}) })} containerClassName="md:col-span-2" />
+                    <InputField label={tr("Titre en arabe")} dir="rtl" lang="ar" value={s.titleAr} maxLength={120} error={err("titleAr")} onChange={(e) => patch(s.k, { titleAr: e.target.value })} containerClassName="md:col-span-2" />
+                    <InputField label={tr("Surtitre")} required value={s.kickerLabel} maxLength={50} error={err("kicker.label")} onChange={(e) => patch(s.k, { kickerLabel: e.target.value })} />
+                    <InputField label={tr("Ancre de la section")} value={s.key} readOnly={!s.isNew} error={err("key")} hint={tr("Lien #ancre ; fixée à la création.")} onChange={(e) => patch(s.k, { key: slugify(e.target.value) })} />
                     <div className="md:col-span-2">
-                      <TonePicker label="Couleur du surtitre" value={s.kickerTone} onChange={(t) => patch(s.k, { kickerTone: t })} />
+                      <TonePicker label={tr("Couleur du surtitre")} value={s.kickerTone} onChange={(t) => patch(s.k, { kickerTone: t })} />
                     </div>
-                    <TextAreaField label="Texte" rows={2} value={s.text} maxLength={300} error={err("text")} onChange={(e) => patch(s.k, { text: e.target.value })} containerClassName="md:col-span-2" />
-                    <InputField label="Information (facultative)" value={s.metaText} maxLength={60} error={err("meta.text")} onChange={(e) => patch(s.k, { metaText: e.target.value })} />
+                    <TextAreaField label={tr("Texte")} rows={2} value={s.text} maxLength={300} error={err("text")} onChange={(e) => patch(s.k, { text: e.target.value })} containerClassName="md:col-span-2" />
+                    <InputField label={tr("Information (facultative)")} value={s.metaText} maxLength={60} error={err("meta.text")} onChange={(e) => patch(s.k, { metaText: e.target.value })} />
                     <div className="grid grid-cols-2 gap-3">
-                      <InputField label="Lien : texte" value={s.asideText} maxLength={60} error={err("aside.text")} onChange={(e) => patch(s.k, { asideText: e.target.value })} />
-                      <InputField label="Lien : adresse" value={s.asideHref} error={err("aside.href")} onChange={(e) => patch(s.k, { asideHref: e.target.value })} />
+                      <InputField label={tr("Lien : texte")} value={s.asideText} maxLength={60} error={err("aside.text")} onChange={(e) => patch(s.k, { asideText: e.target.value })} />
+                      <InputField label={tr("Lien : adresse")} value={s.asideHref} error={err("aside.href")} onChange={(e) => patch(s.k, { asideHref: e.target.value })} />
                     </div>
 
                     <div className="md:col-span-2">
-                      <p className="mb-1.5 text-label-md font-bold text-on-surface">Plats de la section</p>
+                      <p className="mb-1.5 text-label-md font-bold text-on-surface">{tr("Plats de la section")}</p>
                       {s.productSlugs.length === 0 ? (
-                        <p className="mb-2 text-body-sm text-on-surface-variant">Aucun plat choisi.</p>
+                        <p className="mb-2 text-body-sm text-on-surface-variant">{tr("Aucun plat choisi.")}</p>
                       ) : (
                         <ol className="mb-2 divide-y divide-outline-variant/40 rounded-lg border border-outline-variant/50">
                           {s.productSlugs.map((slug, j) => (
                             <li key={slug} className="flex items-center gap-1 px-3 py-0.5">
                               <span className="min-w-0 flex-1 truncate text-body-sm">{names.get(slug) ?? `${slug} (introuvable)`}</span>
-                              <IconBtn icon="arrow_upward" label={`Monter ${names.get(slug) ?? slug}`} disabled={j === 0} onClick={() => { const n = [...s.productSlugs]; [n[j - 1], n[j]] = [n[j], n[j - 1]]; patch(s.k, { productSlugs: n }); }} />
-                              <IconBtn icon="arrow_downward" label={`Descendre ${names.get(slug) ?? slug}`} disabled={j === s.productSlugs.length - 1} onClick={() => { const n = [...s.productSlugs]; [n[j + 1], n[j]] = [n[j], n[j + 1]]; patch(s.k, { productSlugs: n }); }} />
-                              <IconBtn icon="close" variant="danger" label={`Retirer ${names.get(slug) ?? slug}`} onClick={() => patch(s.k, { productSlugs: s.productSlugs.filter((x) => x !== slug) })} />
+                              <IconBtn icon="arrow_upward" label={tr("Monter {v0}", { v0: names.get(slug) ?? slug })} disabled={j === 0} onClick={() => { const n = [...s.productSlugs]; [n[j - 1], n[j]] = [n[j], n[j - 1]]; patch(s.k, { productSlugs: n }); }} />
+                              <IconBtn icon="arrow_downward" label={tr("Descendre {v0}", { v0: names.get(slug) ?? slug })} disabled={j === s.productSlugs.length - 1} onClick={() => { const n = [...s.productSlugs]; [n[j + 1], n[j]] = [n[j], n[j + 1]]; patch(s.k, { productSlugs: n }); }} />
+                              <IconBtn icon="close" variant="danger" label={tr("Retirer {v0}", { v0: names.get(slug) ?? slug })} onClick={() => patch(s.k, { productSlugs: s.productSlugs.filter((x) => x !== slug) })} />
                             </li>
                           ))}
                         </ol>
                       )}
                       {s.productSlugs.length < 12 && (
                         <SelectField
-                          label={<span className="sr-only">Ajouter un plat à la section</span>}
+                          label={<span className="sr-only">{tr("Ajouter un plat à la section")}</span>}
                           value=""
-                          placeholder="Ajouter un plat…"
+                          placeholder={tr("Ajouter un plat…")}
                           onChange={(e) => e.target.value && patch(s.k, { productSlugs: [...s.productSlugs, e.target.value] })}
                           options={available.map((p) => ({ value: p.slug, label: p.name }))}
                           error={err("productSlugs")}
@@ -397,10 +414,10 @@ function SectionsPanel({ sections, products }: { sections: HomeSectionDTO[]; pro
                         />
                       )}
                     </div>
-                    <Switch className="md:col-span-2" checked={s.active} onChange={(v) => patch(s.k, { active: v })} label="Afficher cette section" />
+                    <Switch className="md:col-span-2" checked={s.active} onChange={(v) => patch(s.k, { active: v })} label={tr("Afficher cette section")} />
                     <div className="md:col-span-2">
                       <Btn variant="danger" size="sm" icon="delete" onClick={() => { setList((l) => l.filter((x) => x.k !== s.k)); setOpen(null); }}>
-                        Supprimer la section
+                        {tr("Supprimer la section")}
                       </Btn>
                     </div>
                   </div>

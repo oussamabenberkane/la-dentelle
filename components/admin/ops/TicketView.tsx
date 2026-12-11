@@ -1,10 +1,10 @@
 "use client";
 
+import { useFormat, useT } from "@/lib/i18n/client";
 import { Btn } from "@/components/admin/ui/Btn";
 import { Panel } from "@/components/admin/ui/Layout";
-import { formatDay, formatNumber, formatPhone, formatPrice, formatTime } from "@/lib/format";
+import { formatNumber, formatPhone, formatTime } from "@/lib/format";
 import type { AdminOrderDetailDTO } from "@/lib/server/orders/admin-queries";
-import { changeShort } from "./constants";
 import "./ticket.css";
 
 /**
@@ -12,21 +12,23 @@ import "./ticket.css";
  * it cannot be printed by construction.
  */
 export function Ticket({ order }: { order: AdminOrderDetailDTO }) {
+  const tr = useT();
+  const fmt = useFormat();
   const area = order.address.area;
   return (
     <div className="ops-ticket" data-testid="ticket">
       <div className="tk-center">
-        <div className="tk-brand">LA DENTELLE</div>
-        <div className="tk-small">Edimco, Béjaïa</div>
+        <div className="tk-brand">{tr("LA DENTELLE")}</div>
+        <div className="tk-small">{tr("Edimco, Béjaïa")}</div>
       </div>
       <hr className="tk-rule" />
       <div className="tk-center">
         <div className="tk-id">{order.id}</div>
-        <div className="tk-strong">Livraison</div>
+        <div className="tk-strong">{tr("Livraison")}</div>
         <div className="tk-small">
-          Reçue le {formatDay(order.createdAt)} à {formatTime(order.createdAt)}
+          {tr("Reçue le")}{" "}{fmt.day(order.createdAt)} à {formatTime(order.createdAt)}
         </div>
-        {order.etaAt && <div className="tk-strong">Prévue vers {formatTime(order.etaAt)}</div>}
+        {order.etaAt && <div className="tk-strong">{tr("Prévue vers")}{" "}{formatTime(order.etaAt)}</div>}
       </div>
       <hr className="tk-rule" />
       {order.lines.map((l, i) => (
@@ -43,45 +45,46 @@ export function Ticket({ order }: { order: AdminOrderDetailDTO }) {
       ))}
       <hr className="tk-rule" />
       <div className="tk-row">
-        <span>Sous-total</span>
+        <span>{tr("Sous-total")}</span>
         <span>{formatNumber(order.subtotal)}</span>
       </div>
       <div className="tk-row">
-        <span>Livraison</span>
-        <span>{order.deliveryFee === 0 ? "Offerte" : formatNumber(order.deliveryFee)}</span>
+        <span>{tr("Livraison")}</span>
+        <span>{order.deliveryFee === 0 ? tr("Offerte") : formatNumber(order.deliveryFee)}</span>
       </div>
       {order.discount > 0 && (
         <div className="tk-row">
-          <span>Réduction</span>
+          <span>{tr("Réduction")}</span>
           <span>-{formatNumber(order.discount)}</span>
         </div>
       )}
       <div className="tk-row tk-total">
-        <span>Total</span>
-        <span>{formatPrice(order.total)}</span>
+        <span>{tr("Total")}</span>
+        <span>{fmt.price(order.total)}</span>
       </div>
-      <div className="tk-change">{changeShort(order.changePreference)}</div>
+      <div className="tk-change">{tr("Espèces")}</div>
       <hr className="tk-rule" />
       <div className="tk-strong">{order.customerName}</div>
       <div className="tk-strong">{formatPhone(order.phone)}</div>
       {area && <div>{area}</div>}
       <div>{order.address.street}</div>
       {order.address.building && <div>{order.address.building}</div>}
-      {order.address.instructions && <div className="tk-strong">Instructions : {order.address.instructions}</div>}
+      {order.address.instructions && <div className="tk-strong">{tr("Instructions :")}{" "}{order.address.instructions}</div>}
       {order.courier && (
         <>
           <hr className="tk-rule" />
-          <div>Livreur : {order.courier.displayName}</div>
+          <div>{tr("Livreur :")}{" "}{order.courier.displayName}</div>
         </>
       )}
       <hr className="tk-rule" />
-      <div className="tk-center tk-small">Merci de votre confiance</div>
+      <div className="tk-center tk-small">{tr("Merci de votre confiance")}</div>
     </div>
   );
 }
 
 /** Screen wrapper: paper preview, print button and the printer settings that matter. */
 export function TicketView({ order }: { order: AdminOrderDetailDTO }) {
+  const tr = useT();
   return (
     <div className="grid gap-4 lg:grid-cols-[auto_minmax(0,24rem)] lg:items-start">
       <div className="overflow-x-auto rounded-xl bg-surface-container-high p-5">
@@ -89,14 +92,14 @@ export function TicketView({ order }: { order: AdminOrderDetailDTO }) {
           <Ticket order={order} />
         </div>
       </div>
-      <Panel title="Impression">
+      <Panel title={tr("Impression")}>
         <Btn variant="primary" icon="print" className="min-h-12 w-full" onClick={() => window.print()}>
-          Imprimer le ticket
+          {tr("Imprimer le ticket")}
         </Btn>
         <ul className="mt-3 grid list-disc gap-1.5 pl-5 text-body-sm text-on-surface-variant">
-          <li>Choisissez l&apos;imprimante thermique 80 mm dans la fenêtre d&apos;impression.</li>
-          <li>Papier 80 mm, marges « Aucune », échelle 100 %, en-têtes et pieds de page désactivés.</li>
-          <li>Le code de remise n&apos;est jamais imprimé.</li>
+          <li>{tr("Choisissez l'imprimante thermique 80 mm dans la fenêtre d'impression.")}</li>
+          <li>{tr("Papier 80 mm, marges « Aucune », échelle 100 %, en-têtes et pieds de page désactivés.")}</li>
+          <li>{tr("Le code de remise n'est jamais imprimé.")}</li>
         </ul>
       </Panel>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormat, useT } from "@/lib/i18n/client";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,6 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import type { ProductAdminDTO, ProductInput } from "@/lib/contracts/catalogue";
 import { PRODUCT_AVAILABILITIES, type ProductAvailability } from "@/lib/contracts/enums";
-import { formatPrice } from "@/lib/format";
 import type { CategoryAdminDTO, LabelAdminDTO } from "@/lib/server/catalogue/admin-queries";
 import { Btn, BtnLink, IconBtn } from "@/components/admin/ui/Btn";
 import { ConfirmDialog } from "@/components/admin/ui/Dialog";
@@ -27,6 +27,7 @@ import { slugify } from "./slugify";
 interface FormState {
   slug: string;
   name: string;
+  nameAr: string;
   shortName: string;
   categoryId: string;
   price: number | null;
@@ -52,6 +53,7 @@ interface FormState {
 const EMPTY: FormState = {
   slug: "",
   name: "",
+  nameAr: "",
   shortName: "",
   categoryId: "",
   price: null,
@@ -78,6 +80,7 @@ function fromProduct(p: ProductAdminDTO): FormState {
   return {
     slug: p.slug,
     name: p.name,
+    nameAr: p.nameAr,
     shortName: p.shortName,
     categoryId: p.category,
     price: p.price,
@@ -105,6 +108,8 @@ const AVAILABILITY_LABEL: Record<ProductAvailability, string> = { available: "Di
 
 /** Create or edit a dish: every product field except rating/reviews (hidden in v1). */
 export function ProductEditor({ product, categories, labels }: { product: ProductAdminDTO | null; categories: CategoryAdminDTO[]; labels: LabelAdminDTO[] }) {
+  const tr = useT();
+  const fmt = useFormat();
   const router = useRouter();
   const isNew = product === null;
   const initial = useMemo(() => (product ? fromProduct(product) : { ...EMPTY, categoryId: categories[0]?.id ?? "" }), [product, categories]);
@@ -122,8 +127,8 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
   if (categories.length === 0) {
     return (
       <>
-        <PageHeader title="Nouveau plat" back={<BackLink href="/admin/carte">Carte</BackLink>} />
-        <EmptyState icon="label" title="Créez d'abord une catégorie" description="Chaque plat appartient à une catégorie (Pizzas, Tacos, Burgers…)." action={<BtnLink href="/admin/categories" variant="primary" icon="add">Créer une catégorie</BtnLink>} />
+        <PageHeader title={tr("Nouveau plat")} back={<BackLink href="/admin/carte">{tr("Carte")}</BackLink>} />
+        <EmptyState icon="label" title={tr("Créez d'abord une catégorie")} description={tr("Chaque plat appartient à une catégorie (Pizzas, Tacos, Burgers…).")} action={<BtnLink href="/admin/categories" variant="primary" icon="add">{tr("Créer une catégorie")}</BtnLink>} />
       </>
     );
   }
@@ -133,6 +138,7 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
       ...(product ? { id: product.id } : {}),
       slug: form.slug,
       name: form.name,
+      nameAr: form.nameAr,
       shortName: form.shortName || form.name.slice(0, 40),
       categoryId: form.categoryId,
       price: form.sizes.length > 0 ? Math.min(...form.sizes.map((s) => s.price ?? 0)) : (form.price ?? Number.NaN),
@@ -181,14 +187,14 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
   return (
     <>
       <PageHeader
-        back={<BackLink href="/admin/carte">Carte</BackLink>}
-        title={isNew ? "Nouveau plat" : form.name || product.name}
-        description={isNew ? "Nom, prix, catégorie et photo suffisent pour commencer. Le reste peut venir plus tard." : undefined}
+        back={<BackLink href="/admin/carte">{tr("Carte")}</BackLink>}
+        title={isNew ? tr("Nouveau plat") : form.name || product.name}
+        description={isNew ? tr("Nom, prix, catégorie et photo suffisent pour commencer. Le reste peut venir plus tard.") : undefined}
         actions={
           product && (
             <>
               <BtnLink href={`/menu/${product.slug}`} variant="secondary" icon="open_in_new" target="_blank" rel="noopener">
-                Voir sur la boutique
+                {tr("Voir sur la boutique")}
               </BtnLink>
             </>
           )
@@ -197,7 +203,7 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
       {archived && (
         <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-surface-container-high px-3 py-2 text-body-sm text-on-surface">
           <Icon name="inventory_2" size={18} />
-          Ce plat est archivé : il n&apos;apparaît plus sur la carte. Restaurez-le pour le modifier ou le remettre en vente.
+          {tr("Ce plat est archivé : il n'apparaît plus sur la carte. Restaurez-le pour le modifier ou le remettre en vente.")}
         </p>
       )}
 
@@ -211,10 +217,10 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
           <EditorGrid
             main={
               <fieldset disabled={archived} className="contents">
-                <Panel title="Présentation">
+                <Panel title={tr("Présentation")}>
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <InputField
-                      label="Nom du plat"
+                      label={tr("Nom du plat")}
                       required
                       value={form.name}
                       maxLength={120}
@@ -225,90 +231,91 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
                       }}
                       containerClassName="md:col-span-2"
                     />
-                    <InputField label="Nom court" value={form.shortName} maxLength={40} error={err("shortName")} hint="Affiché sur les cartes compactes du téléphone. Par défaut, le début du nom." onChange={(e) => set("shortName", e.target.value)} />
+                    <InputField label={tr("Nom en arabe")} dir="rtl" lang="ar" value={form.nameAr} maxLength={120} error={err("nameAr")} onChange={(e) => set("nameAr", e.target.value)} containerClassName="md:col-span-2" />
+                    <InputField label={tr("Nom court")} value={form.shortName} maxLength={40} error={err("shortName")} hint={tr("Affiché sur les cartes compactes du téléphone. Par défaut, le début du nom.")} onChange={(e) => set("shortName", e.target.value)} />
                     <InputField
-                      label="Adresse du plat"
+                      label={tr("Adresse du plat")}
                       required
                       value={form.slug}
                       maxLength={80}
                       readOnly={!isNew}
                       error={err("slug")}
-                      hint={isNew ? "Utilisée dans le lien /menu/… ; elle ne change plus ensuite." : "Fixée à la création pour ne pas casser les liens partagés."}
+                      hint={isNew ? tr("Utilisée dans le lien /menu/… ; elle ne change plus ensuite.") : tr("Fixée à la création pour ne pas casser les liens partagés.")}
                       onChange={(e) => {
                         setSlugTouched(true);
                         set("slug", slugify(e.target.value));
                       }}
                     />
-                    <SelectField label="Catégorie" required value={form.categoryId} error={err("categoryId")} onChange={(e) => set("categoryId", e.target.value)} options={categories.map((c) => ({ value: c.id, label: c.name }))} />
-                    {form.sizes.length === 0 && <NumberField label="Prix" required suffix="DA" min={0} max={1_000_000} value={form.price} onChange={(v) => set("price", v)} error={err("price")} />}
-                    <InputField label="Sous-titre" value={form.subtitle} maxLength={80} error={err("subtitle")} hint="Une ligne sous le nom." onChange={(e) => set("subtitle", e.target.value)} containerClassName="md:col-span-2" />
-                    <TextAreaField label="Description" rows={3} maxLength={600} value={form.description} error={err("description")} onChange={(e) => set("description", e.target.value)} containerClassName="md:col-span-2" hint={`${form.description.length} sur 600 caractères`} />
-                    <TextAreaField label="Histoire du plat" rows={4} maxLength={2000} value={form.story} error={err("story")} onChange={(e) => set("story", e.target.value)} containerClassName="md:col-span-2" hint="Texte plus long affiché sur la fiche du plat." />
+                    <SelectField label={tr("Catégorie")} required value={form.categoryId} error={err("categoryId")} onChange={(e) => set("categoryId", e.target.value)} options={categories.map((c) => ({ value: c.id, label: c.name }))} />
+                    {form.sizes.length === 0 && <NumberField label={tr("Prix")} required suffix={tr("DA")} min={0} max={1_000_000} value={form.price} onChange={(v) => set("price", v)} error={err("price")} />}
+                    <InputField label={tr("Sous-titre")} value={form.subtitle} maxLength={80} error={err("subtitle")} hint={tr("Une ligne sous le nom.")} onChange={(e) => set("subtitle", e.target.value)} containerClassName="md:col-span-2" />
+                    <TextAreaField label={tr("Description")} rows={3} maxLength={600} value={form.description} error={err("description")} onChange={(e) => set("description", e.target.value)} containerClassName="md:col-span-2" hint={tr("{length} sur 600 caractères", { length: form.description.length })} />
+                    <TextAreaField label={tr("Histoire du plat")} rows={4} maxLength={2000} value={form.story} error={err("story")} onChange={(e) => set("story", e.target.value)} containerClassName="md:col-span-2" hint={tr("Texte plus long affiché sur la fiche du plat.")} />
                   </div>
                 </Panel>
 
-                <Panel title="Tailles" description="Pour un plat vendu en plusieurs tailles, chacune avec son prix. Sans taille, le prix unique s'applique.">
+                <Panel title={tr("Tailles")} description={tr("Pour un plat vendu en plusieurs tailles, chacune avec son prix. Sans taille, le prix unique s'applique.")}>
                   <div className="space-y-2">
                     {form.sizes.map((s, i) => (
                       <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-start gap-2">
-                        <InputField label={`Taille ${i + 1}`} placeholder="Ex. XL" value={s.label} maxLength={20} error={err(`sizes.${i}.label`) ?? err(`sizes.${i}.id`)} onChange={(e) => setSize(i, { label: e.target.value })} />
-                        <NumberField label="Prix" suffix="DA" min={0} max={1_000_000} value={s.price} onChange={(v) => setSize(i, { price: v })} error={err(`sizes.${i}.price`)} />
-                        <IconBtn icon="delete" variant="danger" label={`Retirer la taille ${i + 1}`} onClick={() => set("sizes", form.sizes.filter((_, j) => j !== i))} />
+                        <InputField label={tr("Taille {v0}", { v0: i + 1 })} placeholder={tr("Ex. XL")} value={s.label} maxLength={20} error={err(`sizes.${i}.label`) ?? err(`sizes.${i}.id`)} onChange={(e) => setSize(i, { label: e.target.value })} />
+                        <NumberField label={tr("Prix")} suffix={tr("DA")} min={0} max={1_000_000} value={s.price} onChange={(v) => setSize(i, { price: v })} error={err(`sizes.${i}.price`)} />
+                        <IconBtn icon="delete" variant="danger" label={tr("Retirer la taille {v0}", { v0: i + 1 })} onClick={() => set("sizes", form.sizes.filter((_, j) => j !== i))} />
                       </div>
                     ))}
                     {err("sizes") && <p role="alert" className="text-body-sm text-error">{err("sizes")}</p>}
                     {form.sizes.length < 6 && (
                       <Btn size="sm" icon="add" onClick={() => set("sizes", [...form.sizes, { id: "", label: "", price: null }])}>
-                        Ajouter une taille
+                        {tr("Ajouter une taille")}
                       </Btn>
                     )}
                   </div>
                 </Panel>
 
-                <Panel title="Photos" description="La première photo est la photo principale. Sans photo, l'icône ci-dessous est affichée.">
+                <Panel title={tr("Photos")} description={tr("La première photo est la photo principale. Sans photo, l'icône ci-dessous est affichée.")}>
                   <div className="space-y-5">
-                    <ImageListUploader label="Photos du plat" folder="products" values={form.images} onChange={(v) => set("images", v)} error={err("images")} />
-                    <IconPicker label="Icône de remplacement (sans photo)" allowNone value={form.icon} onChange={(v) => set("icon", v)} />
+                    <ImageListUploader label={tr("Photos du plat")} folder="products" values={form.images} onChange={(v) => set("images", v)} error={err("images")} />
+                    <IconPicker label={tr("Icône de remplacement (sans photo)")} allowNone value={form.icon} onChange={(v) => set("icon", v)} />
                   </div>
                 </Panel>
 
-                <Panel title="Détails">
+                <Panel title={tr("Détails")}>
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <InputField label="Origine" value={form.origin} maxLength={60} error={err("origin")} onChange={(e) => set("origin", e.target.value)} />
-                    <InputField label="Localité" value={form.locality} maxLength={60} error={err("locality")} onChange={(e) => set("locality", e.target.value)} />
-                    <InputField label="Accompagnement conseillé" value={form.pairing} maxLength={80} error={err("pairing")} onChange={(e) => set("pairing", e.target.value)} />
-                    <InputField label="Portions" value={form.serves} maxLength={60} error={err("serves")} hint="Ex. « 1 personne »." onChange={(e) => set("serves", e.target.value)} />
-                    <InputField label="Unité de vente" value={form.unit} maxLength={30} error={err("unit")} hint="Ex. « pièce », « part »." onChange={(e) => set("unit", e.target.value)} />
-                    <InputField label="Badge" value={form.badge} maxLength={30} error={err("badge")} hint="Ex. « Nouveau », « Signature »." onChange={(e) => set("badge", e.target.value)} />
-                    <NumberField label="Popularité de départ" min={0} max={1000} value={form.popularityBaseline} onChange={(v) => set("popularityBaseline", v)} error={err("popularityBaseline")} hint="Ajoutée aux ventes des 30 derniers jours pour classer « Populaire »." />
+                    <InputField label={tr("Origine")} value={form.origin} maxLength={60} error={err("origin")} onChange={(e) => set("origin", e.target.value)} />
+                    <InputField label={tr("Localité")} value={form.locality} maxLength={60} error={err("locality")} onChange={(e) => set("locality", e.target.value)} />
+                    <InputField label={tr("Accompagnement conseillé")} value={form.pairing} maxLength={80} error={err("pairing")} onChange={(e) => set("pairing", e.target.value)} />
+                    <InputField label={tr("Portions")} value={form.serves} maxLength={60} error={err("serves")} hint={tr("Ex. « 1 personne ».")} onChange={(e) => set("serves", e.target.value)} />
+                    <InputField label={tr("Unité de vente")} value={form.unit} maxLength={30} error={err("unit")} hint={tr("Ex. « pièce », « part ».")} onChange={(e) => set("unit", e.target.value)} />
+                    <InputField label={tr("Badge")} value={form.badge} maxLength={30} error={err("badge")} hint={tr("Ex. « Nouveau », « Signature ».")} onChange={(e) => set("badge", e.target.value)} />
+                    <NumberField label={tr("Popularité de départ")} min={0} max={1000} value={form.popularityBaseline} onChange={(v) => set("popularityBaseline", v)} error={err("popularityBaseline")} hint={tr("Ajoutée aux ventes des 30 derniers jours pour classer « Populaire ».")} />
                     <div className="md:col-span-2">
-                      <TagInput label="Ingrédients" values={form.ingredients} onChange={(v) => set("ingredients", v)} max={30} error={err("ingredients")} hint="Entrée ou virgule pour ajouter." />
+                      <TagInput label={tr("Ingrédients")} values={form.ingredients} onChange={(v) => set("ingredients", v)} max={30} error={err("ingredients")} hint={tr("Entrée ou virgule pour ajouter.")} />
                     </div>
                     <div className="md:col-span-2">
-                      <TagInput label="Allergènes" values={form.allergens} onChange={(v) => set("allergens", v)} max={20} error={err("allergens")} placeholder="Gluten, fruits à coque…" />
+                      <TagInput label={tr("Allergènes")} values={form.allergens} onChange={(v) => set("allergens", v)} max={20} error={err("allergens")} placeholder={tr("Gluten, fruits à coque…")} />
                     </div>
                   </div>
                 </Panel>
 
-                <Panel title="Étiquettes" description="Petites mentions affichées sur la fiche (jusqu'à 6).">
+                <Panel title={tr("Étiquettes")} description={tr("Petites mentions affichées sur la fiche (jusqu'à 6).")}>
                   <div className="space-y-2">
                     {form.tags.map((t, i) => (
                       <div key={i} className="grid grid-cols-[1fr_auto] items-start gap-2 sm:grid-cols-[10rem_1fr_auto]">
                         <SelectField
-                          label={<span className="sr-only">Icône de l&apos;étiquette {i + 1}</span>}
+                          label={<span className="sr-only">{tr("Icône de l'étiquette")}{" "}{i + 1}</span>}
                           value={t.icon}
                           onChange={(e) => setTag(i, { icon: e.target.value })}
-                          placeholder="Sans icône"
+                          placeholder={tr("Sans icône")}
                           options={ICON_CHOICES.map((c) => ({ value: c.name, label: c.label }))}
                           containerClassName="max-sm:col-span-2"
                         />
-                        <InputField label={<span className="sr-only">Texte de l&apos;étiquette {i + 1}</span>} placeholder="Ex. Fait maison" value={t.label} maxLength={40} error={err(`tags.${i}.label`)} onChange={(e) => setTag(i, { label: e.target.value })} />
-                        <IconBtn icon="delete" variant="danger" label={`Retirer l'étiquette ${i + 1}`} onClick={() => set("tags", form.tags.filter((_, j) => j !== i))} />
+                        <InputField label={<span className="sr-only">{tr("Texte de l'étiquette")}{" "}{i + 1}</span>} placeholder={tr("Ex. Fait maison")} value={t.label} maxLength={40} error={err(`tags.${i}.label`)} onChange={(e) => setTag(i, { label: e.target.value })} />
+                        <IconBtn icon="delete" variant="danger" label={tr("Retirer l'étiquette {v0}", { v0: i + 1 })} onClick={() => set("tags", form.tags.filter((_, j) => j !== i))} />
                       </div>
                     ))}
                     {form.tags.length < 6 && (
                       <Btn size="sm" icon="add" onClick={() => set("tags", [...form.tags, { icon: "", label: "" }])}>
-                        Ajouter une étiquette
+                        {tr("Ajouter une étiquette")}
                       </Btn>
                     )}
                   </div>
@@ -318,23 +325,23 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
             side={
               <>
                 <fieldset disabled={archived} className="contents">
-                <Panel title="Aperçu">
+                <Panel title={tr("Aperçu")}>
                   <div className="overflow-hidden rounded-lg border border-outline-variant/50">
                     <div className="relative grid aspect-[4/3] place-items-center bg-surface-container text-primary">
                       {form.images[0] ? <Image src={form.images[0]} alt="" fill sizes="320px" className="object-cover" /> : <Icon name={form.icon ?? "restaurant"} size={40} />}
                     </div>
                     <div className="p-3">
-                      <p className="text-body-md font-bold text-on-surface">{form.name || "Nom du plat"}</p>
-                      <p className="text-body-sm text-on-surface-variant">{form.subtitle || "Sous-titre"}</p>
-                      <p className="tabular mt-1 text-label-lg font-bold text-primary">{form.price === null ? "—" : formatPrice(form.price)}</p>
+                      <p className="text-body-md font-bold text-on-surface">{form.name || tr("Nom du plat")}</p>
+                      <p className="text-body-sm text-on-surface-variant">{form.subtitle || tr("Sous-titre")}</p>
+                      <p className="tabular mt-1 text-label-lg font-bold text-primary">{form.price === null ? "—" : fmt.price(form.price)}</p>
                     </div>
                   </div>
                 </Panel>
 
-                <Panel title="Labels">
+                <Panel title={tr("Labels")}>
                   {labels.length === 0 ? (
                     <p className="text-body-sm text-on-surface-variant">
-                      Aucun label n&apos;existe encore. <Link className="font-bold text-primary underline" href="/admin/categories">Créer un label</Link>
+                      {tr("Aucun label n'existe encore.")}{" "}<Link className="font-bold text-primary underline" href="/admin/categories">{tr("Créer un label")}</Link>
                     </p>
                   ) : (
                     <div className="space-y-0.5">
@@ -347,16 +354,16 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
                 </Panel>
 
                 {product && (
-                  <Panel title="Disponibilité" description="Effet immédiat sur la boutique, sans passer par « Enregistrer ».">
+                  <Panel title={tr("Disponibilité")} description={tr("Effet immédiat sur la boutique, sans passer par « Enregistrer ».")}>
                     <SegmentedControl<ProductAvailability>
-                      aria-label="Disponibilité"
+                      aria-label={tr("Disponibilité")}
                       className="w-full [&>*]:flex-1"
                       value={availability}
                       onChange={changeAvailability}
                       options={PRODUCT_AVAILABILITIES.map((a) => ({ value: a, label: a === "sold_out_today" ? "Épuisé" : AVAILABILITY_LABEL[a] }))}
                     />
                     <p className="mt-2 text-body-sm text-on-surface-variant">
-                      {availability === "sold_out_today" ? "Épuisé jusqu'à minuit (heure d'Alger)." : availability === "hidden" ? "Le plat n'est pas visible sur la carte." : "Le plat peut être commandé."}
+                      {availability === "sold_out_today" ? tr("Épuisé jusqu'à minuit (heure d'Alger).") : availability === "hidden" ? tr("Le plat n'est pas visible sur la carte.") : tr("Le plat peut être commandé.")}
                     </p>
                     {side.formError && <p role="alert" className="mt-1 text-body-sm text-error">{side.formError}</p>}
                   </Panel>
@@ -364,12 +371,12 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
 
                 </fieldset>
                 {product && (
-                  <Panel title="Archivage">
+                  <Panel title={tr("Archivage")}>
                     <p className="mb-3 text-body-sm text-on-surface-variant">
-                      {archived ? <Badge icon="inventory_2">Archivé</Badge> : "Retire le plat de la carte en conservant son historique de commandes."}
+                      {archived ? <Badge icon="inventory_2">Archivé</Badge> : tr("Retire le plat de la carte en conservant son historique de commandes.")}
                     </p>
                     <Btn variant={archived ? "secondary" : "danger"} icon={archived ? "restore_from_trash" : "inventory_2"} onClick={() => setConfirmArchive(true)} className="w-full">
-                      {archived ? "Restaurer ce plat" : "Archiver ce plat"}
+                      {archived ? tr("Restaurer ce plat") : tr("Archiver ce plat")}
                     </Btn>
                   </Panel>
                 )}
@@ -388,8 +395,8 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
           error={side.formError}
           tone={archived ? "primary" : "danger"}
           title={`${archived ? "Restaurer" : "Archiver"} « ${product.name} » ?`}
-          confirmLabel={archived ? "Restaurer" : "Archiver"}
-          description={archived ? "Le plat reviendra dans la liste de la carte." : "Le plat disparaît de la carte et des paniers. Vous pourrez le restaurer."}
+          confirmLabel={archived ? tr("Restaurer") : tr("Archiver")}
+          description={archived ? tr("Le plat reviendra dans la liste de la carte.") : tr("Le plat disparaît de la carte et des paniers. Vous pourrez le restaurer.")}
           onConfirm={() => side.run(() => (archived ? restoreProduct(product.id) : archiveProduct(product.id)), { done: archived ? "Restauré" : "Archivé", onSuccess: () => setConfirmArchive(false) })}
         />
       )}

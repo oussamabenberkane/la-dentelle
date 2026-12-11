@@ -1,5 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 import { Icon } from "./Icon";
 
 export function EmptyState({
@@ -15,6 +18,7 @@ export function EmptyState({
   action?: ReactNode;
   className?: string;
 }) {
+  const t = useT();
   return (
     <div
       className={cn(
@@ -25,8 +29,8 @@ export function EmptyState({
       <span className="mb-4 grid size-16 place-items-center rounded-full bg-surface-container text-primary">
         <Icon name={icon} size={30} />
       </span>
-      <h2 className="text-headline-sm font-bold text-primary">{title}</h2>
-      {description && <p className="mt-2 max-w-md text-body-md text-on-surface-variant">{description}</p>}
+      <h2 className="text-[18px] font-bold text-primary">{t(title)}</h2>
+      {description && <p className="mt-2 max-w-md text-body-md text-on-surface-variant">{typeof description === "string" ? t(description) : description}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>
   );
@@ -37,10 +41,10 @@ export function Skeleton({ className }: { className?: string }) {
 }
 
 export function PageSkeleton() {
+  const t = useT();
   return (
-    <div className="mx-auto w-full max-w-[1320px] px-margin py-8 md:px-6" role="status" aria-busy="true" aria-label="Chargement">
+    <div className="mx-auto w-full max-w-[1320px] px-margin py-8 md:px-6" role="status" aria-busy="true" aria-label={t("Chargement")}>
       <Skeleton className="h-8 w-64" />
-      <Skeleton className="mt-3 h-4 w-96 max-w-full" />
       <div className="mt-8 grid gap-6 md:grid-cols-3">
         <Skeleton className="h-64 md:col-span-2" />
         <Skeleton className="h-64" />

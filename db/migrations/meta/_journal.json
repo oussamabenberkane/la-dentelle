@@ -64,6 +64,20 @@
       "when": 1796998301782,
       "tag": "0008_product_sizes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797000111500,
+      "tag": "0009_arabic_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797000112862,
+      "tag": "0010_arabic_names_data",
+      "breakpoints": true
     }
   ]
 }

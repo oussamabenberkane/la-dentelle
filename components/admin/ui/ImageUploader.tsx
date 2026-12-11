@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { upload } from "@vercel/blob/client";
 import Image from "next/image";
 import { useId, useRef, useState } from "react";
@@ -69,10 +70,11 @@ function useUpload(folder: UploadFolder) {
 }
 
 function Progress({ percent }: { percent: number }) {
+  const tr = useT();
   return (
     <div className="absolute inset-0 grid place-items-center bg-surface-container-lowest/85">
       <div className="w-3/4 max-w-48">
-        <div role="progressbar" aria-label="Téléversement de la photo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-1.5 overflow-hidden rounded-full bg-surface-container-high">
+        <div role="progressbar" aria-label={tr("Téléversement de la photo")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-1.5 overflow-hidden rounded-full bg-surface-container-high">
           <div className="h-full origin-left rounded-full bg-primary-container transition-transform" style={{ transform: `scaleX(${percent / 100})` }} />
         </div>
         <p className="tabular mt-1 text-center text-body-sm text-on-surface-variant">{percent} %</p>
@@ -112,6 +114,7 @@ export function ImageUploader({
   /** The photo may be removed (otherwise only replaced). */
   optional?: boolean;
 }) {
+  const tr = useT();
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   const up = useUpload(folder);
@@ -142,8 +145,8 @@ export function ImageUploader({
         ) : (
           <button type="button" onClick={() => input.current?.click()} aria-labelledby={`${id}-l`} className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:bg-surface-container">
             <Icon name="add_photo_alternate" size={28} />
-            <span className="text-body-sm font-bold">Ajouter une photo</span>
-            <span className="text-body-sm">jpg, png, webp ou avif · {MAX_UPLOAD_MB} Mo max</span>
+            <span className="text-body-sm font-bold">{tr("Ajouter une photo")}</span>
+            <span className="text-body-sm">{tr("jpg, png, webp ou avif ·")}{" "}{MAX_UPLOAD_MB}{" "}{tr("Mo max")}</span>
           </button>
         )}
         {up.progress !== null && <Progress percent={up.progress} />}
@@ -158,11 +161,11 @@ export function ImageUploader({
       {value && (
         <div className="mt-2 flex flex-wrap gap-2">
           <Btn size="sm" icon="upload" onClick={() => input.current?.click()} disabled={up.progress !== null}>
-            Remplacer
+            {tr("Remplacer")}
           </Btn>
           {optional && (
             <Btn size="sm" variant="danger" icon="delete" onClick={() => onChange(null)} disabled={up.progress !== null}>
-              Retirer la photo
+              {tr("Retirer la photo")}
             </Btn>
           )}
         </div>
@@ -170,12 +173,12 @@ export function ImageUploader({
       {onAltChange && (
         <InputField
           containerClassName="mt-3"
-          label="Texte alternatif"
+          label={tr("Texte alternatif")}
           required
           value={alt ?? ""}
           onChange={(e) => onAltChange(e.target.value)}
           error={altError ?? (value && !alt?.trim() ? "Décrivez la photo pour les personnes qui ne la voient pas." : null)}
-          hint="Décrit la photo pour les lecteurs d'écran, par exemple « Poutine au poulet et fromage fondant »."
+          hint={tr("Décrit la photo pour les lecteurs d'écran, par exemple « Poutine au poulet et fromage fondant ».")}
           maxLength={160}
         />
       )}
@@ -199,6 +202,7 @@ export function ImageListUploader({
   max?: number;
   error?: string | null;
 }) {
+  const tr = useT();
   const input = useRef<HTMLInputElement>(null);
   const up = useUpload(folder);
   const shownError = up.error ?? error;
@@ -230,15 +234,15 @@ export function ImageListUploader({
         {values.map((src, i) => (
           <li key={src} className="overflow-hidden rounded-lg border border-outline-variant bg-surface-container-low">
             <div className="relative aspect-[4/3]">
-              <Image src={src} alt={`Photo ${i + 1}`} fill sizes="200px" className="object-cover" />
-              {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-primary px-2 text-label-md font-bold text-on-primary">Photo principale</span>}
+              <Image src={src} alt={tr("Photo {v0}", { v0: i + 1 })} fill sizes="200px" className="object-cover" />
+              {i === 0 && <span className="absolute start-1.5 top-1.5 rounded-full bg-primary px-2 text-label-md font-bold text-on-primary">{tr("Photo principale")}</span>}
             </div>
             <div className="flex items-center justify-between px-1 py-0.5">
               <div className="flex">
-                <IconBtn icon="chevron_left" label={`Déplacer la photo ${i + 1} avant`} disabled={i === 0} onClick={() => move(i, i - 1)} />
-                <IconBtn icon="chevron_right" label={`Déplacer la photo ${i + 1} après`} disabled={i === values.length - 1} onClick={() => move(i, i + 1)} />
+                <IconBtn icon="chevron_left" label={tr("Déplacer la photo {v0} avant", { v0: i + 1 })} disabled={i === 0} onClick={() => move(i, i - 1)} />
+                <IconBtn icon="chevron_right" label={tr("Déplacer la photo {v0} après", { v0: i + 1 })} disabled={i === values.length - 1} onClick={() => move(i, i + 1)} />
               </div>
-              <IconBtn icon="delete" variant="danger" label={`Retirer la photo ${i + 1}`} onClick={() => onChange(values.filter((_, j) => j !== i))} />
+              <IconBtn icon="delete" variant="danger" label={tr("Retirer la photo {v0}", { v0: i + 1 })} onClick={() => onChange(values.filter((_, j) => j !== i))} />
             </div>
           </li>
         ))}
@@ -251,7 +255,7 @@ export function ImageListUploader({
               className="relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-outline bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low disabled:opacity-60"
             >
               <Icon name="add_photo_alternate" size={26} />
-              <span className="text-body-sm font-bold">Ajouter</span>
+              <span className="text-body-sm font-bold">{tr("Ajouter")}</span>
               {up.progress !== null && <Progress percent={up.progress} />}
             </button>
           </li>
@@ -259,7 +263,7 @@ export function ImageListUploader({
       </ul>
       <input ref={input} type="file" multiple accept={TYPES.join(",")} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void addFiles(e.target.files)} />
       <p className="mt-1.5 text-body-sm text-on-surface-variant">
-        {values.length} sur {max} photos · jpg, png, webp ou avif, {MAX_UPLOAD_MB} Mo maximum.
+        {values.length}{" "}{tr("sur")}{" "}{max}{" "}{tr("photos · jpg, png, webp ou avif,")}{" "}{MAX_UPLOAD_MB}{" "}{tr("Mo maximum.")}
       </p>
       {shownError && (
         <p role="alert" className="mt-1 flex items-start gap-1 text-body-sm text-error">

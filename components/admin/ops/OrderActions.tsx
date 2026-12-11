@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { acceptOrder, advanceOrder, assignCourier, cancelOrder, pickUpOrder, refuseOrder } from "@/app/actions/admin/orders";
 import { Btn } from "@/components/admin/ui/Btn";
@@ -50,6 +53,7 @@ function Choice({ checked, onChange, name, children, hint }: { checked: boolean;
 // ------------------------------------------------------------------ accept
 
 function AcceptDialog({ open, order, onClose, onDone }: { open: boolean; order: ActionableOrder; onClose: () => void; onDone: () => void }) {
+  const tr = useT();
   const [preset, setPreset] = useState<number | null>(ETA_DEFAULT);
   const [custom, setCustom] = useState<number | null>(null);
   const action = useAdminAction();
@@ -62,13 +66,13 @@ function AcceptDialog({ open, order, onClose, onDone }: { open: boolean; order: 
       open={open}
       onClose={onClose}
       busy={action.pending}
-      title={`Accepter ${order.id}`}
-      description={`Livraison à ${order.area || "l'adresse du client"}. Le client reçoit ce délai.`}
+      title={tr("Accepter {id}", { id: order.id })}
+      description={tr("Livraison à {v0}. Le client reçoit ce délai.", { v0: order.area || "l'adresse du client" })}
       size="sm"
       footer={
         <>
           <Btn variant="secondary" onClick={onClose} disabled={action.pending}>
-            Annuler
+            {tr("Annuler")}
           </Btn>
           <Btn
             variant="primary"
@@ -82,13 +86,13 @@ function AcceptDialog({ open, order, onClose, onDone }: { open: boolean; order: 
               if (res.ok) onDone();
             }}
           >
-            Accepter
+            {tr("Accepter")}
           </Btn>
         </>
       }
     >
       <fieldset>
-        <legend className="mb-2 text-label-lg font-bold text-on-surface">Délai de livraison</legend>
+        <legend className="mb-2 text-label-lg font-bold text-on-surface">{tr("Délai de livraison")}</legend>
         <div className="grid grid-cols-4 gap-2">
           {ETA_PRESETS.map((m) => (
             <label
@@ -110,25 +114,25 @@ function AcceptDialog({ open, order, onClose, onDone }: { open: boolean; order: 
                 data-autofocus={m === ETA_DEFAULT ? "" : undefined}
               />
               <span className="text-headline-sm font-bold tabular leading-none">{m}</span>
-              <span className="text-label-md">min</span>
+              <span className="text-label-md">{tr("min")}</span>
             </label>
           ))}
         </div>
         <NumberField
           containerClassName="mt-3"
-          label="Autre délai"
-          suffix="min"
+          label={tr("Autre délai")}
+          suffix={tr("min")}
           min={ETA_MIN}
           max={ETA_MAX}
           value={custom}
           onChange={setCustom}
           error={action.fieldErrors.etaMinutes}
-          hint={`Entre ${ETA_MIN} et ${ETA_MAX} minutes. Remplace le choix ci-dessus.`}
+          hint={tr("Entre {ETA_MIN} et {ETA_MAX} minutes. Remplace le choix ci-dessus.", { ETA_MIN: ETA_MIN, ETA_MAX: ETA_MAX })}
         />
       </fieldset>
       {valid && now > 0 && (
         <p className="mt-3 rounded-lg bg-surface-container-low px-3 py-2 text-body-sm text-on-surface">
-          Livraison prévue vers <strong className="tabular">{formatTime(now + eta * 60_000)}</strong>.
+          {tr("Livraison prévue vers")}{" "}<strong className="tabular">{formatTime(now + eta * 60_000)}</strong>.
         </p>
       )}
       <FormError message={action.formError && !action.fieldErrors.etaMinutes ? action.formError : null} className="mt-3" />
@@ -151,6 +155,7 @@ function ReasonDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const tr = useT();
   const presets = mode === "refuse" ? REFUSAL_REASONS : CANCEL_REASONS;
   const [choice, setChoice] = useState<string>(presets[0]);
   const [extra, setExtra] = useState("");
@@ -166,12 +171,12 @@ function ReasonDialog({
       open={open}
       onClose={onClose}
       busy={action.pending}
-      title={refuse ? `Refuser ${order.id}` : `Annuler ${order.id}`}
-      description={refuse ? "Le client est prévenu avec ce motif." : "Action définitive. Le client est prévenu avec ce motif."}
+      title={refuse ? tr("Refuser {id}", { id: order.id }) : tr("Annuler {id}", { id: order.id })}
+      description={refuse ? tr("Le client est prévenu avec ce motif.") : tr("Action définitive. Le client est prévenu avec ce motif.")}
       footer={
         <>
           <Btn variant="secondary" onClick={onClose} disabled={action.pending}>
-            {refuse ? "Garder en attente" : "Retour"}
+            {refuse ? tr("Garder en attente") : tr("Retour")}
           </Btn>
           <Btn
             variant="danger-solid"
@@ -187,13 +192,13 @@ function ReasonDialog({
               if (res.ok) onDone();
             }}
           >
-            {refuse ? "Refuser la commande" : "Annuler la commande"}
+            {refuse ? tr("Refuser la commande") : tr("Annuler la commande")}
           </Btn>
         </>
       }
     >
       <fieldset className="grid gap-2">
-        <legend className="mb-2 text-label-lg font-bold text-on-surface">Motif</legend>
+        <legend className="mb-2 text-label-lg font-bold text-on-surface">{tr("Motif")}</legend>
         {[...presets, OTHER_REASON].map((r, i) => (
           <Choice key={r} name="reason" checked={choice === r} onChange={() => setChoice(r)}>
             <span data-autofocus={i === 0 ? "" : undefined}>{r}</span>
@@ -202,7 +207,7 @@ function ReasonDialog({
       </fieldset>
       <TextAreaField
         containerClassName="mt-3"
-        label={other ? "Précisez le motif" : "Précision (facultatif)"}
+        label={other ? tr("Précisez le motif") : tr("Précision (facultatif)")}
         required={other}
         value={extra}
         onChange={(e) => setExtra(e.target.value)}
@@ -218,6 +223,7 @@ function ReasonDialog({
 // ------------------------------------------------------------------ assign
 
 function AssignDialog({ open, order, couriers, canManageTeam, onClose, onDone }: { open: boolean; order: ActionableOrder; couriers: readonly AssignableCourierDTO[]; canManageTeam: boolean; onClose: () => void; onDone: (courier: { id: string; displayName: string } | null) => void }) {
+  const tr = useT();
   const [picked, setPicked] = useState<string | null>(order.courier?.id ?? null);
   const action = useAdminAction();
   const unchanged = picked === (order.courier?.id ?? null);
@@ -227,13 +233,13 @@ function AssignDialog({ open, order, couriers, canManageTeam, onClose, onDone }:
       open={open}
       onClose={onClose}
       busy={action.pending}
-      title={`Livreur pour ${order.id}`}
-      description="Possible tant que la commande n'est pas partie en livraison."
+      title={tr("Livreur pour {id}", { id: order.id })}
+      description={tr("Possible tant que la commande n'est pas partie en livraison.")}
       size="sm"
       footer={
         <>
           <Btn variant="secondary" onClick={onClose} disabled={action.pending}>
-            Annuler
+            {tr("Annuler")}
           </Btn>
           <Btn
             variant="primary"
@@ -246,34 +252,34 @@ function AssignDialog({ open, order, couriers, canManageTeam, onClose, onDone }:
               if (res.ok) onDone(picked ? { id: picked, displayName: couriers.find((c) => c.id === picked)?.displayName ?? "" } : null);
             }}
           >
-            {picked ? "Assigner" : "Retirer le livreur"}
+            {picked ? tr("Assigner") : tr("Retirer le livreur")}
           </Btn>
         </>
       }
     >
       {couriers.length === 0 ? (
         <p className="rounded-lg bg-secondary-container px-3 py-2.5 text-body-sm text-on-secondary-fixed">
-          Aucun livreur actif.{" "}
+          {tr("Aucun livreur actif.")}{" "}
           {canManageTeam ? (
-            <a href="/admin/equipe" className="font-bold underline">
-              Ajoutez un livreur dans Équipe
-            </a>
+            <Link href="/admin/equipe" className="font-bold underline">
+              {tr("Ajoutez un livreur dans Équipe")}
+            </Link>
           ) : (
-            "Demandez à un administrateur d'ajouter un livreur dans Équipe."
+            tr("Demandez à un administrateur d'ajouter un livreur dans Équipe.")
           )}
         </p>
       ) : (
         <fieldset className="grid gap-2">
-          <legend className="sr-only">Livreurs actifs</legend>
+          <legend className="sr-only">{tr("Livreurs actifs")}</legend>
           {couriers.map((c, i) => (
-            <Choice key={c.id} name="courier" checked={picked === c.id} onChange={() => setPicked(c.id)} hint={c.activeOrders ? `${c.activeOrders} en cours` : "Libre"}>
+            <Choice key={c.id} name="courier" checked={picked === c.id} onChange={() => setPicked(c.id)} hint={c.activeOrders ? tr("{activeOrders} en cours", { activeOrders: c.activeOrders }) : tr("Libre")}>
               <span data-autofocus={i === 0 ? "" : undefined}>{c.displayName}</span>
               {c.vehicle && <span className="block text-body-sm font-normal text-on-surface-variant">{c.vehicle}</span>}
             </Choice>
           ))}
           {order.courier && (
             <Choice name="courier" checked={picked === null} onChange={() => setPicked(null)}>
-              Aucun livreur
+              {tr("Aucun livreur")}
             </Choice>
           )}
         </fieldset>
@@ -312,6 +318,7 @@ export function OrderActions({
   /** Rendered in the last row, next to "Annuler" (the card puts its detail link there). */
   children?: React.ReactNode;
 }) {
+  const tr = useT();
   const [dlg, setDlg] = useState<Dlg>(null);
   const [gen, setGen] = useState(0);
   // Dialogs stay mounted (the kit closes them through `open`); `gen` changes while they are CLOSED, so the
@@ -355,36 +362,36 @@ export function OrderActions({
       {s === "en_attente" && can("orders:accept") && (
         <>
           <Btn variant="primary" icon="check" className={cn(big, "flex-1")} onClick={() => openDlg("accept")}>
-            Accepter
+            {tr("Accepter")}
           </Btn>
           <Btn variant="danger" icon="block" className={cn(big, "flex-1")} onClick={() => openDlg("refuse")}>
-            Refuser
+            {tr("Refuser")}
           </Btn>
         </>
       )}
       {s === "confirmee" && can("orders:kitchen") && (
         <Btn variant="primary" icon="skillet" className={cn(big, "flex-1")} loading={busy === "preparation"} disabled={action.pending} onClick={() => advance("preparation", "Préparation lancée")}>
-          Lancer la préparation
+          {tr("Lancer la préparation")}
         </Btn>
       )}
       {s === "preparation" && can("orders:kitchen") && (
         <Btn variant="primary" icon="room_service" className={cn(big, "flex-1")} loading={busy === "prete"} disabled={action.pending} onClick={() => advance("prete", "Commande prête")}>
-          Marquer comme prête
+          {tr("Marquer comme prête")}
         </Btn>
       )}
       {assignable && (
         <Btn variant={s === "prete" && !order.courier ? "primary" : "secondary"} icon="two_wheeler" className={cn(big, s === "prete" && !order.courier && "flex-1")} onClick={() => openDlg("assign")}>
-          {order.courier ? "Changer de livreur" : "Assigner un livreur"}
+          {order.courier ? tr("Changer de livreur") : tr("Assigner un livreur")}
         </Btn>
       )}
       {detail && isOverrideRole && can("deliveries:own") && s === "prete" && (
         <Btn variant="secondary" icon="local_shipping" className={big} onClick={() => openDlg("pickup")}>
-          Partir en livraison
+          {tr("Partir en livraison")}
         </Btn>
       )}
       {detail && isOverrideRole && can("deliveries:own") && s === "en_route" && (
         <Btn variant="primary" icon="done_all" className={cn(big, "flex-1")} onClick={() => openDlg("deliver")}>
-          Confirmer la livraison
+          {tr("Confirmer la livraison")}
         </Btn>
       )}
       {(cancellable || children) && (
@@ -392,7 +399,7 @@ export function OrderActions({
           <div>{children}</div>
           {cancellable && (
             <Btn variant="danger" size="sm" icon="cancel" className="pointer-coarse:min-h-11" onClick={() => openDlg("cancel")}>
-              Annuler
+              {tr("Annuler")}
             </Btn>
           )}
         </div>
@@ -438,9 +445,9 @@ export function OrderActions({
       <ConfirmDialog
         open={dlg === "pickup"}
         tone="primary"
-        title={`Partir en livraison avec ${order.id} ?`}
-        description={isAssignedToMe ? "Le suivi du client passe en « En livraison »." : "Vous le faites à la place du livreur assigné. Le suivi du client passe en « En livraison »."}
-        confirmLabel="Partir en livraison"
+        title={tr("Partir en livraison avec {id} ?", { id: order.id })}
+        description={isAssignedToMe ? tr("Le suivi du client passe en « En livraison ».") : tr("Vous le faites à la place du livreur assigné. Le suivi du client passe en « En livraison ».")}
+        confirmLabel={tr("Partir en livraison")}
         pending={action.pending}
         error={action.formError}
         onClose={close}

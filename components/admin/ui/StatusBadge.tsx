@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n/client";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import type { OrderStatus } from "@/lib/contracts/order-status";
@@ -19,11 +22,12 @@ export const ORDER_STATUS_STYLE: Record<OrderStatus, { icon: string; className: 
 };
 
 export function StatusBadge({ status, long, className }: { status: OrderStatus; long?: boolean; className?: string }) {
+  const tr = useT();
   const s = ORDER_STATUS_STYLE[status];
   return (
     <span className={cn("inline-flex min-h-6 items-center gap-1 whitespace-nowrap rounded-full px-2 text-label-md font-bold", s.className, className)}>
       <Icon name={s.icon} size={14} />
-      {long ? ORDER_STATUS_LABEL[status] : ORDER_STATUS_SHORT[status]}
+      {tr(long ? ORDER_STATUS_LABEL[status] : ORDER_STATUS_SHORT[status])}
     </span>
   );
 }

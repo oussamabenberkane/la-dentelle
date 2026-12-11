@@ -3,33 +3,35 @@
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { OrderSummaryDTO } from "@/lib/contracts/orders";
+import { useT } from "@/lib/i18n/client";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
 import { isActive, OrderHistoryRow } from "./OrderParts";
 
+const FILTERS = [
+  ["all", "Toutes"],
+  ["active", "En cours"],
+  ["done", "Terminées"],
+] as const;
+
 export function OrdersView({ orders }: { orders: OrderSummaryDTO[] }) {
-  const [filter, setFilter] = useState<"all" | "active" | "done">("all");
+  const t = useT();
+  const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
   const list = orders.filter((o) => (filter === "all" ? true : filter === "active" ? isActive(o) : !isActive(o)));
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 pb-10 pt-4 xs:px-margin md:px-6 md:py-12">
-      <h1 className="mb-6 text-headline-lg-mobile text-primary md:text-headline-lg">Historique des Commandes</h1>
-      <div role="group" aria-label="Filtrer les commandes" className="mb-5 flex gap-2">
-        {(
-          [
-            ["all", `Toutes (${orders.length})`],
-            ["active", "En cours"],
-            ["done", "Terminées"],
-          ] as const
-        ).map(([id, label]) => (
+    <div className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 md:py-10">
+      <h1 className="mb-5 hidden text-[26px] font-bold text-primary md:block">{t("Mes commandes")}</h1>
+      <div role="group" aria-label={t("Filtres")} className="mb-4 flex gap-2">
+        {FILTERS.map(([id, label]) => (
           <button
             key={id}
             type="button"
             aria-pressed={filter === id}
             onClick={() => setFilter(id)}
-            className={cn("min-h-10 rounded-full px-4 py-2 text-label-md transition-colors", filter === id ? "bg-primary text-on-primary" : "bg-surface-container-lowest text-on-surface-variant shadow-sm hover:text-primary")}
+            className={cn("min-h-10 rounded-full border px-4 text-label-lg transition-colors", filter === id ? "border-primary bg-primary text-on-primary" : "border-outline-variant text-on-surface hover:border-outline")}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -42,11 +44,10 @@ export function OrdersView({ orders }: { orders: OrderSummaryDTO[] }) {
       ) : (
         <EmptyState
           icon="receipt_long"
-          title={orders.length ? "Aucune commande dans cette catégorie" : "Aucune commande pour le moment"}
-          description="Vos dégustations apparaîtront ici dès votre première commande."
+          title={t("Aucune commande")}
           action={
             <ButtonLink href="/menu" icon="restaurant_menu">
-              Commander
+              {t("Commander")}
             </ButtonLink>
           }
         />

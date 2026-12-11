@@ -5,11 +5,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { ProductDTO } from "@/lib/contracts/catalogue";
+import { useT } from "@/lib/i18n/client";
 import { Icon } from "@/components/ui/Icon";
 import { ProductImage } from "./ProductImage";
 
 /** Crossfading gallery with thumbnails (desktop) and swipe + dots (mobile). */
 export function ProductGallery({ product }: { product: ProductDTO }) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
   const count = Math.max(1, product.images.length);
@@ -42,7 +44,7 @@ export function ProductGallery({ product }: { product: ProductDTO }) {
             {product.images[index] ? (
               <Image
                 src={product.images[index]}
-                alt={`${product.name} — photo ${index + 1}`}
+                alt={product.name}
                 fill
                 loading="eager"
                 sizes="(min-width:1024px) 640px, 100vw"
@@ -55,33 +57,27 @@ export function ProductGallery({ product }: { product: ProductDTO }) {
           </motion.div>
         </AnimatePresence>
 
-        {product.availability !== "available" ? (
-          <span className="absolute left-4 top-4 rounded-full bg-tertiary-fixed px-3 py-1 text-label-md font-bold text-on-tertiary-fixed-variant shadow-sm">Épuisé aujourd&apos;hui</span>
-        ) : (
-          product.badge && <span className="absolute left-4 top-4 rounded-full bg-primary-container px-3 py-1 text-label-md text-on-primary shadow-sm">{product.badge}</span>
-        )}
-
         {count > 1 && (
           <>
             <button
               type="button"
-              aria-label="Photo précédente"
+              aria-label={t("Photo précédente")}
               onClick={() => go(index - 1)}
-              className="absolute left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-black/30 text-white backdrop-blur-md hover:bg-black/50 md:grid"
+              className="absolute start-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-black/30 text-white backdrop-blur-md hover:bg-black/50 md:grid"
             >
               <Icon name="chevron_left" />
             </button>
             <button
               type="button"
-              aria-label="Photo suivante"
+              aria-label={t("Photo suivante")}
               onClick={() => go(index + 1)}
-              className="absolute right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-black/30 text-white backdrop-blur-md hover:bg-black/50 md:grid"
+              className="absolute end-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-black/30 text-white backdrop-blur-md hover:bg-black/50 md:grid"
             >
               <Icon name="chevron_right" />
             </button>
-            <div className="absolute bottom-7 left-1/2 flex -translate-x-1/2 md:hidden">
+            <div className="absolute inset-x-0 bottom-3 flex justify-center md:hidden">
               {product.images.map((_, i) => (
-                <button key={i} type="button" aria-label={`Photo ${i + 1}`} onClick={() => go(i)} className="grid h-8 min-w-8 place-items-center">
+                <button key={i} type="button" aria-label={t("Photo {n}", { n: i + 1 })} onClick={() => go(i)} className="grid h-8 min-w-8 place-items-center">
                   <span className={cn("block h-1.5 rounded-full transition-all", i === index ? "w-6 bg-secondary-container" : "w-1.5 bg-white/70")} />
                 </button>
               ))}
@@ -91,12 +87,12 @@ export function ProductGallery({ product }: { product: ProductDTO }) {
       </div>
 
       {count > 1 && (
-        <div className="hidden gap-3 md:flex" role="group" aria-label="Photos du plat">
+        <div className="hidden gap-3 md:flex" role="group" aria-label={t("Photos du plat")}>
           {product.images.map((src, i) => (
             <button
               key={src}
               type="button"
-              aria-label={`Afficher la photo ${i + 1}`}
+              aria-label={t("Photo {n}", { n: i + 1 })}
               aria-current={i === index}
               onClick={() => go(i)}
               className={cn(

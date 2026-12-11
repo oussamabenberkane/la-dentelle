@@ -1,6 +1,3 @@
-import type { ChangePreference } from "@/lib/contracts/enums";
-import { formatPrice } from "@/lib/format";
-
 /** Owner decisions of 2026-11-28 (docs/design/admin-ops.md §1). */
 export const ETA_PRESETS = [20, 30, 45, 60] as const;
 export const ETA_DEFAULT = 30;
@@ -25,16 +22,6 @@ export const STALE_FIX_MS = 30_000;
 export const LS_SOUND = "ld-ops-sound";
 export const LS_ACKED = "ld-ops-acked";
 export const LS_WAKE = "ld-ops-wake";
-
-/** Short, kitchen-readable form: "Monnaie : 2 000 DA" or "Appoint". */
-export function changeShort(pref: ChangePreference): string {
-  return pref === "exact" ? "Appoint" : `Monnaie : ${formatPrice(Number(pref))}`;
-}
-
-/** Long form for the detail page. */
-export function changeLong(pref: ChangePreference): string {
-  return pref === "exact" ? "Le client paiera le compte exact." : `Le client paiera avec un billet de ${formatPrice(Number(pref))} : prévoir la monnaie.`;
-}
 
 /** Order id from a free-text search, e.g. "ld-90101" or "90101" → "LD-90101" (null if not an id). */
 export function asOrderId(input: string): string | null {

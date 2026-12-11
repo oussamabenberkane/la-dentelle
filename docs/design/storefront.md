@@ -82,3 +82,17 @@ Page …
 - Status is never colour-only: every status pill carries an icon and text.
 - Mobile-first down to 320 px; verified at 320/360/390/768/1024/1280/1440 (see the QA notes in ORCHESTRATION §7).
 - `prefers-reduced-motion`: Motion's `reducedMotion="user"`, the view-transition slide is dropped by the existing CSS, the map marker teleports.
+
+---
+
+## Update 2026-12-11 (replaces conflicting points above)
+
+Mobile-first, photo-led, little text.
+
+- **Cards:** one delivery-app row card (`components/product/ProductCard.tsx`) everywhere: 1 column on phones, 2 from 640 px, 3 from 1024 px. Same height with or without a photo.
+- **Hero:** headline, one button, one photo. Nothing is printed over the photo.
+- **Navigation:** Accueil, La carte, Suivi. Account, cart and language sit beside it.
+- **Menu page:** search plus one "Filtres" button. Category, preferences and sort live in a bottom sheet (phone) or side panel (desktop). Applied filters show as removable chips.
+- **Checkout:** one page (contact, address, order). Cash on delivery only, no payment choices.
+- **Photos:** from the restaurant's Instagram. Most dishes have none yet and show a category icon.
+- **Privacy page:** French only until an Arabic legal text is reviewed.

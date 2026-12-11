@@ -5,10 +5,10 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import { useCallback, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
-import { customerStepIndex, CUSTOMER_STEPS, isTerminalStatus, ORDER_STATUS_LABEL, ORDER_STATUS_SHORT } from "@/lib/contracts/order-status";
+import { customerStepIndex, CUSTOMER_STEPS, isTerminalStatus, ORDER_STATUS_SHORT } from "@/lib/contracts/order-status";
 import type { OrderDTO, OrderSummaryDTO } from "@/lib/contracts/orders";
 import type { OrderStatus } from "@/lib/contracts/enums";
-import { formatDay, formatPrice } from "@/lib/format";
+import { useFormat, useT } from "@/lib/i18n/client";
 import { addToCart } from "@/lib/store/actions";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
@@ -46,8 +46,7 @@ export function reorder(order: Pick<OrderDTO, "id" | "lines">, available: Readon
     }
   }
   toast({
-    title: added ? "Commande ajoutée au panier" : "Plats indisponibles",
-    description: added ? `${added} article${added > 1 ? "s" : ""} de ${order.id}` : "Ces plats ne sont plus à la carte.",
+    title: added ? "Commande ajoutée au panier" : "Ces plats ne sont plus à la carte.",
     icon: "sync",
     tone: added ? "success" : "error",
     action: added ? { label: "Panier", href: "/panier" } : undefined,
@@ -76,9 +75,10 @@ const STATUS_ICON: Record<OrderStatus, string> = {
 };
 
 export function StatusPill({ status, className }: { status: OrderStatus; className?: string }) {
+  const t = useT();
   return (
     <span data-testid="order-status" className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider", STATUS_STYLE[status], className)}>
-      <Icon name={STATUS_ICON[status]} size={13} /> {ORDER_STATUS_SHORT[status]}
+      <Icon name={STATUS_ICON[status]} size={13} /> {t(ORDER_STATUS_SHORT[status])}
     </span>
   );
 }
@@ -89,111 +89,50 @@ const progressOf = (status: OrderStatus) => {
   return i < 0 ? 0 : Math.round(((i + 1) / CUSTOMER_STEPS.length) * 100);
 };
 
-const preview = (o: OrderSummaryDTO) => o.preview.map((p) => p.name).join(" • ");
+const preview = (o: OrderSummaryDTO) => o.preview.map((p) => p.name).join(", ");
 const trackHref = (o: Pick<OrderSummaryDTO, "id">) => `/suivi?id=${encodeURIComponent(o.id)}`;
 
-/** "Commande en Cours" card (orders-desktop) — light variant. */
+/** The order in progress: status, progress bar, total. The whole card opens the tracking page. */
 export function ActiveOrderCard({ order }: { order: OrderSummaryDTO }) {
+  const { price } = useFormat();
   const pct = progressOf(order.status);
   return (
-    <div className="rounded-2xl bg-surface-container-lowest p-5 shadow-card md:p-6" data-testid="active-order">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-label-lg text-on-surface">Commande #{order.id}</span>
-          <StatusPill status={order.status} />
-        </div>
-        <span className="text-headline-sm font-semibold text-primary">{formatPrice(order.total)}</span>
+    <Link href={trackHref(order)} data-testid="active-order" className="block rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-4 transition-colors hover:border-outline">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <StatusPill status={order.status} />
+        <span className="whitespace-nowrap text-[17px] font-bold text-primary">{price(order.total)}</span>
       </div>
-      <div className="mb-1.5 flex justify-between text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-        <span>Notre cuisine</span>
-        <span>En route ({order.area || "livraison"})</span>
-        <span>Dégustation</span>
-      </div>
-      <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-surface-container-high">
-        <motion.div className="h-full w-full rounded-full bg-primary" initial={{ x: "-100%" }} animate={{ x: `${pct - 100}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
-      </div>
-      <div className="mb-5 flex items-center justify-between gap-4 rounded-xl bg-surface-container-low p-4">
-        <div className="min-w-0">
-          <p className="truncate text-label-md text-on-surface">{preview(order)}</p>
-          <p className="text-body-sm text-on-surface-variant">{ORDER_STATUS_LABEL[order.status]}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-body-sm text-on-surface-variant">Livraison : {order.area || "à votre adresse"}</span>
-        <Link href={trackHref(order)} className="flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-label-md font-bold text-on-primary transition-colors hover:bg-primary-container">
-          <Icon name="near_me" size={17} /> Suivre ma commande
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-/** Dark "En cours d'acheminement" card (profile-mobile). */
-export function ActiveOrderHero({ order }: { order: OrderSummaryDTO }) {
-  const pct = progressOf(order.status);
-  return (
-    <Link href={trackHref(order)} data-testid="active-order" className="relative block overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-primary-container p-5 text-on-primary shadow-float">
-      <span aria-hidden className="absolute -bottom-16 -right-10 size-48 rounded-full bg-white/5" />
-      <div className="relative flex items-start justify-between gap-3">
-        <span className="flex items-center gap-2 text-label-sm uppercase tracking-wider">
-          <span className="size-2.5 rounded-full bg-secondary-container" /> {ORDER_STATUS_LABEL[order.status]}
-        </span>
-      </div>
-      <div className="relative mt-3 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-headline-sm font-bold">#{order.id}</p>
-          <p className="truncate text-body-sm text-primary-fixed-dim">{order.preview.map((p) => p.name).join(" & ")}</p>
-        </div>
-        <p className="whitespace-nowrap text-headline-sm font-bold text-secondary-container">{formatPrice(order.total)}</p>
-      </div>
-      <div className="relative mt-5 h-1.5 overflow-hidden rounded-full bg-white/15">
-        <motion.div className="h-full w-full rounded-full bg-secondary-container" initial={{ x: "-100%" }} animate={{ x: `${pct - 100}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
-      </div>
-      <div className="relative mt-4 flex items-center justify-between text-body-sm">
-        <span className="flex items-center gap-2 text-primary-fixed">
-          <Icon name="two_wheeler" size={18} /> Livraison vers {order.area || "votre adresse"}
-        </span>
-        <span className="flex items-center gap-0.5 font-bold text-secondary-container">
-          Suivre <Icon name="chevron_right" size={18} />
-        </span>
+      <p className="mb-3 truncate text-body-md text-on-surface">{preview(order)}</p>
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-container-high">
+        <motion.div className="h-full w-full rounded-full bg-primary" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ width: `${pct}%` }} />
       </div>
     </Link>
   );
 }
 
 export function OrderHistoryRow({ order }: { order: OrderSummaryDTO }) {
-  const done = order.status === "livree";
-  const closed = order.status === "refusee" || order.status === "annulee";
+  const t = useT();
+  const { price, day } = useFormat();
   const first = order.preview[0];
   return (
-    <li data-testid="history-order" className="flex flex-col gap-4 rounded-2xl bg-surface-container-lowest p-4 shadow-card sm:flex-row sm:items-center md:p-5">
-      <span className="relative hidden size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-container-low text-primary sm:grid">
-        {first?.image ? <Image src={first.image} alt="" fill sizes="48px" className="object-cover" /> : <Icon name="restaurant" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="mb-1 flex flex-wrap items-center gap-2">
-          <span className="text-label-lg font-bold text-on-surface">#{order.id}</span>
-          {done ? (
-            <span className="rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-bold tracking-wide text-on-surface-variant">Livrée le {formatDay(order.createdAt)}</span>
-          ) : (
-            <StatusPill status={order.status} />
-          )}
-        </div>
-        <p className="line-clamp-2 text-body-sm text-on-surface-variant">{preview(order)}</p>
-        <p className="mt-1 text-label-sm uppercase tracking-wide text-secondary">
-          {order.itemCount} article{order.itemCount > 1 ? "s" : ""} · {closed ? "Non débitée" : `Espèces · ${formatPrice(order.total)}`}
-        </p>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Link
-          href={trackHref(order)}
-          aria-label={`${isActive(order) ? "Suivre" : "Détail de"} la commande ${order.id}`}
-          className="flex h-10 items-center gap-1.5 rounded-lg bg-surface-container-low px-3 text-label-md text-primary hover:bg-surface-container"
-        >
-          <Icon name={isActive(order) ? "near_me" : "description"} size={17} />
-          {isActive(order) ? "Suivre" : "Détail"}
-        </Link>
-      </div>
+    <li data-testid="history-order">
+      <Link
+        href={trackHref(order)}
+        aria-label={t("Voir la commande {id}", { id: order.id })}
+        className="flex items-center gap-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-3 transition-colors hover:border-outline"
+      >
+        <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-container text-primary">
+          {first?.image ? <Image src={first.image} alt="" fill sizes="56px" className="object-cover" /> : <Icon name="restaurant" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-label-lg text-on-surface">{preview(order)}</span>
+          <span className="block text-body-sm text-on-surface-variant">{day(order.createdAt)}</span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <span className="whitespace-nowrap text-label-lg font-bold text-primary">{price(order.total)}</span>
+          <StatusPill status={order.status} />
+        </span>
+      </Link>
     </li>
   );
 }

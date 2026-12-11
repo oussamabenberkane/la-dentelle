@@ -1,6 +1,8 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useT } from "@/lib/i18n/client";
+import { usePath } from "@/lib/i18n/use-path";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
@@ -20,9 +22,10 @@ export function SearchField({
   placeholder?: string;
   className?: string;
 }) {
+  const tr = useT();
   return (
     <div className={cn("relative min-w-48 flex-1 sm:max-w-80", className)}>
-      <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
+      <Icon name="search" size={18} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
       <input
         type="search"
         role="searchbox"
@@ -31,14 +34,14 @@ export function SearchField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder ?? label}
         autoComplete="off"
-        className={cn(adminControl, "pl-9 pr-9 [&::-webkit-search-cancel-button]:appearance-none")}
+        className={cn(adminControl, "ps-9 pe-9 [&::-webkit-search-cancel-button]:appearance-none")}
       />
       {value && (
         <button
           type="button"
-          aria-label="Effacer la recherche"
+          aria-label={tr("Effacer la recherche")}
           onClick={() => onChange("")}
-          className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-on-surface-variant hover:bg-surface-container-high"
+          className="absolute end-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-on-surface-variant hover:bg-surface-container-high"
         >
           <Icon name="close" size={16} />
         </button>
@@ -53,7 +56,7 @@ export function SearchField({
  */
 export function UrlSearch({ label, placeholder, param = "q" }: { label: string; placeholder?: string; param?: string }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePath();
   const params = useSearchParams();
   const current = params.get(param) ?? "";
   const [value, setValue] = useState(current);

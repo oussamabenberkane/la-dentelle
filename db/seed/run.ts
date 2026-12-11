@@ -9,6 +9,7 @@
  *
  * Does not import `lib/data/*` (deleted in wave 4) nor `lib/server/*` (`server-only` throws in tsx).
  */
+import { PRODUCT_NAMES_AR } from "./data/names-ar";
 import { hashPassword } from "better-auth/crypto";
 import { eq, sql } from "drizzle-orm";
 import {
@@ -63,6 +64,7 @@ export async function seedCatalogue(tx: SeedTx) {
       LABELS.map((l, i) => ({
         id: l.id,
         name: l.name,
+        nameAr: l.nameAr,
         tone: l.tone,
         icon: "icon" in l ? l.icon : null,
         sort: i,
@@ -77,6 +79,7 @@ export async function seedCatalogue(tx: SeedTx) {
         id: seedUuid(`product:${p.slug}`),
         slug: p.slug,
         name: p.name,
+        nameAr: PRODUCT_NAMES_AR[p.slug] ?? "",
         shortName: p.shortName,
         categoryId: p.category,
         price: p.price,
@@ -150,6 +153,7 @@ export async function seedContent(tx: SeedTx) {
         kicker: s.kicker,
         kickerTone: s.kickerTone,
         title: s.title,
+        titleAr: s.titleAr,
         text: s.text,
         metaIcon: null,
         metaText: null,

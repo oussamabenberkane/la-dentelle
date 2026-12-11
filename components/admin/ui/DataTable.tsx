@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
@@ -67,6 +68,7 @@ export function DataTable<T>({
   rowClassName?: (row: T) => string | undefined;
   footer?: ReactNode;
 }) {
+  const tr = useT();
   const [sort, setSort] = useState<SortState>(initialSort ? { key: initialSort.key, dir: initialSort.dir ?? "asc" } : null);
   const [page, setPage] = useState(1);
 
@@ -100,7 +102,7 @@ export function DataTable<T>({
     <div className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
       {/* Tablet and desktop: real table */}
       <div className="max-md:hidden">
-        <table className="w-full border-separate border-spacing-0 text-left text-body-sm">
+        <table className="w-full border-separate border-spacing-0 text-start text-body-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
@@ -115,7 +117,7 @@ export function DataTable<T>({
                       "sticky top-(--adm-sticky-top,0px) z-10 h-10 border-b border-outline-variant/60 bg-surface-container-low px-3 text-label-md font-bold text-on-surface-variant",
                       i === 0 && "rounded-tl-xl",
                       !actions && i === columns.length - 1 && "rounded-tr-xl",
-                      c.align === "right" && "text-right",
+                      c.align === "right" && "text-end",
                       c.width,
                       c.hideBelow && HIDE[c.hideBelow],
                     )}
@@ -126,18 +128,18 @@ export function DataTable<T>({
                         onClick={() => toggle(c.key)}
                         className={cn("-mx-1.5 inline-flex min-h-(--adm-ctl-h-sm) items-center gap-1 rounded-md px-1.5 hover:bg-surface-container-high", c.align === "right" && "flex-row-reverse")}
                       >
-                        {c.header}
+                        {tr(c.header)}
                         <Icon name={active ? (sort!.dir === "asc" ? "arrow_upward" : "arrow_downward") : "unfold_more"} size={16} className={active ? "text-primary" : "text-outline"} />
                       </button>
                     ) : (
-                      c.header
+                      tr(c.header)
                     )}
                   </th>
                 );
               })}
               {actions && (
                 <th scope="col" className="sticky top-(--adm-sticky-top,0px) z-10 h-10 rounded-tr-xl border-b border-outline-variant/60 bg-surface-container-low px-3">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{tr("Actions")}</span>
                 </th>
               )}
             </tr>
@@ -146,11 +148,11 @@ export function DataTable<T>({
             {visible.map((row) => (
               <tr key={getRowId(row)} className={cn("group h-(--adm-row-h) hover:bg-surface-container-low/70", rowClassName?.(row))}>
                 {columns.map((c) => (
-                  <td key={c.key} className={cn("border-b border-outline-variant/40 px-3 py-1.5 align-middle", c.align === "right" && "text-right tabular", c.hideBelow && HIDE[c.hideBelow])}>
+                  <td key={c.key} className={cn("border-b border-outline-variant/40 px-3 py-1.5 align-middle", c.align === "right" && "text-end tabular", c.hideBelow && HIDE[c.hideBelow])}>
                     {c.cell(row)}
                   </td>
                 ))}
-                {actions && <td className="border-b border-outline-variant/40 px-2 py-1 text-right align-middle whitespace-nowrap">{actions(row)}</td>}
+                {actions && <td className="border-b border-outline-variant/40 px-2 py-1 text-end align-middle whitespace-nowrap">{actions(row)}</td>}
               </tr>
             ))}
           </tbody>
@@ -158,7 +160,7 @@ export function DataTable<T>({
       </div>
 
       {/* Phone: one labelled card per row */}
-      <ul className="divide-y divide-outline-variant/40 md:hidden" aria-label={caption}>
+      <ul className="divide-y divide-outline-variant/40 md:hidden" aria-label={tr(caption)}>
         {visible.map((row) => (
           <li key={getRowId(row)} className={cn("space-y-1.5 px-3 py-3", rowClassName?.(row))}>
             <div className="flex items-start justify-between gap-2">
@@ -170,8 +172,8 @@ export function DataTable<T>({
                 .filter((c) => c !== primary && !c.cardHidden)
                 .map((c) => (
                   <div key={c.key} className="contents">
-                    {c.cardLabel !== false ? <dt className="text-on-surface-variant">{c.cardLabel ?? c.header}</dt> : <dt className="sr-only">{c.header}</dt>}
-                    <dd className={cn("min-w-0 text-right", c.cardLabel === false && "col-span-2 text-left")}>{c.cell(row)}</dd>
+                    {c.cardLabel !== false ? <dt className="text-on-surface-variant">{tr(c.cardLabel || c.header)}</dt> : <dt className="sr-only">{tr(c.header)}</dt>}
+                    <dd className={cn("min-w-0 text-end", c.cardLabel === false && "col-span-2 text-start")}>{c.cell(row)}</dd>
                   </div>
                 ))}
             </dl>
@@ -191,13 +193,14 @@ export function DataTable<T>({
 
 /** Previous / next with the current position. Controlled by the caller (client pagination). */
 export function PaginationControls({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
+  const tr = useT();
   return (
-    <nav aria-label="Pagination" className="flex items-center gap-1">
-      <IconBtn icon="chevron_left" label="Page précédente" disabled={page <= 1} onClick={() => onPage(page - 1)} />
+    <nav aria-label={tr("Pagination")} className="flex items-center gap-1">
+      <IconBtn icon="chevron_left" label={tr("Page précédente")} disabled={page <= 1} onClick={() => onPage(page - 1)} />
       <span className="tabular px-1" aria-live="polite">
-        Page {page} sur {pages}
+        {tr("Page")}{" "}{page}{" "}{tr("sur")}{" "}{pages}
       </span>
-      <IconBtn icon="chevron_right" label="Page suivante" disabled={page >= pages} onClick={() => onPage(page + 1)} />
+      <IconBtn icon="chevron_right" label={tr("Page suivante")} disabled={page >= pages} onClick={() => onPage(page + 1)} />
     </nav>
   );
 }

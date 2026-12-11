@@ -1,0 +1,124 @@
+/* ---------------------------------------------------------------------------
+   Admin-scoped tokens and helpers (docs/design/admin.md).
+   Colours, type and shadows come from app/globals.css; this file only adds
+   density tokens and the few rules Tailwind utilities cannot express.
+   --------------------------------------------------------------------------- */
+.admin-root {
+  --adm-ctl-h: 2.25rem; /* 36 px: inputs, selects, buttons */
+  --adm-ctl-h-sm: 2rem; /* 32 px: table-row buttons, chips */
+  --adm-row-h: 2.75rem; /* 44 px: table rows */
+  --adm-sidebar-w: 15rem;
+  --adm-topbar-h: 3.5rem;
+  --adm-bottombar-h: 3.75rem;
+  color-scheme: light;
+}
+/* Touch (kitchen tablet, owner's phone): bigger targets. */
+@media (pointer: coarse) {
+  .admin-root {
+    --adm-ctl-h: 2.75rem; /* 44 px */
+    --adm-ctl-h-sm: 2.5rem; /* 40 px */
+    --adm-row-h: 3.5rem; /* 56 px */
+  }
+}
+
+/* Native <dialog> (components/admin/ui/Dialog.tsx): centred on desktop, bottom sheet on phones. */
+dialog.adm-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: 100vw;
+  max-height: 100dvh;
+  color: inherit;
+  overflow: visible;
+}
+dialog.adm-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-on-surface) 45%, transparent);
+}
+dialog.adm-dialog[open] {
+  animation: adm-dialog-in 180ms var(--ease-out) both;
+}
+dialog.adm-dialog[open]::backdrop {
+  animation: adm-fade-in 180ms linear both;
+}
+@keyframes adm-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes adm-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 767px) {
+  dialog.adm-dialog {
+    margin: auto 0 0;
+    width: 100%;
+  }
+  dialog.adm-dialog[open] {
+    animation-name: adm-sheet-in;
+  }
+}
+@keyframes adm-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Switch thumb: transform only. */
+.adm-switch[aria-checked="true"] .adm-switch-thumb {
+  transform: translateX(1.125rem);
+}
+[dir="rtl"] .adm-switch[aria-checked="true"] .adm-switch-thumb {
+  transform: translateX(-1.125rem);
+}
+
+/* Drag-reorder affordance while a row is being dragged. */
+.adm-dragging {
+  opacity: 0.55;
+}
+
+/* Sticky offsets: table headers and the save bar sit below the top bar / above the phone bottom bar. */
+.admin-root {
+  --adm-sticky-top: var(--adm-topbar-h);
+  --adm-bottom-offset: var(--adm-bottombar-h);
+}
+@media (min-width: 768px) {
+  .admin-root {
+    --adm-bottom-offset: 0px;
+  }
+}
+@media (min-width: 1024px) {
+  .admin-root {
+    --adm-sticky-top: 0px;
+  }
+}
+
+/* Navigation drawer (below 1024 px): native <dialog> pinned to the left edge. */
+dialog.adm-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(20rem, 86vw);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+dialog.adm-drawer::backdrop {
+  background: color-mix(in srgb, var(--color-on-surface) 45%, transparent);
+}
+dialog.adm-drawer[open] {
+  animation: adm-drawer-in 200ms var(--ease-out) both;
+}
+@keyframes adm-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}

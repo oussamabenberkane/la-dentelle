@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { getT } from "@/lib/i18n/server";
 import { getOrderingStatus } from "@/lib/server/settings/queries";
 import { requestNow } from "@/lib/storefront/clock";
 import { Icon } from "@/components/ui/Icon";
@@ -17,14 +18,12 @@ export async function OrderingBanner() {
     return null;
   }
   if (status.state === "open" || !status.message) return null;
+  const t = await getT();
   return (
     <div role="status" className="border-b border-outline-variant/30 bg-surface-container-high">
-      <p className="mx-auto flex max-w-[1320px] items-start gap-2 px-4 py-2.5 text-body-sm text-on-surface xs:px-margin md:items-center md:px-6">
+      <p className="mx-auto flex max-w-[1200px] items-start gap-2 px-4 py-2 text-body-sm font-semibold text-on-surface md:items-center md:justify-center md:px-6">
         <Icon name={status.state === "paused" ? "pause_circle" : "schedule"} size={18} className="mt-0.5 shrink-0 text-secondary md:mt-0" />
-        <span>
-          <strong className="font-semibold text-primary">{status.message}</strong>{" "}
-          <span className="text-on-surface-variant">Vous pouvez déjà remplir votre panier.</span>
-        </span>
+        {t(status.message)}
       </p>
     </div>
   );

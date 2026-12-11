@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Toggle (role="switch"). Pass `label` for a visible label; an unlabelled switch needs `aria-label`.
@@ -27,6 +28,7 @@ export function Switch({
   className?: string;
 }) {
   const id = useId();
+  const tr = useT();
   const button = (
     <button
       type="button"
@@ -45,17 +47,17 @@ export function Switch({
         "disabled:opacity-50 disabled:cursor-not-allowed",
       )}
     >
-      <span className={cn("adm-switch-thumb ml-0.5 block size-[1.125rem] rounded-full transition-transform duration-150", checked ? "bg-on-primary" : "bg-outline")} />
+      <span className={cn("adm-switch-thumb ms-0.5 block size-[1.125rem] rounded-full transition-transform duration-150", checked ? "bg-on-primary" : "bg-outline")} />
     </button>
   );
   if (!label) return <span className={className}>{button}</span>;
   return (
     <div className={cn("flex items-center justify-between gap-4", className)}>
       <label htmlFor={id} className="min-w-0 cursor-pointer py-1">
-        <span className="block text-label-lg font-bold text-on-surface">{label}</span>
+        <span className="block text-label-lg font-bold text-on-surface">{tr(label)}</span>
         {description && (
           <span id={`${id}-d`} className="block text-body-sm text-on-surface-variant">
-            {description}
+            {tr(description)}
           </span>
         )}
       </label>

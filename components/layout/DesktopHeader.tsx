@@ -1,154 +1,88 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { useState } from "react";
-import { Sheet } from "@/components/ui/Sheet";
-import { useOnHide } from "@/lib/use-on-hide";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
+import { usePath } from "@/lib/i18n/use-path";
 import { useCart } from "@/lib/store/hooks";
 import { useSession } from "@/lib/store/session";
 import { Icon } from "@/components/ui/Icon";
-import { DESKTOP_NAV, loginHref, navHref } from "./nav";
+import { BrandMark } from "./BrandMark";
+import { LocaleSwitch } from "./LocaleSwitch";
+import { loginHref, NAV } from "./nav";
 
-export function BrandMark({ compact = false, className }: { compact?: boolean; className?: string }) {
-  return (
-    <Link href="/" className={cn("group flex shrink-0 items-center gap-3", className)}>
-      <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-fixed shadow-sm transition-transform group-hover:scale-105">
-        <Icon name="restaurant" size={24} />
-      </span>
-      <span className="flex flex-col">
-        <span className="text-headline-sm font-bold uppercase leading-none tracking-tight text-primary">La Dentelle</span>
-        {!compact && (
-          <span className="mt-1 text-label-sm uppercase tracking-[0.14em] text-on-surface-variant">Restaurant à Béjaïa</span>
-        )}
-        <span className="sr-only">, accueil</span>
-      </span>
-    </Link>
-  );
-}
-
-/** Avatar / sign-in link. Same 36 px footprint in every state, so nothing shifts when the session resolves. */
+/** Avatar / sign-in link. Same footprint in every state, so nothing shifts when the session resolves. */
 function AccountButton({ pathname }: { pathname: string }) {
+  const t = useT();
   const { ready, viewer } = useSession();
   if (!ready) return <span aria-hidden className="size-10 animate-pulse rounded-full bg-surface-container-high" />;
   return (
     <Link
       href={viewer ? "/compte" : loginHref(pathname)}
-      aria-label={viewer ? `Espace de ${viewer.firstName}` : "Se connecter"}
+      aria-label={viewer ? t("Mon compte") : t("Se connecter")}
       data-testid="header-account"
       className="grid size-10 place-items-center rounded-full border border-outline-variant bg-surface-container-lowest text-[13px] font-bold uppercase text-on-surface transition-colors hover:border-outline"
     >
-      {viewer ? (viewer.firstName[0] ?? "?") : <Icon name="person" size={18} />}
+      {viewer ? (viewer.firstName[0] ?? "?") : <Icon name="person" size={20} />}
     </Link>
   );
 }
 
 export function DesktopHeader() {
-  const pathname = usePathname();
+  const t = useT();
+  const pathname = usePath();
   const { count } = useCart();
-  const { ready, viewer } = useSession();
-  // Until the session resolves we link to /compte (the proxy sends signed-out visitors to the login).
-  const signedIn = !ready || !!viewer;
-  const [menuOpen, setMenuOpen] = useState(false);
-  useOnHide(() => setMenuOpen(false));
 
   return (
-    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-50 hidden w-full border-b border-outline-variant/60 bg-surface/90 backdrop-blur-xl md:block">
-      <div className="mx-auto flex h-20 max-w-[1320px] items-center justify-between gap-6 px-6">
-        <BrandMark />
-        <nav aria-label="Navigation principale" className="hidden items-center gap-5 lg:flex xl:gap-7">
-          {DESKTOP_NAV.map((item) => {
+    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-50 hidden w-full border-b border-outline-variant/60 bg-surface/95 backdrop-blur-xl md:block">
+      <div className="mx-auto grid h-[72px] max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-6">
+        <BrandMark className="justify-self-start [&>span]:hidden lg:[&>span]:inline" />
+        <nav aria-label={t("Navigation principale")} className="flex items-center gap-1 rounded-full bg-surface-container-low p-1">
+          {NAV.map((item) => {
             const active = item.match(pathname);
             return (
               <Link
                 key={item.href}
-                href={navHref(item.href, signedIn)}
+                href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative whitespace-nowrap py-1.5 text-label-lg tracking-normal transition-colors",
-                  active ? "text-on-surface" : "text-on-surface-variant hover:text-on-surface",
+                  "relative whitespace-nowrap rounded-full px-4 py-2 text-[15px] font-semibold transition-colors lg:px-6",
+                  active ? "text-on-primary" : "text-on-surface hover:text-primary",
                 )}
               >
-                {item.label}
-                {active && (
-                  <motion.span
-                    layoutId="nav-underline"
-                    className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-primary"
-                  />
-                )}
+                {active && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-primary" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+                <span className="relative">{t(item.label)}</span>
               </Link>
             );
           })}
         </nav>
-        <div className="flex shrink-0 items-center gap-3">
-          {/* Tablet (md–lg): nav links collapse into a sheet */}
-          <button
-            type="button"
-            aria-label="Ouvrir le menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(true)}
-            className="grid size-10 place-items-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface lg:hidden"
-          >
-            <Icon name="restaurant_menu" size={19} />
-          </button>
-          <Link
-            href="/menu#recherche"
-            aria-label="Rechercher un plat"
-            className="grid size-10 place-items-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface"
-          >
-            <Icon name="search" size={19} />
-          </Link>
-          <div className="hidden items-center gap-2 px-1 2xl:flex">
-            <span className="size-2 animate-pulse rounded-full bg-primary-container" />
-            <span className="text-label-md font-medium text-on-surface-variant">Livraison à Béjaïa</span>
-          </div>
+        <div className="flex items-center gap-2 justify-self-end">
+          <LocaleSwitch />
+          <AccountButton pathname={pathname} />
           <Link
             href="/panier"
             data-testid="header-cart"
-            className="flex h-10 items-center gap-2.5 rounded-full bg-primary px-4 text-on-primary transition-colors hover:bg-primary-container"
+            aria-label={t("Panier ({count})", { count })}
+            className="flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-on-primary transition-colors hover:bg-primary-container"
           >
-            <span className="relative">
-              <Icon name="shopping_bag" size={20} />
-              {count > 0 && (
-                <motion.span
-                  key={count}
-                  initial={{ scale: 0.4 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: "spring", stiffness: 500, damping: 18 }}
-                  className="absolute -right-2 -top-1.5 grid size-4 place-items-center rounded-full bg-secondary-fixed text-[10px] font-extrabold text-on-secondary-fixed ring-2 ring-primary"
-                >
-                  {count}
-                </motion.span>
-              )}
-            </span>
-            <span className="whitespace-nowrap text-label-md font-bold lg:sr-only xl:not-sr-only" data-testid="header-cart-label">
-              {count === 0 ? "Panier" : `${count} article${count > 1 ? "s" : ""}`}
-            </span>
+            <Icon name="shopping_bag" size={20} />
+            <span className="hidden whitespace-nowrap text-label-lg lg:inline">{t("Panier")}</span>
+            {count > 0 && (
+              <motion.span
+                key={count}
+                initial={{ scale: 0.4 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 500, damping: 18 }}
+                className="grid min-w-5 place-items-center rounded-full bg-secondary-fixed px-1 text-[11px] font-extrabold leading-5 text-on-secondary-fixed"
+                data-testid="header-cart-label"
+              >
+                {count}
+              </motion.span>
+            )}
           </Link>
-          <AccountButton pathname={pathname} />
         </div>
       </div>
-      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Navigation">
-        <nav aria-label="Navigation tablette" className="flex flex-col gap-1 pb-4">
-          {DESKTOP_NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={navHref(item.href, signedIn)}
-              onClick={() => setMenuOpen(false)}
-              aria-current={item.match(pathname) ? "page" : undefined}
-              className={cn(
-                "flex items-center justify-between rounded-xl px-4 py-3.5 text-label-lg transition-colors",
-                item.match(pathname) ? "bg-primary text-on-primary" : "text-on-surface hover:bg-surface-container-low",
-              )}
-            >
-              {item.label}
-              <Icon name="chevron_right" size={20} />
-            </Link>
-          ))}
-        </nav>
-      </Sheet>
     </header>
   );
 }

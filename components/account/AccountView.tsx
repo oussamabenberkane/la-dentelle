@@ -4,36 +4,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
-import { cn } from "@/lib/cn";
 import type { AddressDTO, CustomerProfileDTO } from "@/lib/contracts/account";
 import type { OrderSummaryDTO } from "@/lib/contracts/orders";
 import { formatPhoneIntl } from "@/lib/format";
-import { telHref, whatsappHref } from "@/lib/storefront/phone-links";
+import { useT } from "@/lib/i18n/client";
 import { setSession } from "@/lib/store/session";
 import { useOnHide } from "@/lib/use-on-hide";
 import { Icon } from "@/components/ui/Icon";
-import { Sheet } from "@/components/ui/Sheet";
 import { toast } from "@/components/ui/Toast";
-import { ActiveOrderCard, ActiveOrderHero, isActive, OrderHistoryRow } from "@/components/orders/OrderParts";
-import { useStorefront } from "@/components/providers/StorefrontProvider";
-import { AddressesPanel, AddressSheet, CHANGE_LABELS, PaymentPanel, PrivacyPanel, ProfileSheet } from "./AccountPanels";
+import { ActiveOrderCard, isActive, OrderHistoryRow } from "@/components/orders/OrderParts";
+import { AddressesPanel, AddressSheet, PrivacyPanel, ProfileSheet } from "./AccountPanels";
 
-function Avatar({ profile, size = 64 }: { profile: CustomerProfileDTO; size?: number }) {
+function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <span className="grid shrink-0 place-items-center rounded-full bg-primary-container text-headline-sm font-bold uppercase text-on-primary" style={{ width: size, height: size }}>
-      {profile.firstName[0]}
-      {profile.lastName[0] ?? ""}
-    </span>
-  );
-}
-
-function Card({ title, icon, aside, children, className }: { title: string; icon: string; aside?: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <section className={cn("rounded-2xl bg-surface-container-lowest p-5 shadow-card md:p-6", className)} aria-label={title}>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-headline-sm font-semibold text-primary">
-          <Icon name={icon} /> {title}
-        </h2>
+    <section aria-label={title}>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-[17px] font-bold text-on-surface">{title}</h2>
         {aside}
       </div>
       {children}
@@ -41,47 +27,20 @@ function Card({ title, icon, aside, children, className }: { title: string; icon
   );
 }
 
-function ConciergeCard({ venue, whatsapp }: { venue: string; whatsapp: string | null }) {
-  return (
-    <section className="relative overflow-hidden rounded-2xl bg-primary p-6 text-on-primary shadow-float">
-      <span aria-hidden className="absolute -bottom-10 -right-10 size-40 rounded-full border-[14px] border-white/5" />
-      <p className="flex items-center gap-2 text-label-sm uppercase tracking-wider text-secondary-container">
-        <Icon name="workspace_premium" size={18} /> Réservations
-      </p>
-      <h2 className="mt-2 text-headline-sm font-bold">Anniversaires et événements</h2>
-      <p className="mt-2 text-body-sm text-primary-fixed-dim">Anniversaire, surprise ou repas entre proches : appelez-nous pour réserver.</p>
-      <a href={telHref(venue)} className="mt-4 flex min-h-12 items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-label-lg hover:bg-white/15">
-        <span className="flex items-center gap-2">
-          <Icon name="support_agent" size={20} /> {venue}
-        </span>
-        <span className="rounded bg-secondary-container px-1.5 py-0.5 text-[10px] font-bold text-on-secondary-fixed">Appeler</span>
-      </a>
-      {whatsapp && (
-        <a href={whatsappHref(whatsapp)} target="_blank" rel="noreferrer" className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-secondary-container text-label-lg font-bold text-on-secondary-fixed hover:bg-secondary-fixed">
-          <Icon name="chat" size={20} /> Écrire sur WhatsApp
-        </a>
-      )}
-    </section>
-  );
-}
-
 export function AccountView({ profile, orders, isStaff }: { profile: CustomerProfileDTO; orders: OrderSummaryDTO[]; isStaff: boolean }) {
+  const t = useT();
   const router = useRouter();
-  const { restaurant } = useStorefront();
   const [profileOpen, setProfileOpen] = useState(0);
   const [editing, setEditing] = useState<{ address: AddressDTO | null; n: number } | null>(null);
-  const [panel, setPanel] = useState<null | "addresses" | "payment" | "privacy">(null);
   const [signingOut, setSigningOut] = useState(false);
   useOnHide(() => {
     setProfileOpen(0);
     setEditing(null);
-    setPanel(null);
   });
 
   const active = orders.find(isActive);
   const history = orders.filter((o) => o !== active);
   const fullName = `${profile.firstName} ${profile.lastName}`.trim();
-  const venue = restaurant?.conciergePhone ?? restaurant?.phone ?? null;
   const openAddress = (address: AddressDTO | null) => setEditing({ address, n: orders.length + (address ? 1 : 0) + Math.random() });
 
   const signOut = async () => {
@@ -89,240 +48,90 @@ export function AccountView({ profile, orders, isStaff }: { profile: CustomerPro
     try {
       await authClient.signOut();
       setSession({ ready: true, viewer: null });
-      toast({ title: "À bientôt !", description: "Vous êtes déconnecté.", tone: "info", icon: "logout" });
       router.push("/");
       router.refresh();
     } catch {
       setSigningOut(false);
-      toast({ title: "Déconnexion impossible", description: "Vérifiez votre réseau puis réessayez.", tone: "error" });
+      toast({ title: "Déconnexion impossible", tone: "error" });
     }
   };
 
   return (
-    <>
-      {/* =============================================== Desktop (orders-desktop) */}
-      <div className="hidden md:block">
-        <div className="bg-gradient-to-br from-surface via-surface to-secondary-fixed/30 pb-10 pt-6">
-          <div className="mx-auto max-w-[1280px] px-6">
-            <div className="mb-6 flex items-center justify-between">
-              <nav aria-label="Fil d'Ariane" className="flex items-center gap-1 text-label-md text-on-surface-variant">
-                <Link href="/" className="hover:text-primary">
-                  Accueil
-                </Link>
-                <Icon name="chevron_right" size={16} />
-                <span className="font-bold text-on-surface">Mon espace</span>
-              </nav>
-              {isStaff && (
-                <Link href="/admin" className="flex items-center gap-2 rounded-full bg-surface-container-lowest px-3 py-1.5 text-label-md font-bold text-primary shadow-sm hover:bg-surface-container-low">
-                  <Icon name="storefront" size={16} /> Espace équipe
-                </Link>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-surface-container-lowest p-6 shadow-card lg:p-8">
-              <div className="flex items-center gap-6">
-                <Avatar profile={profile} size={72} />
-                <div>
-                  <h1 className="text-headline-md font-semibold text-on-surface" data-testid="profile-name">
-                    {fullName}
-                  </h1>
-                  <p className="mt-1 text-body-sm text-on-surface-variant">Client depuis {new Date(profile.memberSince).getUTCFullYear()}</p>
-                  <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-body-sm text-on-surface">
-                    {profile.phone && (
-                      <span className="flex items-center gap-1.5 whitespace-nowrap" data-testid="profile-phone">
-                        <Icon name="phone_iphone" size={16} /> {formatPhoneIntl(profile.phone)}
-                      </span>
-                    )}
-                    <span className="flex items-center gap-1.5">
-                      <Icon name="mail" size={16} /> {profile.email}
-                    </span>
-                    <button type="button" onClick={() => setProfileOpen(profileOpen + 1)} className="flex min-h-8 items-center gap-1 font-bold text-primary hover:underline">
-                      <Icon name="edit" size={16} /> Modifier mes informations
-                    </button>
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-7 px-4 pb-10 pt-4 md:py-10">
+      <div className="flex items-center gap-4 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-4">
+        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary-container text-[18px] font-bold uppercase text-on-primary">
+          {profile.firstName[0]}
+          {profile.lastName[0] ?? ""}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[19px] font-bold text-on-surface" data-testid="profile-name">
+            {fullName}
+          </h1>
+          <p className="truncate text-body-sm text-on-surface-variant" dir="ltr" data-testid="profile-phone">
+            {profile.phone ? formatPhoneIntl(profile.phone) : profile.email}
+          </p>
         </div>
-
-        <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-8 px-6 pb-16 lg:grid-cols-12">
-          <div className="flex flex-col gap-8 lg:col-span-7">
-            {active && (
-              <section aria-label="Commande en cours">
-                <h2 className="mb-3 flex items-center gap-2 text-headline-sm font-semibold text-primary">
-                  <span className="size-2 rounded-full bg-tertiary-container" /> Commande en cours
-                </h2>
-                <ActiveOrderCard order={active} />
-              </section>
-            )}
-            <section aria-label="Historique des commandes">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-headline-sm font-semibold text-primary">Historique des Commandes</h2>
-                <Link href="/compte/commandes" className="flex min-h-8 items-center gap-1 text-label-md text-on-surface hover:text-primary">
-                  Tout afficher ({orders.length}) <Icon name="arrow_forward" size={16} />
-                </Link>
-              </div>
-              {history.length ? (
-                <ul className="flex flex-col gap-3">
-                  {history.slice(0, 3).map((o) => (
-                    <OrderHistoryRow key={o.id} order={o} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="rounded-2xl bg-surface-container-lowest p-6 text-body-sm text-on-surface-variant shadow-card">
-                  Aucune commande passée pour le moment.{" "}
-                  <Link href="/menu" className="font-bold text-primary hover:underline">
-                    Découvrir la carte
-                  </Link>
-                </p>
-              )}
-            </section>
-          </div>
-
-          <div className="flex flex-col gap-6 lg:col-span-5">
-            {venue && <ConciergeCard venue={venue} whatsapp={restaurant?.whatsapp ?? null} />}
-            <Card
-              title="Adresses Enregistrées"
-              icon="location_on"
-              aside={
-                <button type="button" onClick={() => openAddress(null)} className="flex min-h-8 items-center gap-1 text-label-md text-primary hover:underline">
-                  <Icon name="add" size={16} /> Ajouter
-                </button>
-              }
-            >
-              <AddressesPanel profile={profile} onEdit={openAddress} />
-            </Card>
-            <Card title="Modes de Règlement" icon="payments" aside={<span className="text-[10px] font-bold uppercase text-on-surface-variant">Dinar Algérien (DA)</span>}>
-              <PaymentPanel profile={profile} />
-            </Card>
-            <Card title="Confidentialité" icon="security">
-              <PrivacyPanel />
-            </Card>
-            <button
-              type="button"
-              onClick={signOut}
-              disabled={signingOut}
-              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-surface-container text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-error disabled:opacity-60"
-            >
-              <Icon name="logout" size={20} /> Se déconnecter
-            </button>
-          </div>
-        </div>
+        <button type="button" aria-label={t("Modifier mes informations")} onClick={() => setProfileOpen(profileOpen + 1)} className="grid size-11 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container">
+          <Icon name="edit" size={20} />
+        </button>
       </div>
 
-      {/* =============================================== Mobile (profile-mobile) */}
-      <div className="flex flex-col gap-5 px-4 pt-2 xs:px-margin md:hidden">
-        <div>
-          <h1 className="text-headline-sm font-bold text-primary">Mon Espace Gourmet</h1>
-        </div>
+      {isStaff && (
+        <Link href="/admin" className="flex h-12 items-center justify-center gap-2 rounded-xl bg-surface-container text-label-lg text-primary hover:bg-surface-container-high">
+          <Icon name="storefront" size={20} /> {t("Espace équipe")}
+        </Link>
+      )}
 
-        <div className="rounded-3xl bg-gradient-to-br from-surface-container-lowest from-60% to-secondary-fixed/30 p-5 shadow-card">
-          <div className="flex items-start gap-4">
-            <Avatar profile={profile} size={68} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-headline-sm font-bold text-on-surface" data-testid="profile-name-mobile">
-                {fullName}
-              </p>
-              <p className="text-body-sm text-on-surface-variant">{profile.phone ? <span className="whitespace-nowrap">{formatPhoneIntl(profile.phone)}</span> : profile.email}</p>
-              <p className="mt-1 text-label-sm uppercase text-secondary">Client depuis {new Date(profile.memberSince).getUTCFullYear()}</p>
-            </div>
-            <button type="button" aria-label="Modifier mes informations" onClick={() => setProfileOpen(profileOpen + 1)} className="grid size-11 place-items-center rounded-full text-outline hover:bg-surface-container hover:text-primary">
-              <Icon name="edit" size={20} />
-            </button>
-          </div>
-        </div>
+      {active && (
+        <Section title={t("Commande en cours")}>
+          <ActiveOrderCard order={active} />
+        </Section>
+      )}
 
-        {active && <ActiveOrderHero order={active} />}
-
-        <div>
-          <p className="mb-2 px-1 text-label-sm uppercase tracking-wider text-secondary">Services personnels</p>
-          <ul className="overflow-hidden rounded-3xl bg-surface-container-lowest shadow-card">
-            {(
-              [
-                { icon: "location_on", title: "Mes adresses", text: [...new Set(profile.addresses.map((a) => a.area).filter(Boolean))].join(", ") || (profile.addresses.length ? "Béjaïa" : "Aucune adresse"), badge: `${profile.addresses.length} lieu${profile.addresses.length > 1 ? "x" : ""}`, onClick: () => setPanel("addresses") },
-                { icon: "receipt_long", title: "Historique des Commandes", text: `${orders.length} commande${orders.length > 1 ? "s" : ""}`, href: "/compte/commandes" },
-                { icon: "payments", title: "Paiement en Espèces", text: `Préférence : ${CHANGE_LABELS[profile.changePreference]}`, onClick: () => setPanel("payment") },
-                { icon: "security", title: "Confidentialité", text: "Exporter ou supprimer mes données", onClick: () => setPanel("privacy") },
-                ...(venue ? [{ icon: "concierge", title: "Conciergerie Privée", text: `${venue} · salons privés`, href: telHref(venue) }] : []),
-                ...(isStaff ? [{ icon: "storefront", title: "Espace équipe", text: "Commandes, carte, réglages", href: "/admin" }] : []),
-              ] as { icon: string; title: string; text: string; badge?: string; href?: string; onClick?: () => void }[]
-            ).map((item, i) => {
-              const content = (
-                <>
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface-container text-primary">
-                    <Icon name={item.icon} />
-                  </span>
-                  <span className="min-w-0 flex-1 text-left">
-                    <span className="block truncate text-label-lg text-on-surface">{item.title}</span>
-                    <span className="block truncate text-body-sm text-on-surface-variant">{item.text}</span>
-                  </span>
-                  {item.badge && <span className="shrink-0 rounded-full bg-secondary-fixed/60 px-2 py-0.5 text-[10px] font-bold text-on-secondary-fixed-variant">{item.badge}</span>}
-                  <Icon name="chevron_right" className="shrink-0 text-outline-variant" />
-                </>
-              );
-              const cls = cn("flex w-full items-center gap-3 px-4 py-4 transition-colors hover:bg-surface-container-low", i % 2 === 1 && "bg-surface-container-low/50");
-              return (
-                <li key={item.title}>
-                  {item.href ? (
-                    <Link href={item.href} className={cls}>
-                      {content}
-                    </Link>
-                  ) : (
-                    <button type="button" onClick={item.onClick} className={cls}>
-                      {content}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
+      {history.length > 0 && (
+        <Section
+          title={t("Mes commandes")}
+          aside={
+            <Link href="/compte/commandes" className="flex min-h-8 items-center gap-0.5 text-label-lg text-primary hover:underline">
+              {t("Voir tout")} <Icon name="chevron_right" size={18} />
+            </Link>
+          }
+        >
+          <ul className="flex flex-col gap-3">
+            {history.slice(0, 3).map((o) => (
+              <OrderHistoryRow key={o.id} order={o} />
+            ))}
           </ul>
-        </div>
+        </Section>
+      )}
 
-        <div className="flex flex-col items-center gap-2">
-          <button type="button" onClick={signOut} disabled={signingOut} className="flex h-12 items-center gap-2 rounded-full bg-surface-container-high px-6 text-label-lg text-on-surface hover:text-error disabled:opacity-60">
-            <Icon name="logout" size={20} /> Se déconnecter de ce profil
+      <Section
+        title={t("Mes adresses")}
+        aside={
+          <button type="button" onClick={() => openAddress(null)} className="flex min-h-8 items-center gap-1 text-label-lg text-primary hover:underline">
+            <Icon name="add" size={18} /> {t("Ajouter")}
           </button>
-          <Link href="/confidentialite" className="-my-1 py-3 text-label-md text-on-surface-variant hover:text-primary">
-            Politique de confidentialité
-          </Link>
-        </div>
+        }
+      >
+        <AddressesPanel profile={profile} onEdit={openAddress} />
+      </Section>
 
-        <Sheet open={panel === "addresses"} onClose={() => setPanel(null)} title="Mes adresses">
-          <div className="pb-4">
-            <AddressesPanel
-              profile={profile}
-              onEdit={(a) => {
-                setPanel(null);
-                openAddress(a);
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setPanel(null);
-                openAddress(null);
-              }}
-              className="mt-3 flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-outline-variant py-3 text-label-lg text-primary"
-            >
-              <Icon name="add" size={18} /> Ajouter une adresse
-            </button>
-          </div>
-        </Sheet>
-        <Sheet open={panel === "payment"} onClose={() => setPanel(null)} title="Paiement en espèces">
-          <div className="pb-4">
-            <PaymentPanel profile={profile} />
-          </div>
-        </Sheet>
-        <Sheet open={panel === "privacy"} onClose={() => setPanel(null)} title="Confidentialité">
-          <div className="pb-4">
-            <PrivacyPanel />
-          </div>
-        </Sheet>
-      </div>
+      <Section title={t("Mes données")}>
+        <PrivacyPanel />
+      </Section>
+
+      <button
+        type="button"
+        onClick={signOut}
+        disabled={signingOut}
+        className="flex h-12 items-center justify-center gap-2 rounded-xl bg-surface-container text-label-lg text-on-surface hover:text-error disabled:opacity-60"
+      >
+        <Icon name="logout" size={20} /> {t("Se déconnecter")}
+      </button>
 
       {/* key resets the form each time the sheet is opened */}
       <ProfileSheet key={`p${profileOpen}`} profile={profile} open={profileOpen > 0} onClose={() => setProfileOpen(0)} />
       {editing && <AddressSheet key={editing.n} profile={profile} address={editing.address} open onClose={() => setEditing(null)} />}
-    </>
+    </div>
   );
 }

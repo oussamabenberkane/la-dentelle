@@ -2,6 +2,8 @@
 
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { Field } from "@/components/ui/Field";
+import { Select } from "@/components/ui/Select";
+import { useT } from "@/lib/i18n/client";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import { adminControl, adminTextarea } from "./controls";
@@ -19,7 +21,7 @@ const Label = ({ label, required }: { label: ReactNode; required?: boolean }) =>
   <>
     {label}
     {required && (
-      <span aria-hidden className="ml-0.5 text-error">
+      <span aria-hidden className="ms-0.5 text-error">
         *
       </span>
     )}
@@ -61,29 +63,23 @@ export function SelectField({
   className,
   options,
   placeholder,
-  ...rest
-}: Base & Omit<ComponentProps<"select">, "id" | "required" | "children"> & { options: readonly Option[]; placeholder?: string }) {
+  value,
+  onChange,
+  disabled,
+}: Base & {
+  options: readonly Option[];
+  placeholder?: string;
+  value: string;
+  onChange: (e: { target: { value: string } }) => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const tr = useT();
+  const items = [...(placeholder !== undefined ? [{ value: "", label: tr(placeholder) }] : []), ...options.map((o) => ({ value: o.value, label: tr(o.label) }))];
   return (
     <Field label={<Label label={label} required={required} />} error={error} hint={hint} className={containerClassName}>
       {({ id, describedBy, invalid }) => (
-        <div className="relative">
-          <select
-            id={id}
-            aria-describedby={describedBy}
-            aria-invalid={invalid || undefined}
-            aria-required={required || undefined}
-            className={cn(adminControl, "appearance-none pr-9", className)}
-            {...rest}
-          >
-            {placeholder !== undefined && <option value="">{placeholder}</option>}
-            {options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <Icon name="expand_more" size={20} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-        </div>
+        <Select id={id} describedBy={describedBy} invalid={invalid} disabled={disabled} value={value} options={items} onChange={(v) => onChange({ target: { value: v } })} className={className} />
       )}
     </Field>
   );
@@ -153,10 +149,10 @@ export function NumberField({
               setRaw(String(n));
               onChange(n);
             }}
-            className={cn(adminControl, "tabular-nums", suffix && "pr-12")}
+            className={cn(adminControl, "tabular-nums", suffix && "pe-12")}
             {...rest}
           />
-          {suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-body-sm text-on-surface-variant">{suffix}</span>}
+          {suffix && <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-body-sm text-on-surface-variant">{suffix}</span>}
         </div>
       )}
     </Field>
@@ -175,7 +171,7 @@ export function CheckField({ label, hint, checked, onChange, disabled }: { label
           checked={checked}
           disabled={disabled}
           onChange={(e) => onChange(e.target.checked)}
-          className="size-5 shrink-0 cursor-pointer rounded border-outline accent-primary-container"
+          
         />
         <span className="text-body-sm text-on-surface">{label}</span>
       </label>
@@ -186,20 +182,22 @@ export function CheckField({ label, hint, checked, onChange, disabled }: { label
 
 /** Form-level error (what went wrong + how to fix it), announced to screen readers. */
 export function FormError({ message, className }: { message: string | null | undefined; className?: string }) {
+  const tr = useT();
   if (!message) return null;
   return (
     <p role="alert" className={cn("flex items-start gap-2 rounded-lg bg-error-container px-3 py-2 text-body-sm text-on-error-container", className)}>
       <Icon name="error" size={18} className="mt-0.5" />
-      <span>{message}</span>
+      <span>{tr(message)}</span>
     </p>
   );
 }
 
 /** Group of related fields with a visible legend. */
 export function FieldGroup({ legend, hint, children, className }: { legend: string; hint?: ReactNode; children: ReactNode; className?: string }) {
+  const tr = useT();
   return (
     <fieldset className={cn("min-w-0", className)}>
-      <legend className="mb-2 text-label-lg font-bold text-on-surface">{legend}</legend>
+      <legend className="mb-2 text-label-lg font-bold text-on-surface">{tr(legend)}</legend>
       {hint && <p className="-mt-1 mb-2 text-body-sm text-on-surface-variant">{hint}</p>}
       {children}
     </fieldset>

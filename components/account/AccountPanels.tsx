@@ -4,7 +4,8 @@ import { useState } from "react";
 import { deleteAddress, deleteMyAccount, saveAddress, setDefaultAddress, updateProfile } from "@/app/actions/account";
 import { DELETE_ACCOUNT_CONFIRMATION } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
-import { CHANGE_PREFERENCE_LABEL, type AddressDTO, type ChangePreference, type CustomerProfileDTO } from "@/lib/contracts/account";
+import type { AddressDTO, CustomerProfileDTO } from "@/lib/contracts/account";
+import { useT } from "@/lib/i18n/client";
 import { LocationPicker } from "@/components/map/LocationPicker";
 import { formatPhone, isValidAlgerianMobile } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -14,12 +15,12 @@ import { Sheet } from "@/components/ui/Sheet";
 import { toast } from "@/components/ui/Toast";
 
 export const ADDRESS_ICON: Record<AddressDTO["icon"], string> = { home: "home", work: "apartment", villa: "villa" };
-export const CHANGE_LABELS = CHANGE_PREFERENCE_LABEL;
 
 type Fields = Record<string, string | undefined>;
 
 // ------------------------------------------------------------------ Profile edit
 export function ProfileSheet({ profile, open, onClose }: { profile: CustomerProfileDTO; open: boolean; onClose: () => void }) {
+  const t = useT();
   const [form, setForm] = useState({ firstName: profile.firstName, lastName: profile.lastName, phone: profile.phone ? formatPhone(profile.phone) : "" });
   const [errors, setErrors] = useState<Fields>({});
   const [pending, setPending] = useState(false);
@@ -45,10 +46,9 @@ export function ProfileSheet({ profile, open, onClose }: { profile: CustomerProf
       open={open}
       onClose={onClose}
       title="Informations personnelles"
-      description="Utilisées pour préremplir vos commandes."
       footer={
         <Button variant="solid" size="lg" className="w-full" icon="check" loading={pending} onClick={save}>
-          Enregistrer
+          {t("Enregistrer")}
         </Button>
       }
     >
@@ -61,11 +61,11 @@ export function ProfileSheet({ profile, open, onClose }: { profile: CustomerProf
       >
         <TextField label="Prénom" value={form.firstName} onChange={set("firstName")} error={errors.firstName} autoComplete="given-name" />
         <TextField label="Nom" value={form.lastName} onChange={set("lastName")} error={errors.lastName} autoComplete="family-name" />
-        <TextField label="Mobile (+213)" type="tel" icon="call" value={form.phone} onChange={set("phone")} error={errors.phone} containerClassName="sm:col-span-2" autoComplete="tel-national" />
-        <TextField label="Email (identifiant de connexion)" type="email" icon="mail" value={profile.email} readOnly disabled containerClassName="sm:col-span-2" hint="L'adresse email ne peut pas être modifiée ici." />
+        <TextField label="Téléphone" type="tel" dir="ltr" icon="call" value={form.phone} onChange={set("phone")} error={errors.phone} containerClassName="sm:col-span-2" autoComplete="tel-national" />
+        <TextField label="Email" type="email" dir="ltr" icon="mail" value={profile.email} readOnly disabled containerClassName="sm:col-span-2" />
         {errors.form && (
           <p role="alert" className="text-body-sm text-error sm:col-span-2">
-            {errors.form}
+            {t(errors.form)}
           </p>
         )}
         <button type="submit" hidden />
@@ -76,6 +76,7 @@ export function ProfileSheet({ profile, open, onClose }: { profile: CustomerProf
 
 // ------------------------------------------------------------------ Address edit
 export function AddressSheet({ profile, address, open, onClose }: { profile: CustomerProfileDTO; address: AddressDTO | null; open: boolean; onClose: () => void }) {
+  const t = useT();
   const [form, setForm] = useState({
     label: address?.label ?? "",
     point: address && address.lat !== null && address.lng !== null ? { lat: address.lat, lng: address.lng } : null,
@@ -88,7 +89,7 @@ export function AddressSheet({ profile, address, open, onClose }: { profile: Cus
   const [makeDefault, setMakeDefault] = useState(address ? profile.defaultAddressId === address.id : profile.addresses.length === 0);
   const [errors, setErrors] = useState<Fields>({});
   const [pending, setPending] = useState(false);
-  const set = (k: "label" | "street" | "building" | "instructions") => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k: "label" | "street" | "building" | "instructions") => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const save = async () => {
     const errs: Fields = {};
@@ -113,26 +114,26 @@ export function AddressSheet({ profile, address, open, onClose }: { profile: Cus
       title={address ? "Modifier l'adresse" : "Nouvelle adresse"}
       footer={
         <Button variant="solid" size="lg" className="w-full" icon="check" loading={pending} onClick={save}>
-          Enregistrer l&apos;adresse
+          {t("Enregistrer")}
         </Button>
       }
     >
       <div className="grid gap-4 pb-2 sm:grid-cols-2">
-        <TextField label="Nom de l'adresse" value={form.label} onChange={set("label")} error={errors.label} placeholder="Ex : Maison, Bureau…" />
+        <TextField label="Nom de l'adresse" value={form.label} onChange={set("label")} error={errors.label} />
         <div className="flex flex-col gap-1.5">
-          <span className="text-label-md font-bold">Type</span>
-          <div className="flex gap-2" role="radiogroup" aria-label="Type d'adresse">
-            {(["home", "work", "villa"] as const).map((t) => (
+          <span className="text-label-md font-bold">{t("Type")}</span>
+          <div className="flex gap-2" role="radiogroup" aria-label={t("Type")}>
+            {(["home", "work", "villa"] as const).map((kind) => (
               <button
-                key={t}
+                key={kind}
                 type="button"
                 role="radio"
-                aria-checked={form.icon === t}
-                aria-label={t === "home" ? "Domicile" : t === "work" ? "Bureau" : "Villa"}
-                onClick={() => setForm((f) => ({ ...f, icon: t }))}
-                className={cn("grid h-12 flex-1 place-items-center rounded-lg transition-colors", form.icon === t ? "bg-primary text-on-primary" : "bg-surface-container-low text-on-surface-variant")}
+                aria-checked={form.icon === kind}
+                aria-label={t(kind === "home" ? "Domicile" : kind === "work" ? "Bureau" : "Villa")}
+                onClick={() => setForm((f) => ({ ...f, icon: kind }))}
+                className={cn("grid h-12 flex-1 place-items-center rounded-lg transition-colors", form.icon === kind ? "bg-primary text-on-primary" : "bg-surface-container-low text-on-surface-variant")}
               >
-                <Icon name={ADDRESS_ICON[t]} size={20} />
+                <Icon name={ADDRESS_ICON[kind]} size={20} />
               </button>
             ))}
           </div>
@@ -147,16 +148,16 @@ export function AddressSheet({ profile, address, open, onClose }: { profile: Cus
             error={errors.point ?? errors.lat ?? errors.lng}
           />
         </div>
-        <TextField label="Rue / Quartier" value={form.street} onChange={set("street")} error={errors.street} containerClassName="sm:col-span-2" />
+        <TextField label="Rue ou quartier" value={form.street} onChange={set("street")} error={errors.street} containerClassName="sm:col-span-2" />
         <TextField label="Bâtiment, étage, porte" value={form.building} onChange={set("building")} error={errors.building} containerClassName="sm:col-span-2" />
         <TextField label="Instructions pour le livreur" value={form.instructions} onChange={set("instructions")} error={errors.instructions} containerClassName="sm:col-span-2" />
         <label className="flex min-h-8 items-center gap-2.5 text-body-sm text-on-surface-variant sm:col-span-2">
-          <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} className="size-4 accent-primary-container" />
-          Utiliser comme adresse par défaut
+          <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} />
+          {t("Utiliser comme adresse par défaut")}
         </label>
         {errors.form && (
           <p role="alert" className="text-body-sm text-error sm:col-span-2">
-            {errors.form}
+            {t(errors.form)}
           </p>
         )}
       </div>
@@ -166,6 +167,7 @@ export function AddressSheet({ profile, address, open, onClose }: { profile: Cus
 
 // ------------------------------------------------------------------ Panels
 export function AddressesPanel({ profile, onEdit }: { profile: CustomerProfileDTO; onEdit: (a: AddressDTO | null) => void }) {
+  const t = useT();
   const [busy, setBusy] = useState<string | null>(null);
   const run = async (id: string, fn: () => Promise<{ ok: boolean; message?: string }>, done: () => void) => {
     setBusy(id);
@@ -178,15 +180,15 @@ export function AddressesPanel({ profile, onEdit }: { profile: CustomerProfileDT
   if (profile.addresses.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-outline-variant p-5 text-center text-body-sm text-on-surface-variant">
-        Aucune adresse enregistrée.
+        {t("Aucune adresse enregistrée")}
         <button type="button" onClick={() => onEdit(null)} className="mt-2 block min-h-9 w-full font-bold text-primary">
-          + Ajouter une adresse
+          {t("Ajouter une adresse")}
         </button>
       </div>
     );
   }
   return (
-    <ul className="flex flex-col gap-2.5" aria-label="Adresses enregistrées">
+    <ul className="flex flex-col gap-2.5" aria-label={t("Adresses enregistrées")}>
       {profile.addresses.map((a) => {
         const isDefault = a.id === profile.defaultAddressId;
         return (
@@ -197,23 +199,23 @@ export function AddressesPanel({ profile, onEdit }: { profile: CustomerProfileDT
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2 text-label-lg text-on-surface">
                 {a.label} {a.area && <span className="font-normal text-on-surface-variant">• {a.area}</span>}
-                {a.lat === null && <span className="text-body-sm font-bold text-tertiary">Point à placer sur la carte</span>}
-                {isDefault && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase text-on-primary">Défaut</span>}
+                {a.lat === null && <span className="text-body-sm font-bold text-tertiary">{t("Point à placer sur la carte")}</span>}
+                {isDefault && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase text-on-primary">{t("Défaut")}</span>}
               </p>
               <p className="truncate text-body-sm text-on-surface-variant">{[a.building, a.street].filter(Boolean).join(", ")}</p>
               {!isDefault && (
                 <button type="button" onClick={() => run(a.id, () => setDefaultAddress(a.id), () => undefined)} className="-mb-1.5 mt-1 min-h-8 text-label-md font-bold text-primary hover:underline">
-                  Définir par défaut
+                  {t("Définir par défaut")}
                 </button>
               )}
             </div>
             <div className="flex shrink-0 gap-0.5">
-              <button type="button" aria-label={`Modifier ${a.label}`} onClick={() => onEdit(a)} className="grid size-9 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary">
+              <button type="button" aria-label={t("Modifier {name}", { name: a.label })} onClick={() => onEdit(a)} className="grid size-9 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary">
                 <Icon name="edit" size={18} />
               </button>
               <button
                 type="button"
-                aria-label={`Supprimer ${a.label}`}
+                aria-label={t("Supprimer {name}", { name: a.label })}
                 onClick={() => run(a.id, () => deleteAddress(a.id), () => toast({ title: "Adresse supprimée", description: a.label, tone: "info", icon: "delete" }))}
                 className="grid size-9 place-items-center rounded-full text-on-surface-variant hover:bg-error-container/50 hover:text-error"
               >
@@ -227,47 +229,9 @@ export function AddressesPanel({ profile, onEdit }: { profile: CustomerProfileDT
   );
 }
 
-export function PaymentPanel({ profile }: { profile: CustomerProfileDTO }) {
-  const [saving, setSaving] = useState(false);
-  return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-3 rounded-xl bg-surface-container-low p-3.5">
-        <Icon name="check_circle" fill size={20} className="text-primary-container" />
-        <div className="flex-1">
-          <p className="text-label-lg text-on-surface">Espèces à la livraison</p>
-          <p className="text-body-sm text-on-surface-variant">Règlement en mains propres lors de la remise</p>
-        </div>
-        <Icon name="account_balance_wallet" size={20} className="text-primary" />
-      </div>
-      <label className="mt-1 flex flex-col gap-1.5 rounded-xl bg-surface-container-low/60 p-3.5">
-        <span className="text-label-md text-on-surface-variant">Précision monnaie (préremplie au paiement)</span>
-        <select
-          value={profile.changePreference}
-          disabled={saving}
-          aria-label="Précision monnaie"
-          onChange={async (e) => {
-            const value = e.target.value as ChangePreference;
-            setSaving(true);
-            const res = await updateProfile({ changePreference: value });
-            setSaving(false);
-            if (res.ok) toast({ title: "Préférence enregistrée", description: CHANGE_LABELS[value], icon: "payments" });
-            else toast({ title: "Préférence non enregistrée", description: res.message, tone: "error" });
-          }}
-          className="h-11 cursor-pointer rounded-lg bg-surface-container-lowest px-3 text-label-lg text-primary outline-none ring-1 ring-outline-variant/40 focus:ring-primary-container disabled:opacity-60"
-        >
-          {Object.entries(CHANGE_LABELS).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-    </div>
-  );
-}
-
 /** Privacy: export everything we hold, or delete the account (typed confirmation). */
 export function PrivacyPanel() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [pending, setPending] = useState(false);
@@ -287,18 +251,12 @@ export function PrivacyPanel() {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body-sm text-on-surface-variant">
-        Vous pouvez télécharger toutes les données de votre compte, ou le supprimer. Les commandes passées sont conservées sans vos informations personnelles (obligation comptable).{" "}
-        <a href="/confidentialite" className="font-bold text-primary underline-offset-2 hover:underline">
-          Politique de confidentialité
-        </a>
-      </p>
       <a
         href="/api/account/export"
         download
         className="flex h-11 items-center justify-center gap-2 rounded-xl bg-surface-container text-label-lg text-primary hover:bg-surface-container-high"
       >
-        <Icon name="description" size={19} /> Télécharger mes données
+        <Icon name="description" size={19} /> {t("Télécharger mes données")}
       </a>
       <button
         type="button"
@@ -309,7 +267,7 @@ export function PrivacyPanel() {
         }}
         className="flex h-11 items-center justify-center gap-2 rounded-xl text-label-lg text-error hover:bg-error-container/40"
       >
-        <Icon name="delete" size={19} /> Supprimer mon compte
+        <Icon name="delete" size={19} /> {t("Supprimer mon compte")}
       </button>
       <Sheet
         open={open}
@@ -319,7 +277,7 @@ export function PrivacyPanel() {
         footer={
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => setOpen(false)} disabled={pending}>
-              Annuler
+              {t("Annuler")}
             </Button>
             <button
               type="button"
@@ -327,7 +285,7 @@ export function PrivacyPanel() {
               onClick={remove}
               className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-error px-5 text-label-lg font-bold text-on-error disabled:opacity-50"
             >
-              {pending ? "Suppression…" : "Supprimer définitivement"}
+              {t(pending ? "Suppression…" : "Supprimer définitivement")}
             </button>
           </div>
         }

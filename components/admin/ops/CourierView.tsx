@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormat, useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { pickUpOrder } from "@/app/actions/admin/orders";
@@ -12,8 +13,8 @@ import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { useAdminAction } from "@/components/admin/ui/use-admin-action";
 import { cn } from "@/lib/cn";
 import type { BoardOrderDTO, OrderBoardDTO } from "@/lib/contracts/orders";
-import { formatPhone, formatPrice } from "@/lib/format";
-import { changeShort, mapsLink, STALE_FIX_MS, telHref, WEAK_ACCURACY_M } from "./constants";
+import { formatPhone } from "@/lib/format";
+import { mapsLink, STALE_FIX_MS, telHref, WEAK_ACCURACY_M } from "./constants";
 import { DeliverDialog } from "./DeliverDialog";
 import "./ops.css";
 import { useNow } from "./use-now";
@@ -23,6 +24,7 @@ import { usePositionSharing } from "./use-position-sharing";
 const ago = (ts: number | null, now: number) => (ts && now ? `il y a ${Math.max(0, Math.round((now - ts) / 1000))} s` : null);
 
 function SharePanel({ sharing, now, hasEnRoute }: { sharing: ReturnType<typeof usePositionSharing>; now: number; hasEnRoute: boolean }) {
+  const tr = useT();
   const { state } = sharing;
   const stale = state === "active" && sharing.lastFixAt !== null && now > 0 && now - sharing.lastFixAt > STALE_FIX_MS;
   const weak = sharing.accuracy !== null && sharing.accuracy > WEAK_ACCURACY_M;
@@ -32,11 +34,11 @@ function SharePanel({ sharing, now, hasEnRoute }: { sharing: ReturnType<typeof u
       <div role="alert" className="mb-4 rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container">
         <p className="flex items-center gap-2 text-label-lg font-bold">
           <Icon name="gps_off" size={20} />
-          Localisation refusée
+          {tr("Localisation refusée")}
         </p>
-        <p className="mt-1">Le client ne peut pas vous suivre. Autorisez la localisation pour ce site dans les réglages du navigateur (icône à gauche de l&apos;adresse), puis touchez « Réessayer ».</p>
+        <p className="mt-1">{tr("Le client ne peut pas vous suivre. Autorisez la localisation pour ce site dans les réglages du navigateur (icône à gauche de l'adresse), puis touchez « Réessayer ».")}</p>
         <Btn variant="danger" size="sm" className="mt-2 min-h-11" onClick={sharing.start}>
-          Réessayer
+          {tr("Réessayer")}
         </Btn>
       </div>
     );
@@ -45,7 +47,7 @@ function SharePanel({ sharing, now, hasEnRoute }: { sharing: ReturnType<typeof u
     return (
       <p role="alert" className="mb-4 flex items-start gap-2 rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container">
         <Icon name="gps_off" size={20} className="shrink-0" />
-        Ce navigateur ne permet pas le partage de position. Ouvrez cette page dans Chrome ou Safari.
+        {tr("Ce navigateur ne permet pas le partage de position. Ouvrez cette page dans Chrome ou Safari.")}
       </p>
     );
   }
@@ -63,11 +65,11 @@ function SharePanel({ sharing, now, hasEnRoute }: { sharing: ReturnType<typeof u
       <div className="mb-4 rounded-xl border border-secondary bg-secondary-container px-4 py-3 text-on-secondary-fixed">
         <p className="flex items-center gap-2 text-label-lg font-bold">
           <Icon name="gps_off" size={20} />
-          Position non partagée
+          {tr("Position non partagée")}
         </p>
-        <p className="mt-1 text-body-sm">Le client ne voit pas votre trajet. Partagez votre position pendant la livraison.</p>
+        <p className="mt-1 text-body-sm">{tr("Le client ne voit pas votre trajet. Partagez votre position pendant la livraison.")}</p>
         <Btn variant="primary" icon="gps_fixed" className="mt-2 min-h-12 w-full" onClick={sharing.start}>
-          Partager ma position
+          {tr("Partager ma position")}
         </Btn>
       </div>
     );
@@ -80,26 +82,26 @@ function SharePanel({ sharing, now, hasEnRoute }: { sharing: ReturnType<typeof u
           <span className="relative grid size-5 place-items-center">
             <Icon name="gps_fixed" size={20} />
           </span>
-          {state === "starting" ? "Recherche du signal GPS…" : "Partage de position actif"}
+          {state === "starting" ? tr("Recherche du signal GPS…") : tr("Partage de position actif")}
         </p>
         <Btn variant="secondary" size="sm" className="min-h-11" onClick={sharing.stop}>
-          Arrêter
+          {tr("Arrêter")}
         </Btn>
       </div>
       <p className="tabular mt-1 text-body-sm" suppressHydrationWarning>
-        {sharing.accuracy !== null && <>Précision ±{sharing.accuracy} m. </>}
-        {ago(sharing.lastSentAt, now) ? `Envoyée ${ago(sharing.lastSentAt, now)}.` : state === "active" ? "Première position en cours d'envoi." : ""}
+        {sharing.accuracy !== null && <>{tr("Précision ±")}{sharing.accuracy} m. </>}
+        {ago(sharing.lastSentAt, now) ? tr("Envoyée {v0}.", { v0: ago(sharing.lastSentAt, now) ?? "" }) : state === "active" ? tr("Première position en cours d'envoi.") : ""}
       </p>
       {sharing.queued && (
         <p className="mt-1.5 flex items-center gap-1.5 text-body-sm font-bold">
           <Icon name="wifi_off" size={16} />
-          Hors ligne : la dernière position sera envoyée dès le retour du réseau.
+          {tr("Hors ligne : la dernière position sera envoyée dès le retour du réseau.")}
         </p>
       )}
-      {weak && <p className="mt-1.5 text-body-sm font-bold">Signal GPS faible. Sortez à l&apos;air libre si possible.</p>}
-      {stale && <p className="mt-1.5 text-body-sm font-bold">Position interrompue. Gardez cet écran ouvert et allumé pendant la livraison.</p>}
+      {weak && <p className="mt-1.5 text-body-sm font-bold">{tr("Signal GPS faible. Sortez à l'air libre si possible.")}</p>}
+      {stale && <p className="mt-1.5 text-body-sm font-bold">{tr("Position interrompue. Gardez cet écran ouvert et allumé pendant la livraison.")}</p>}
       {sharing.problem && <p className="mt-1.5 text-body-sm font-bold">{sharing.problem}</p>}
-      {!sharing.wakeHeld && state === "active" && <p className="mt-1.5 text-body-sm">Gardez cet écran ouvert : le partage s&apos;arrête quand le téléphone se verrouille.</p>}
+      {!sharing.wakeHeld && state === "active" && <p className="mt-1.5 text-body-sm">{tr("Gardez cet écran ouvert : le partage s'arrête quand le téléphone se verrouille.")}</p>}
     </div>
   );
 }
@@ -119,6 +121,8 @@ function DeliveryCard({
   onDeliver: (id: string) => void;
   error: string | null;
 }) {
+  const tr = useT();
+  const fmt = useFormat();
   const area = order.area || "Point sur la carte";
   const dim = order.status === "confirmee" || order.status === "preparation";
   return (
@@ -147,13 +151,12 @@ function DeliveryCard({
       )}
 
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg bg-surface-container-low px-3 py-2">
-        <p className="text-body-sm text-on-surface-variant">À encaisser</p>
-        <p className="tabular whitespace-nowrap text-headline-sm font-bold text-primary">{formatPrice(order.total)}</p>
-        <p className="w-full text-body-sm font-bold text-on-surface">{changeShort(order.changePreference)}</p>
+        <p className="text-body-sm text-on-surface-variant">{tr("À encaisser")}</p>
+        <p className="tabular whitespace-nowrap text-headline-sm font-bold text-primary">{fmt.price(order.total)}</p>
       </div>
 
       <p className="mt-2 text-body-sm text-on-surface-variant">
-        {order.itemCount} article{order.itemCount > 1 ? "s" : ""} : {order.lines.map((l) => `${l.quantity} × ${l.name}`).join(", ")}
+        {order.itemCount}{" "}{tr("article")}{order.itemCount > 1 ? "s" : ""} : {order.lines.map((l) => `${l.quantity} × ${l.name}`).join(", ")}
       </p>
       <p className="mt-1 text-body-sm text-on-surface">
         {order.customerName}, <span className="tabular">{formatPhone(order.phone)}</span>
@@ -161,29 +164,29 @@ function DeliveryCard({
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <BtnAnchor href={telHref(order.phone)} variant="secondary" icon="call" className="min-h-12">
-          Appeler
-          <span className="sr-only"> le client {order.customerName}</span>
+          {tr("Appeler")}
+          <span className="sr-only">{" "}{tr("le client")}{" "}{order.customerName}</span>
         </BtnAnchor>
         <BtnAnchor href={mapsLink(order)} target="_blank" rel="noopener noreferrer" variant="secondary" icon="directions" className="min-h-12">
-          Itinéraire
-          <span className="sr-only"> vers {area}</span>
+          {tr("Itinéraire")}
+          <span className="sr-only">{" "}{tr("vers")}{" "}{area}</span>
         </BtnAnchor>
       </div>
 
       {order.status === "prete" && (
         <Btn variant="primary" icon="local_shipping" className="mt-2 min-h-14 w-full text-label-lg" loading={busyId === order.id} disabled={busyId !== null} onClick={() => onPickUp(order.id)}>
-          Récupérée
+          {tr("Récupérée")}
         </Btn>
       )}
       {order.status === "en_route" && (
         <Btn variant="primary" icon="done_all" className="mt-2 min-h-14 w-full text-label-lg" onClick={() => onDeliver(order.id)}>
-          Livrée : saisir le code
+          {tr("Livrée : saisir le code")}
         </Btn>
       )}
       {dim && (
         <p className="mt-2 flex items-center gap-1.5 text-body-sm text-on-surface-variant">
           <Icon name="skillet" size={16} />
-          La cuisine prépare cette commande. Vous serez prévenu quand elle sera prête.
+          {tr("La cuisine prépare cette commande. Vous serez prévenu quand elle sera prête.")}
         </p>
       )}
       <FormError message={error} className="mt-2" />
@@ -197,6 +200,7 @@ function DeliveryCard({
  * An admin sees only their own assigned runs here (the full board is `/admin/commandes`).
  */
 export function CourierView({ initial, staffId, focusId }: { initial: OrderBoardDTO | null; staffId: string; focusId?: string }) {
+  const tr = useT();
   const { board, status, lastOkAt, refresh, patchOrder } = useOrderFeed({ initial });
   const now = useNow(1000);
   const [deliverId, setDeliverId] = useState<string | null>(null);
@@ -244,22 +248,22 @@ export function CourierView({ initial, staffId, focusId }: { initial: OrderBoard
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
-        back={focusId ? <BackLink href="/admin/livraisons">Mes livraisons</BackLink> : undefined}
-        title={focusId ? `Livraison ${focusId}` : "Mes livraisons"}
+        back={focusId ? <BackLink href="/admin/livraisons">{tr("Mes livraisons")}</BackLink> : undefined}
+        title={focusId ? tr("Livraison {focusId}", { focusId: focusId }) : tr("Mes livraisons")}
         description={
           <span role="status" aria-live="polite" className="inline-flex items-center gap-1.5">
             {status === "live" && (
               <>
                 <span className="size-2 rounded-full bg-primary-container" aria-hidden />
-                En direct
-                {sinceOk !== null && <span className="tabular" suppressHydrationWarning>{` : mis à jour il y a ${sinceOk} s`}</span>}
+                {tr("En direct")}
+                {sinceOk !== null && <span className="tabular" suppressHydrationWarning>{tr(" : mis à jour il y a {sinceOk} s", { sinceOk: sinceOk })}</span>}
               </>
             )}
             {status === "loading" && "Chargement…"}
             {status === "reconnecting" && (
               <>
                 <Icon name="wifi_off" size={16} className="text-secondary" />
-                Reconnexion…
+                {tr("Reconnexion…")}
               </>
             )}
           </span>
@@ -270,23 +274,23 @@ export function CourierView({ initial, staffId, focusId }: { initial: OrderBoard
         <p role="status" className="mb-4 flex items-start gap-2 rounded-xl bg-secondary-container px-3.5 py-2.5 text-body-sm text-on-secondary-fixed">
           <Icon name="wifi_off" size={18} className="mt-0.5 shrink-0" />
           <span>
-            <strong>Pas de réseau.</strong> La liste peut ne plus être à jour. Nouvel essai automatique.
+            <strong>{tr("Pas de réseau.")}</strong>{" "}{tr("La liste peut ne plus être à jour. Nouvel essai automatique.")}
           </span>
         </p>
       )}
 
       {status === "expired" ? (
         <ErrorState
-          title="Session expirée"
-          message="Reconnectez-vous pour retrouver vos livraisons."
+          title={tr("Session expirée")}
+          message={tr("Reconnectez-vous pour retrouver vos livraisons.")}
           action={
             <BtnLink href="/admin/connexion?next=%2Fadmin%2Flivraisons" variant="primary" icon="login">
-              Se reconnecter
+              {tr("Se reconnecter")}
             </BtnLink>
           }
         />
       ) : status === "loading" && !board ? (
-        <div role="status" aria-busy="true" aria-label="Chargement des livraisons" className="grid gap-3">
+        <div role="status" aria-busy="true" aria-label={tr("Chargement des livraisons")} className="grid gap-3">
           <Skeleton className="h-64 rounded-xl" />
           <Skeleton className="h-40 rounded-xl" />
         </div>
@@ -296,12 +300,12 @@ export function CourierView({ initial, staffId, focusId }: { initial: OrderBoard
           {mine.length === 0 ? (
             <EmptyState
               icon="two_wheeler"
-              title={focusId ? "Livraison introuvable" : "Aucune livraison pour le moment"}
-              description={focusId ? `${focusId} n'est pas (ou plus) assignée à vous.` : "Les commandes qui vous sont assignées apparaissent ici toutes seules. Gardez cette page ouverte."}
+              title={focusId ? tr("Livraison introuvable") : tr("Aucune livraison pour le moment")}
+              description={focusId ? tr("{focusId} n'est pas (ou plus) assignée à vous.", { focusId: focusId }) : tr("Les commandes qui vous sont assignées apparaissent ici toutes seules. Gardez cette page ouverte.")}
               action={
                 focusId ? (
                   <BtnLink href="/admin/livraisons" variant="primary" icon="two_wheeler">
-                    Mes livraisons
+                    {tr("Mes livraisons")}
                   </BtnLink>
                 ) : undefined
               }
@@ -311,9 +315,9 @@ export function CourierView({ initial, staffId, focusId }: { initial: OrderBoard
               {sections
                 .filter((s) => s.items.length > 0)
                 .map((s) => (
-                  <section key={s.key} aria-label={`${s.title} : ${s.items.length}`} className="grid gap-3">
+                  <section key={s.key} aria-label={`${tr(s.title)} : ${s.items.length}`} className="grid gap-3">
                     <h2 className="text-label-lg font-bold text-on-surface">
-                      {s.title} <span className="tabular text-on-surface-variant">({s.items.length})</span>
+                      {tr(s.title)} <span className="tabular text-on-surface-variant">({s.items.length})</span>
                     </h2>
                     {s.items.map((o) => (
                       <DeliveryCard key={o.id} order={o} linkToDetail={!focusId} busyId={busyId} onPickUp={pickUp} onDeliver={setDeliverId} error={cardError?.id === o.id ? cardError.message : null} />

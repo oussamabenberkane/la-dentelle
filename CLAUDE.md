@@ -5,7 +5,7 @@
 Guidance for Claude Code in this repo. **Next.js 16.4 + React 19.3 + Tailwind v4.** APIs differ from older Next.js: read the relevant guide in `node_modules/next/dist/docs/` before writing any Next-specific code.
 
 ## Project snapshot
-Food ordering & delivery for **La Dentelle**, an Algerian fine-dining restaurant in Hydra, Algiers. French UI, prices in dinars (`1 100 DA`, NBSP grouping), cash on delivery only.
+Food ordering & delivery for **La Dentelle**, a casual family restaurant in Béjaïa (pizzas, tacos, burgers, poutines). UI in French and Arabic (RTL), prices in dinars (`1 100 DA`, NBSP grouping), cash on delivery only. Facts come from `docs/instagram-la-dentelle.md`: never invent claims.
 - **Today:** the storefront is finished but fully mocked (`localStorage` store, hardcoded catalogue, simulated tracking).
 - **In progress:** a real backend inside this app (Neon Postgres + Drizzle, Better Auth, Server Actions + Route Handlers) and an admin panel at `/admin`, built by 8 agents. **`ORCHESTRATION.md` is the source of truth** for agents, ownership, contracts, the API surface and the status board. Each agent's brief is `AGENT_<NAME>.md`.
 - `IMPLEMENTATION_PLAN.md` is the **frozen** history of the frontend build (design decisions, deviations, known issues). Read it; do not edit it. New decisions go to `ORCHESTRATION.md` (decision log) and `docs/design/*.md`.
@@ -69,7 +69,11 @@ Docs live in `node_modules/next/dist/docs/01-app/`. Most relevant: `01-getting-s
 
 ## Code conventions
 - Strict TypeScript; no `any`, no `@ts-ignore`. Shared types and zod input schemas come from `lib/contracts/*`.
-- All UI copy in **French** (sentence-case buttons, plain verbs; errors say what happened and how to fix it).
+- UI copy is written in **French** and translated to Arabic. No subtitles or marketing filler. Pages live under `app/[lang]`; `proxy.ts` rewrites by the `ld_lang` cookie, so URLs have no prefix.
+  - The French string is the key: `const t = useT()` (client) or `await getT()` (server); add the Arabic in `lib/i18n/ar/index.ts`.
+  - Use `useFormat()` / `getFormat()` for prices and dates, `usePath()` instead of `usePathname()`.
+  - Use logical Tailwind classes (`ms-`, `pe-`, `start-`, `text-start`) so RTL mirrors. No native `<select>` or date/time inputs: use `components/ui/Select`.
+  - Database names have `*_ar` columns (editable in `/admin`); empty falls back to French.
 - Prices, dates, times and phones are formatted **only** via `lib/format.ts` (Algiers time UTC+1, no `Intl`/`toLocale*`).
 - Colours, type, spacing and shadows are **tokens only** (`app/globals.css` `@theme`, admin extras in `app/(admin)/admin.css`). No hex values or arbitrary colours in components.
 - Icons: `components/ui/Icon.tsx` (Material Symbols subset). No emoji as icons.

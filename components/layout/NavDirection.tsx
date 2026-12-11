@@ -1,7 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
+import { usePath } from "@/lib/i18n/use-path";
 
 /**
  * Spatial order of the app, used to decide whether a navigation moves "forward" (content slides in
@@ -41,7 +41,7 @@ export const canGoBackInApp = () => inAppNavigations > 0;
  * before the ::view-transition pseudo-elements are styled, so the CSS picks up the right direction.
  */
 export function NavDirection() {
-  const pathname = usePathname();
+  const pathname = usePath();
   const last = useRef(pathname);
   useLayoutEffect(() => {
     if (last.current === pathname) return;

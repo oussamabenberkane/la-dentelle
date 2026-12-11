@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormat, useT } from "@/lib/i18n/client";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { archiveProduct, reorderProducts, restoreProduct, setProductAvailability } from "@/app/actions/admin/catalogue";
@@ -7,7 +8,6 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import type { ProductAdminDTO } from "@/lib/contracts/catalogue";
-import { formatPrice } from "@/lib/format";
 import type { CategoryAdminDTO } from "@/lib/server/catalogue/admin-queries";
 import { Btn, BtnLink, IconBtn } from "@/components/admin/ui/Btn";
 import { DataTable, type Column } from "@/components/admin/ui/DataTable";
@@ -39,6 +39,8 @@ export function ProductThumb({ product, size = 40 }: { product: Pick<ProductAdmi
 
 /** The menu back-office: filterable table with quick availability, hide/archive, and a reorder mode. */
 export function ProductsView({ products, categories }: { products: ProductAdminDTO[]; categories: CategoryAdminDTO[] }) {
+  const tr = useT();
+  const fmt = useFormat();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -88,13 +90,13 @@ export function ProductsView({ products, categories }: { products: ProductAdminD
       ),
     },
     { key: "category", header: "Catégorie", hideBelow: "lg", sortValue: (p) => categoryName.get(p.category) ?? p.category, cell: (p) => categoryName.get(p.category) ?? p.category },
-    { key: "price", header: "Prix", align: "right", sortValue: (p) => p.price, cell: (p) => <span className="whitespace-nowrap font-bold">{formatPrice(p.price)}</span> },
+    { key: "price", header: "Prix", align: "right", sortValue: (p) => p.price, cell: (p) => <span className="whitespace-nowrap font-bold">{fmt.price(p.price)}</span> },
     {
       key: "availability",
       header: "Disponibilité",
       cell: (p) =>
         p.archivedAt ? (
-          <Badge icon="inventory_2">Archivé</Badge>
+          <Badge icon="inventory_2">{tr("Archivé")}</Badge>
         ) : (
           <AvailabilityToggle id={p.id} name={p.name} availability={p.availability} canEditHidden />
         ),
@@ -118,15 +120,15 @@ export function ProductsView({ products, categories }: { products: ProductAdminD
   return (
     <>
       <PageHeader
-        title="Carte"
-        description={`${counts.all} plats en carte${counts.archived ? `, ${counts.archived} archivé(s)` : ""}. « Épuisé » se remet à « Disponible » demain, à minuit (heure d'Alger).`}
+        title={tr("Carte")}
+        description={tr("{all} plats en carte{v1}. « Épuisé » se remet à « Disponible » demain, à minuit (heure d'Alger).", { all: counts.all, v1: counts.archived ? `, ${counts.archived} archivé(s)` : "" })}
         actions={
           <>
             <Btn icon={reorder ? "check" : "swap_vert"} onClick={() => setReorder((v) => !v)}>
-              {reorder ? "Terminer" : "Réorganiser"}
+              {reorder ? tr("Terminer") : tr("Réorganiser")}
             </Btn>
             <BtnLink href="/admin/carte/nouveau" variant="primary" icon="add">
-              Ajouter un plat
+              {tr("Ajouter un plat")}
             </BtnLink>
           </>
         }
@@ -136,7 +138,7 @@ export function ProductsView({ products, categories }: { products: ProductAdminD
         end={
           !reorder && (
             <SegmentedControl<Filter>
-              aria-label="Filtrer par état"
+              aria-label={tr("Filtrer par état")}
               value={filter}
               onChange={setFilter}
               options={[
@@ -150,13 +152,13 @@ export function ProductsView({ products, categories }: { products: ProductAdminD
           )
         }
       >
-        {!reorder && <SearchField value={query} onChange={setQuery} label="Rechercher un plat" />}
+        {!reorder && <SearchField value={query} onChange={setQuery} label={tr("Rechercher un plat")} />}
         <div className="min-w-44">
           <SelectField
-            label={<span className="sr-only">Catégorie</span>}
+            label={<span className="sr-only">{tr("Catégorie")}</span>}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            placeholder="Toutes les catégories"
+            placeholder={tr("Toutes les catégories")}
             options={categories.map((c) => ({ value: c.id, label: c.name }))}
             containerClassName="gap-0"
           />
@@ -170,17 +172,17 @@ export function ProductsView({ products, categories }: { products: ProductAdminD
           rows={rows}
           columns={columns}
           getRowId={(p) => p.id}
-          caption="Plats de la carte"
+          caption={tr("Plats de la carte")}
           initialSort={undefined}
           rowClassName={(p) => (p.archivedAt ? "opacity-70" : undefined)}
           empty={
             products.length === 0 ? (
-              <EmptyState icon="restaurant_menu" title="La carte est vide" description="Ajoutez votre premier plat : nom, prix, photo et catégorie suffisent pour commencer." action={<BtnLink href="/admin/carte/nouveau" variant="primary" icon="add">Ajouter un plat</BtnLink>} />
+              <EmptyState icon="restaurant_menu" title={tr("La carte est vide")} description={tr("Ajoutez votre premier plat : nom, prix, photo et catégorie suffisent pour commencer.")} action={<BtnLink href="/admin/carte/nouveau" variant="primary" icon="add">{tr("Ajouter un plat")}</BtnLink>} />
             ) : (
               <EmptyState
                 icon="search_off"
-                title="Aucun plat ne correspond"
-                description="Modifiez la recherche ou les filtres pour retrouver un plat."
+                title={tr("Aucun plat ne correspond")}
+                description={tr("Modifiez la recherche ou les filtres pour retrouver un plat.")}
                 action={
                   <Btn
                     variant="secondary"
@@ -190,7 +192,7 @@ export function ProductsView({ products, categories }: { products: ProductAdminD
                       setFilter("all");
                     }}
                   >
-                    Réinitialiser les filtres
+                    {tr("Réinitialiser les filtres")}
                   </Btn>
                 }
               />
@@ -199,11 +201,11 @@ export function ProductsView({ products, categories }: { products: ProductAdminD
           actions={(p) => (
             <div className="flex items-center justify-end gap-0.5">
               {!p.archivedAt && (
-                <IconBtn icon={p.availability === "hidden" ? "visibility" : "visibility_off"} label={p.availability === "hidden" ? `Afficher ${p.name} sur la carte` : `Masquer ${p.name} de la carte`} onClick={() => toggleHidden(p)} disabled={action.pending} />
+                <IconBtn icon={p.availability === "hidden" ? "visibility" : "visibility_off"} label={p.availability === "hidden" ? tr("Afficher {name} sur la carte", { name: p.name }) : tr("Masquer {name} de la carte", { name: p.name })} onClick={() => toggleHidden(p)} disabled={action.pending} />
               )}
-              <IconBtn icon={p.archivedAt ? "restore_from_trash" : "inventory_2"} label={p.archivedAt ? `Restaurer ${p.name}` : `Archiver ${p.name}`} onClick={() => setTarget(p)} />
-              <BtnLink href={`/admin/carte/${p.id}`} size="sm" icon="edit" aria-label={`Modifier ${p.name}`}>
-                Modifier
+              <IconBtn icon={p.archivedAt ? "restore_from_trash" : "inventory_2"} label={p.archivedAt ? tr("Restaurer {name}", { name: p.name }) : tr("Archiver {name}", { name: p.name })} onClick={() => setTarget(p)} />
+              <BtnLink href={`/admin/carte/${p.id}`} size="sm" icon="edit" aria-label={tr("Modifier {name}", { name: p.name })}>
+                {tr("Modifier")}
               </BtnLink>
             </div>
           )}
@@ -218,11 +220,9 @@ export function ProductsView({ products, categories }: { products: ProductAdminD
         error={action.formError}
         tone={target?.archivedAt ? "primary" : "danger"}
         title={target ? `${target.archivedAt ? "Restaurer" : "Archiver"} « ${target.name} » ?` : ""}
-        confirmLabel={target?.archivedAt ? "Restaurer" : "Archiver"}
+        confirmLabel={target?.archivedAt ? tr("Restaurer") : tr("Archiver")}
         description={
-          target?.archivedAt
-            ? "Le plat reviendra dans la liste et pourra être affiché de nouveau sur la carte."
-            : "Le plat disparaît de la carte et des paniers. Son historique de commandes est conservé et vous pourrez le restaurer."
+          target?.archivedAt ? tr("Le plat reviendra dans la liste et pourra être affiché de nouveau sur la carte.") : tr("Le plat disparaît de la carte et des paniers. Son historique de commandes est conservé et vous pourrez le restaurer.")
         }
       />
     </>
@@ -231,6 +231,7 @@ export function ProductsView({ products, categories }: { products: ProductAdminD
 
 /** Reorder mode: move a dish up or down inside the displayed list (the full order is saved). */
 function ReorderList({ products, category, categoryName }: { products: ProductAdminDTO[]; category: string; categoryName: Map<string, string> }) {
+  const tr = useT();
   const [order, setOrder] = useState(() => products.map((p) => p.id));
   const action = useAdminAction();
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
@@ -257,11 +258,11 @@ function ReorderList({ products, category, categoryName }: { products: ProductAd
     });
   };
 
-  if (visible.length === 0) return <EmptyState icon="restaurant_menu" title="Aucun plat à réorganiser" description="Choisissez une autre catégorie." />;
+  if (visible.length === 0) return <EmptyState icon="restaurant_menu" title={tr("Aucun plat à réorganiser")} description={tr("Choisissez une autre catégorie.")} />;
   return (
     <div>
       <p className="mb-2 text-body-sm text-on-surface-variant" aria-live="polite">
-        Chaque déplacement est enregistré tout de suite. L&apos;ordre s&apos;applique à la carte de la boutique.
+        {tr("Chaque déplacement est enregistré tout de suite. L'ordre s'applique à la carte de la boutique.")}
       </p>
       <ol className="divide-y divide-outline-variant/40 overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
         {visible.map((id, i) => {
@@ -273,8 +274,8 @@ function ReorderList({ products, category, categoryName }: { products: ProductAd
                 <p className="truncate text-body-sm font-bold text-on-surface">{p.name}</p>
                 <p className="truncate text-body-sm text-on-surface-variant">{categoryName.get(p.category) ?? p.category}</p>
               </div>
-              <IconBtn icon="arrow_upward" label={`Monter ${p.name}`} disabled={i === 0 || action.pending} onClick={() => move(id, -1)} />
-              <IconBtn icon="arrow_downward" label={`Descendre ${p.name}`} disabled={i === visible.length - 1 || action.pending} onClick={() => move(id, 1)} />
+              <IconBtn icon="arrow_upward" label={tr("Monter {name}", { name: p.name })} disabled={i === 0 || action.pending} onClick={() => move(id, -1)} />
+              <IconBtn icon="arrow_downward" label={tr("Descendre {name}", { name: p.name })} disabled={i === visible.length - 1 || action.pending} onClick={() => move(id, 1)} />
             </li>
           );
         })}

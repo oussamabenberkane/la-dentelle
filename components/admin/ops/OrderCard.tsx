@@ -1,24 +1,24 @@
 "use client";
 
+import { useFormat, useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { Btn } from "@/components/admin/ui/Btn";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { cn } from "@/lib/cn";
 import type { BoardOrderDTO } from "@/lib/contracts/orders";
-import { formatPrice } from "@/lib/format";
 import type { AssignableCourierDTO } from "@/lib/server/orders/admin-queries";
-import { changeShort } from "./constants";
 import { OrderActions, type OpsViewer } from "./OrderActions";
 import { ageLabel, formatAge, urgencyOf, type Urgency } from "./urgency";
 
 const BAR: Record<Urgency, string> = {
-  normal: "border-l-outline-variant",
-  attention: "border-l-secondary",
-  urgent: "border-l-error",
+  normal: "border-s-outline-variant",
+  attention: "border-s-secondary",
+  urgent: "border-s-error",
 };
 
 function AgeChip({ order, now, urgency }: { order: BoardOrderDTO; now: number; urgency: Urgency }) {
+  const tr = useT();
   const tone =
     urgency === "urgent"
       ? "bg-error-container text-on-error-container"
@@ -32,7 +32,7 @@ function AgeChip({ order, now, urgency }: { order: BoardOrderDTO; now: number; u
     >
       <Icon name={urgency === "urgent" ? "error" : "timer"} size={16} />
       <span suppressHydrationWarning>{formatAge(order.createdAt, now)}</span>
-      {urgency !== "normal" && <span className="font-bold">{urgency === "urgent" ? "En retard" : "Attention"}</span>}
+      {urgency !== "normal" && <span className="font-bold">{urgency === "urgent" ? tr("En retard") : tr("Attention")}</span>}
     </span>
   );
 }
@@ -61,6 +61,8 @@ export function OrderCard({
   onSettled: (id: string) => void;
   onAcknowledge: (id: string) => void;
 }) {
+  const tr = useT();
+  const fmt = useFormat();
   const urgency = urgencyOf(order.status, order.createdAt, now);
   const sees = (p: OpsViewer["permissions"][number]) => viewer.permissions.includes(p);
   const showCourier = sees("orders:assign") && ["confirmee", "preparation", "prete", "en_route"].includes(order.status);
@@ -71,7 +73,7 @@ export function OrderCard({
       aria-labelledby={titleId}
       data-order={order.id}
       className={cn(
-        "flex min-w-0 flex-col rounded-xl border border-l-4 border-outline-variant/50 bg-surface-container-lowest",
+        "flex min-w-0 flex-col rounded-xl border border-s-4 border-outline-variant/50 bg-surface-container-lowest",
         BAR[urgency],
         alerting && "ops-flash",
       )}
@@ -85,7 +87,7 @@ export function OrderCard({
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-4 pt-1.5">
         <StatusBadge status={order.status} />
         <span className="text-body-sm font-bold text-on-surface">{order.area || order.street}</span>
-        <span className="text-body-sm text-on-surface-variant">{order.hasAccount ? "Client avec compte" : "Client invité"}</span>
+        <span className="text-body-sm text-on-surface-variant">{order.hasAccount ? tr("Client avec compte") : tr("Client invité")}</span>
       </div>
 
       <ul className="mt-3 grid gap-1.5 border-t border-outline-variant/40 px-4 pt-3">
@@ -95,7 +97,7 @@ export function OrderCard({
               <span className="tabular min-w-8 font-bold">{l.quantity} ×</span>
               <span className="min-w-0 break-words">{l.name}</span>
             </span>
-            {l.note && <p className="ml-10 mt-0.5 border-l-2 border-secondary pl-2 text-body-sm font-bold text-on-secondary-fixed">« {l.note} »</p>}
+            {l.note && <p className="ms-10 mt-0.5 border-s-2 border-secondary ps-2 text-body-sm font-bold text-on-secondary-fixed">« {l.note} »</p>}
           </li>
         ))}
       </ul>
@@ -108,31 +110,31 @@ export function OrderCard({
 
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-outline-variant/40 px-4 pt-3">
         <span className="tabular whitespace-nowrap text-body-lg font-bold text-on-surface">
-          {formatPrice(order.total)}
+          {fmt.price(order.total)}
         </span>
         <span className="flex items-center gap-1 whitespace-nowrap text-body-sm font-bold text-on-surface">
           <Icon name="payments" size={16} className="text-on-surface-variant" />
-          {changeShort(order.changePreference)}
+          {tr("Espèces")}
         </span>
       </div>
 
       {showCourier && (
         <p className={cn("mx-4 mt-2.5 flex items-center gap-1.5 text-body-sm font-bold", order.courier ? "text-on-surface" : order.status === "prete" ? "text-error" : "text-on-surface-variant")}>
           <Icon name={order.courier ? "two_wheeler" : "person_add"} size={16} />
-          {order.courier ? order.courier.displayName : order.status === "prete" ? "Pas de livreur : à assigner" : "Livreur non assigné"}
+          {order.courier ? order.courier.displayName : order.status === "prete" ? tr("Pas de livreur : à assigner") : tr("Livreur non assigné")}
         </p>
       )}
 
       <div className="mt-3 flex flex-col gap-2 px-4 pb-3.5">
         {alerting && (
           <Btn variant="secondary" size="sm" icon="visibility" className="self-start pointer-coarse:min-h-11" onClick={() => onAcknowledge(order.id)}>
-            Vu
+            {tr("Vu")}
           </Btn>
         )}
         <OrderActions order={order} viewer={viewer} couriers={couriers} onChanged={onChanged} onSettled={onSettled}>
           <Link href={`/admin/commandes/${encodeURIComponent(order.id)}`} className="inline-flex min-h-(--adm-ctl-h-sm) items-center gap-1 rounded-md px-1 text-label-md font-bold text-primary hover:underline pointer-coarse:min-h-11">
-            Voir le détail
-            <span className="sr-only"> de la commande {order.id}</span>
+            {tr("Voir le détail")}
+            <span className="sr-only">{" "}{tr("de la commande")}{" "}{order.id}</span>
           </Link>
         </OrderActions>
       </div>

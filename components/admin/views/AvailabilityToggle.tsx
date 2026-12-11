@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { setProductAvailability } from "@/app/actions/admin/catalogue";
 import { toast } from "@/components/ui/Toast";
@@ -13,6 +14,7 @@ import { useAdminAction } from "@/components/admin/ui/use-admin-action";
  * toast, if the server refuses. A hidden product shows a badge instead (hiding is an editor decision).
  */
 export function AvailabilityToggle({ id, name, availability, canEditHidden }: { id: string; name: string; availability: ProductAvailability; canEditHidden?: boolean }) {
+  const tr = useT();
   // Optimistic value; follows the server value again whenever the prop changes.
   const [state, setState] = useState({ base: availability, value: availability });
   if (state.base !== availability) setState({ base: availability, value: availability });
@@ -23,7 +25,7 @@ export function AvailabilityToggle({ id, name, availability, canEditHidden }: { 
   if (value === "hidden" && !canEditHidden) {
     return (
       <Badge icon="visibility_off" tone="neutral">
-        Masqué
+        {tr("Masqué")}
       </Badge>
     );
   }
@@ -33,7 +35,7 @@ export function AvailabilityToggle({ id, name, availability, canEditHidden }: { 
       <Switch
         checked={on}
         pending={action.pending}
-        aria-label={`${name} : ${on ? "disponible" : "épuisé aujourd'hui"}. Changer`}
+        aria-label={tr("{name} : {v1}. Changer", { name: name, v1: on ? "disponible" : "épuisé aujourd'hui" })}
         onChange={(next) => {
           const to: ProductAvailability = next ? "available" : "sold_out_today";
           const previous = value;
@@ -50,7 +52,7 @@ export function AvailabilityToggle({ id, name, availability, canEditHidden }: { 
         }}
       />
       <span className={on ? "text-body-sm font-bold text-primary" : "text-body-sm font-bold text-secondary"} aria-hidden>
-        {on ? "Disponible" : "Épuisé"}
+        {on ? tr("Disponible") : tr("Épuisé")}
       </span>
     </div>
   );

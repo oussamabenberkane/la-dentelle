@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { setOrderingPaused } from "@/app/actions/admin/settings";
@@ -27,6 +28,7 @@ function describe(status: OrderingStatusDTO) {
  * top bar, with the pause switch one tap away for the roles allowed to use it.
  */
 export function ServiceStrip({ status, canPause, variant }: { status: OrderingStatusDTO; canPause: boolean; variant: "sidebar" | "topbar" }) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const action = useAdminAction();
@@ -50,19 +52,17 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
       open={open}
       onClose={() => setOpen(false)}
       busy={action.pending}
-      title={paused ? "Reprendre les commandes ?" : "Mettre les commandes en pause ?"}
+      title={paused ? tr("Reprendre les commandes ?") : tr("Mettre les commandes en pause ?")}
       description={
-        paused
-          ? "Les clients pourront de nouveau commander dans les horaires d'ouverture."
-          : "Les clients ne peuvent plus commander tant que la pause est active. Les commandes déjà reçues continuent."
+        paused ? tr("Les clients pourront de nouveau commander dans les horaires d'ouverture.") : tr("Les clients ne peuvent plus commander tant que la pause est active. Les commandes déjà reçues continuent.")
       }
       footer={
         <>
           <Btn variant="secondary" onClick={() => setOpen(false)} disabled={action.pending}>
-            Annuler
+            {tr("Annuler")}
           </Btn>
           <Btn variant="primary" icon={paused ? "play_arrow" : "pause"} loading={action.pending} onClick={() => submit(!paused)} data-autofocus={paused ? "" : undefined}>
-            {paused ? "Reprendre les commandes" : "Mettre en pause"}
+            {paused ? tr("Reprendre les commandes") : tr("Mettre en pause")}
           </Btn>
         </>
       }
@@ -70,18 +70,18 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
       <div className="mb-3 flex items-center gap-2 rounded-lg bg-surface-container-low px-3 py-2 text-body-sm">
         <Icon name={info.icon} size={20} className="text-primary" />
         <div className="min-w-0">
-          <p className="font-bold text-on-surface">{info.title}</p>
-          {info.detail && <p className="text-on-surface-variant">{info.detail}</p>}
+          <p className="font-bold text-on-surface">{tr(info.title)}</p>
+          {info.detail && <p className="text-on-surface-variant">{tr(info.detail)}</p>}
         </div>
       </div>
       {!paused && (
         <InputField
-          label="Message affiché aux clients"
+          label={tr("Message affiché aux clients")}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           maxLength={200}
-          placeholder="Ex. Fort rush en cuisine, reprise dans 20 minutes."
-          hint="Facultatif. Sans message, le texte par défaut est utilisé."
+          placeholder={tr("Ex. Fort rush en cuisine, reprise dans 20 minutes.")}
+          hint={tr("Facultatif. Sans message, le texte par défaut est utilisé.")}
           error={action.fieldErrors.message}
           data-autofocus=""
         />
@@ -101,10 +101,10 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
             "inline-flex min-h-(--adm-ctl-h-sm) max-w-full items-center gap-1.5 rounded-full border px-2.5 text-label-md font-bold",
             paused ? "border-secondary bg-secondary-container text-on-secondary-fixed" : "border-outline-variant bg-surface-container-lowest text-on-surface",
           )}
-          aria-label={canPause ? `${info.title}. Gérer la pause des commandes` : info.title}
+          aria-label={canPause ? tr("{title}. Gérer la pause des commandes", { title: info.title }) : info.title}
         >
           <Icon name={info.icon} size={16} className={paused ? "" : "text-primary"} />
-          <span className="truncate">{info.title}</span>
+          <span className="truncate">{tr(info.title)}</span>
         </button>
         {canPause && dialog}
       </>
@@ -116,13 +116,13 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
       <div className="flex items-start gap-2.5">
         <Icon name={info.icon} size={22} className={paused ? "text-secondary-container" : "text-inverse-primary"} />
         <div className="min-w-0 flex-1">
-          <p className="text-label-lg font-bold text-on-primary">{info.title}</p>
-          {info.detail && <p className="text-body-sm text-on-primary-container">{info.detail}</p>}
+          <p className="text-label-lg font-bold text-on-primary">{tr(info.title)}</p>
+          {info.detail && <p className="text-body-sm text-on-primary-container">{tr(info.detail)}</p>}
         </div>
       </div>
       {canPause && (
         <Btn size="sm" variant="secondary" icon={paused ? "play_arrow" : "pause"} onClick={openDialog} className="mt-2.5 w-full">
-          {paused ? "Reprendre les commandes" : "Mettre en pause"}
+          {paused ? tr("Reprendre les commandes") : tr("Mettre en pause")}
         </Btn>
       )}
       {canPause && dialog}

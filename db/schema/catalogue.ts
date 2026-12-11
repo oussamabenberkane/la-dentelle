@@ -31,6 +31,8 @@ export const categories = pgTable("categories", {
   /** Slug id, e.g. `sandwiches` (today's CategoryId). */
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  /** Arabic name; empty = the French one is shown. */
+  nameAr: text("name_ar").notNull().default(""),
   /** Short name for compact chips ("Matlouh"). */
   short: text("short").notNull(),
   /** Material Symbols name. */
@@ -43,6 +45,7 @@ export const labels = pgTable("labels", {
   /** Slug id, e.g. `terroir`, `halal` (today's LabelId). */
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  nameAr: text("name_ar").notNull().default(""),
   /** Palette tone. The UI maps it to token classes; never store Tailwind classes here. */
   tone: toneEnum("tone").notNull(),
   /** Optional Material Symbols name (e.g. `star` for the signature label). */
@@ -65,6 +68,8 @@ export const products = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     slug: text("slug").notNull().unique(),
     name: text("name").notNull(),
+    /** Arabic name; empty = the French one is shown. */
+    nameAr: text("name_ar").notNull().default(""),
     /** Short name used on compact mobile cards. */
     shortName: text("short_name").notNull(),
     categoryId: text("category_id")

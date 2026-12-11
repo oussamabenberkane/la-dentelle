@@ -72,6 +72,7 @@ export function toProductDTO(row: ProductRow, labelIds: string[], soldUnits: num
     id: row.id,
     slug: row.slug,
     name: row.name,
+    nameAr: row.nameAr,
     shortName: row.shortName,
     category: row.categoryId,
     price: row.price,
@@ -110,10 +111,10 @@ export function toProductAdminDTO(row: ProductRow, labelIds: string[], soldUnits
   };
 }
 
-export const toCategoryDTO = (c: CategoryRow): CategoryDTO => ({ id: c.id, name: c.name, short: c.short, icon: c.icon });
+export const toCategoryDTO = (c: CategoryRow): CategoryDTO => ({ id: c.id, name: c.name, nameAr: c.nameAr, short: c.short, icon: c.icon });
 
 export const toLabelDTO = (l: LabelRow): LabelDTO => {
-  const dto: LabelDTO = { id: l.id, name: l.name, tone: l.tone };
+  const dto: LabelDTO = { id: l.id, name: l.name, nameAr: l.nameAr, tone: l.tone };
   if (l.icon) dto.icon = l.icon;
   return dto;
 };

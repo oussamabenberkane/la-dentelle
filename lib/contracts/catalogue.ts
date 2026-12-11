@@ -40,6 +40,8 @@ export interface ProductDTO {
   id: string;
   slug: string;
   name: string;
+  /** Arabic name, "" when not translated. */
+  nameAr: string;
   /** Short name used on compact mobile cards. */
   shortName: string;
   /** Category id (slug). */
@@ -77,6 +79,7 @@ export interface ProductDTO {
 export interface CategoryDTO {
   id: CategoryId;
   name: string;
+  nameAr: string;
   short: string;
   icon: string;
 }
@@ -84,6 +87,7 @@ export interface CategoryDTO {
 export interface LabelDTO {
   id: LabelId;
   name: string;
+  nameAr: string;
   /** Palette tone; the UI maps it to token classes. */
   tone: Tone;
   icon?: string;
@@ -123,6 +127,7 @@ export const ProductInputSchema = z.object({
   id: uuidSchema.optional(),
   slug: slugSchema,
   name: text("Nom", 120, 2),
+  nameAr: looseText("Nom en arabe", 120),
   shortName: text("Nom court", 40),
   categoryId: slugSchema,
   price: dinarsSchema,
@@ -162,6 +167,7 @@ export type ReorderProductsInput = z.input<typeof ReorderProductsInputSchema>;
 export const CategoryInputSchema = z.object({
   id: slugSchema,
   name: text("Nom", 60, 2),
+  nameAr: looseText("Nom en arabe", 60),
   short: text("Nom court", 24),
   icon: iconNameSchema,
 });
@@ -173,6 +179,7 @@ export type ReorderCategoriesInput = z.input<typeof ReorderCategoriesInputSchema
 export const LabelInputSchema = z.object({
   id: slugSchema,
   name: text("Nom", 40, 2),
+  nameAr: looseText("Nom en arabe", 40),
   tone: z.enum(TONES),
   icon: iconNameSchema.nullish().transform((v) => v ?? null),
 });

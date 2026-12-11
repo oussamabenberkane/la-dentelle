@@ -1,38 +1,27 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { placeOrder } from "@/app/actions/orders";
 import { updateProfile } from "@/app/actions/account";
 import { cn } from "@/lib/cn";
-import type { ChangePreference, CustomerProfileDTO } from "@/lib/contracts/account";
-import { formatEta, formatNumber, formatPhone, formatPhoneIntl, formatPrice, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
-import { clearCart } from "@/lib/store/actions";
+import type { CustomerProfileDTO } from "@/lib/contracts/account";
+import { formatPhone, formatPhoneIntl, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
+import { useFormat, useT } from "@/lib/i18n/client";
+import { clearCart, lineKey } from "@/lib/store/actions";
 import { rememberGuestOrder } from "@/lib/store/guest-orders";
 import { useCart } from "@/lib/store/hooks";
 import { useAppState, useHydrated } from "@/lib/store/store";
-import { lineKey } from "@/lib/store/actions";
 import { useQuote } from "@/lib/store/use-quote";
 import { useOnHide } from "@/lib/use-on-hide";
-import { telHref } from "@/lib/storefront/phone-links";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { TextField } from "@/components/ui/Field";
 import { EmptyState, PageSkeleton } from "@/components/ui/States";
 import { toast } from "@/components/ui/Toast";
-import { ProductImage } from "@/components/product/ProductImage";
 import { CartLineRow, lineProblem, TotalsBlock } from "@/components/cart/CartParts";
-import { useStorefront } from "@/components/providers/StorefrontProvider";
 import { LocationPicker, type PickedLocation } from "@/components/map/LocationPicker";
-
-const CHANGE_OPTIONS: { id: ChangePreference; label: string; hint: string }[] = [
-  { id: "exact", label: "Appoint exact", hint: "Montant exact" },
-  { id: "2000", label: `Billets de ${formatPrice(2000)}`, hint: "Le livreur rend la monnaie" },
-  { id: "1000", label: `Billets de ${formatPrice(1000)}`, hint: "Le livreur rend la monnaie" },
-  { id: "5000", label: `Billets de ${formatPrice(5000)}`, hint: "Le livreur rend la monnaie" },
-];
 
 interface FormState {
   fullName: string;
@@ -44,7 +33,6 @@ interface FormState {
   street: string;
   building: string;
   instructions: string;
-  change: ChangePreference;
   saveToProfile: boolean;
 }
 
@@ -62,7 +50,6 @@ function initialState(profile: CustomerProfileDTO | null): FormState {
     street: saved?.street ?? "",
     building: saved?.building ?? "",
     instructions: saved?.instructions ?? "",
-    change: profile?.changePreference ?? "exact",
     saveToProfile: !!profile && !saved,
   };
 }
@@ -92,37 +79,21 @@ function validate(f: FormState, guest: boolean): Errors {
   return e;
 }
 
-function Section({ step, icon, title, subtitle, badge, children, highlight }: { step: number; icon: string; title: string; subtitle: string; badge?: ReactNode; children: ReactNode; highlight?: boolean }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section
-      aria-labelledby={`step-${step}`}
-      className={cn("rounded-3xl bg-surface-container-lowest p-5 shadow-card md:rounded-xl md:p-8", highlight && "md:border-2 md:border-primary/20")}
-    >
-      <div className="mb-5 flex items-start justify-between gap-3 border-b border-outline-variant/20 pb-4 md:mb-6 md:pb-5">
-        <div className="flex items-center gap-3">
-          <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", highlight ? "bg-primary-container text-on-primary" : "bg-surface-container text-primary")}>
-            <Icon name={icon} size={20} />
-          </span>
-          <div>
-            <h2 id={`step-${step}`} className="text-label-lg font-bold text-primary md:text-headline-sm">
-              <span className="hidden md:inline">Étape {step}. </span>
-              {title}
-            </h2>
-            <p className="text-body-sm text-on-surface-variant">{subtitle}</p>
-          </div>
-        </div>
-        {badge}
-      </div>
+    <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-4 md:p-6">
+      <h2 className="mb-4 text-[17px] font-bold text-on-surface">{title}</h2>
       {children}
     </section>
   );
 }
 
 function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
+  const t = useT();
+  const { price } = useFormat();
   const router = useRouter();
   const cart = useCart();
   const { cart: items } = useAppState();
-  const { restaurant } = useStorefront();
   const member = !!profile;
   const [f, setF] = useState<FormState>(() => initialState(profile));
   const [errors, setErrors] = useState<Errors>({});
@@ -141,7 +112,6 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
   });
 
   const { quote, pending, error: quoteError, refetch } = useQuote({ lines: items });
-  const eta = quote ? formatEta(quote.eta.min, quote.eta.max) : null;
   const lineProblems = cart.lines.filter((l) => lineProblem(l, quote?.lines.find((q) => lineKey(q) === l.key)) !== null);
   const ordering = quote?.ordering;
   const closed = !!ordering && ordering.state !== "open";
@@ -178,13 +148,8 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
   // After a successful order the cart empties: keep showing the pending state until navigation.
   if (cart.lines.length === 0 && !placed) {
     return (
-      <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-6">
-        <EmptyState
-          icon="shopping_bag"
-          title="Votre panier est vide"
-          description="Ajoutez des plats avant de finaliser votre commande."
-          action={<ButtonLink href="/menu" icon="restaurant_menu">Voir la carte</ButtonLink>}
-        />
+      <div className="mx-auto w-full max-w-2xl px-4 py-10">
+        <EmptyState icon="shopping_bag" title={t("Votre panier est vide")} action={<ButtonLink href="/menu" icon="restaurant_menu">{t("Voir la carte")}</ButtonLink>} />
       </div>
     );
   }
@@ -200,7 +165,7 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
     if (Object.keys(errs).length || !point) {
       if (errs.point || errs.street) setEditingAddress(true);
       failFocus();
-      toast({ title: "Informations incomplètes", description: "Vérifiez les champs signalés.", tone: "error" });
+      toast({ title: t("Vérifiez les champs signalés."), tone: "error" });
       return;
     }
     setSubmitting(true);
@@ -220,7 +185,7 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
       }
       const savedAddress = profile?.addresses.find((a) => a.id === f.addressId);
       const res = await placeOrder({
-        lines: items.map((i) => ({ slug: i.slug, quantity: i.quantity })),
+        lines: items.map((i) => ({ slug: i.slug, size: i.size, quantity: i.quantity })),
         contact: { fullName: f.fullName.trim(), phone: f.phone },
         email: member ? undefined : f.email.trim(),
         address: {
@@ -231,7 +196,6 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
           building: f.building.trim(),
           instructions: f.instructions.trim(),
         },
-        changePreference: f.change,
         saveAddress: member && f.saveToProfile,
       });
       if (res.ok) {
@@ -259,361 +223,150 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
         case "CLOSED":
         case "UNAVAILABLE":
           refetch();
-          toast({ title: res.code === "CLOSED" ? "Commande impossible pour le moment" : "Un plat n'est plus disponible", description: res.message, tone: "error" });
+          toast({ title: t(res.code === "CLOSED" ? "Commande impossible pour le moment" : "Un plat n'est plus disponible"), description: t(res.message), tone: "error" });
           break;
         case "VALIDATION":
-          toast({ title: "Informations à corriger", description: res.message, tone: "error" });
+          toast({ title: t("Informations à corriger"), description: t(res.message), tone: "error" });
           break;
         default:
-          toast({ title: "La commande n'a pas pu être envoyée", description: res.message, tone: "error" });
+          toast({ title: t("La commande n'a pas pu être envoyée"), description: t(res.message), tone: "error" });
       }
       failFocus();
     } catch {
       setSubmitting(false);
       setPlaced(false);
-      toast({ title: "La commande n'a pas pu être envoyée", description: "Connexion interrompue. Vérifiez votre réseau puis réessayez : rien n'a été débité.", tone: "error" });
+      toast({ title: t("La commande n'a pas pu être envoyée"), description: t("Connexion interrompue. Vérifiez votre réseau puis réessayez."), tone: "error" });
     }
   };
 
-  const confirmLabel = (
-    <>
-      <span>Confirmer la commande</span>
-      {quote && (
-        <>
-          <span className="opacity-60">•</span>
-          <span className="whitespace-nowrap">{formatNumber(quote.total)} DA</span>
-        </>
-      )}
-    </>
+  const confirmLabel = quote ? `${t("Confirmer la commande")} · ${price(quote.total)}` : t("Confirmer la commande");
+  const blocked = blockedReason && (
+    <p role="status" className="flex items-start gap-2 rounded-xl bg-surface-container-high px-3.5 py-2.5 text-body-sm text-on-surface">
+      <Icon name={closed ? "schedule" : "info"} size={18} className="mt-px shrink-0 text-secondary" /> {t(blockedReason)}
+    </p>
   );
 
-  const totals = <TotalsBlock quote={quote} pending={pending} count={cart.count} estimate={cart.estimate} />;
-
   return (
-    <form id="checkout-form" noValidate onSubmit={submit} className="mx-auto w-full max-w-[1280px] px-4 pb-40 pt-4 xs:px-margin md:px-6 md:py-12">
-      {/* Heading */}
-      <div className="mb-6 flex flex-col justify-between gap-6 md:mb-10 lg:flex-row lg:items-center">
-        <div className="text-center md:text-left">
-          <h1 className="text-headline-lg-mobile font-semibold text-on-surface md:text-headline-lg md:font-bold md:text-primary">Finaliser la commande</h1>
-          <p className="mt-1 text-body-sm text-on-surface-variant md:hidden">Paiement sécurisé en espèces à la livraison (DZD)</p>
-        </div>
-        <ol className="hidden items-center gap-3 md:flex" aria-label="Étapes">
-          {["Coordonnées", "Livraison", "Paiement"].map((s, i) => (
-            <li key={s} className="flex items-center gap-3">
-              {i > 0 && <span className="h-[2px] w-8 bg-primary" aria-hidden />}
-              <span className="flex items-center gap-2">
-                <span className="grid size-7 place-items-center rounded-full bg-primary text-label-sm text-on-primary">{i + 1}</span>
-                <span className="text-label-md font-bold text-primary">{s}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
+    <form id="checkout-form" noValidate onSubmit={submit} className="mx-auto w-full max-w-2xl px-4 pb-36 pt-4 md:py-10">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <h1 className="hidden text-[26px] font-bold text-primary md:block">{t("Commande")}</h1>
+        {!member && (
+          <ButtonLink href="/connexion?next=%2Fcommande" size="sm" variant="secondary" icon="login" className="ms-auto">
+            {t("Se connecter")}
+          </ButtonLink>
+        )}
       </div>
 
-      {!member && (
-        <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-secondary/30 bg-secondary-fixed/40 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-start gap-2 text-body-sm text-on-secondary-fixed-variant">
-            <Icon name="info" size={20} className="shrink-0" />
-            Déjà client ? Connectez-vous pour préremplir vos coordonnées. Vous pouvez aussi commander sans compte.
-          </p>
-          <ButtonLink href="/connexion?next=%2Fcommande" size="sm" variant="solid" icon="login" className="w-fit">
-            Se connecter
-          </ButtonLink>
-        </div>
-      )}
-
-      {quoteError && (
-        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-error-container px-4 py-3 text-body-sm text-on-error-container">
-          <span className="flex items-start gap-2">
-            <Icon name="error" size={18} className="mt-px" /> {quoteError}
-          </span>
-          <Button size="sm" variant="secondary" icon="refresh" onClick={refetch}>
-            Réessayer
-          </Button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 items-start gap-5 md:gap-8 lg:grid-cols-12">
-        <div className="flex flex-col gap-5 md:gap-8 lg:col-span-7">
-          {/* Mobile: editable items (checkout-mobile) */}
-          <div className="flex flex-col gap-3 md:hidden">
-            {cart.lines.map((l) => (
-              <CartLineRow key={l.key} line={l} quoteLine={quote?.lines.find((q) => lineKey(q) === l.key)} pending={pending} compact />
-            ))}
+      <div className="flex flex-col gap-4">
+        {quoteError && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-error-container px-4 py-3 text-body-sm text-on-error-container">
+            {t(quoteError)}
+            <Button size="sm" variant="secondary" icon="refresh" onClick={refetch}>
+              {t("Réessayer")}
+            </Button>
           </div>
+        )}
 
-          <Section
-            step={1}
-            icon="person"
-            title="Vos coordonnées"
-            subtitle="Uniquement les informations essentielles pour vous joindre"
-          >
-            <div className="grid gap-4 md:grid-cols-2">
-              <TextField label="Nom et Prénom *" icon="badge" autoComplete="name" value={f.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} placeholder="Ex : Amine Benali" />
-              <TextField
-                label="Numéro de mobile (+213) *"
-                icon="call"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel-national"
-                value={f.phone}
-                onChange={(e) => set("phone", e.target.value)}
-                error={errors.phone}
-                hint={profile && !profile.phone ? "Il sera aussi enregistré sur votre compte." : undefined}
-                placeholder="550 12 34 56"
-              />
-              {!member && (
-                <TextField
-                  label="Email (facultatif)"
-                  icon="alternate_email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  value={f.email}
-                  onChange={(e) => set("email", e.target.value)}
-                  error={errors.email}
-                  hint="Pour recevoir le suivi de votre commande"
-                  placeholder="vous@exemple.dz"
-                  containerClassName="md:col-span-2"
-                />
-              )}
-            </div>
-          </Section>
+        <Section title={t("Vos coordonnées")}>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <TextField label={t("Nom et prénom")} autoComplete="name" required value={f.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} />
+            <TextField
+              label={t("Téléphone")}
+              type="tel"
+              inputMode="tel"
+              dir="ltr"
+              autoComplete="tel-national"
+              required
+              value={f.phone}
+              onChange={(e) => set("phone", e.target.value)}
+              error={errors.phone}
+              placeholder="0550 12 34 56"
+            />
+            {!member && (
+              <TextField label={t("Email (facultatif)")} type="email" inputMode="email" dir="ltr" autoComplete="email" value={f.email} onChange={(e) => set("email", e.target.value)} error={errors.email} containerClassName="md:col-span-2" />
+            )}
+          </div>
+        </Section>
 
-          <Section
-            step={2}
-            icon="location_on"
-            title="Adresse de livraison"
-            subtitle="Livraison directe à votre domicile ou bureau"
-          >
-            {profile && profile.addresses.length > 0 && (
-              <div className="mb-5 flex flex-wrap gap-2" role="radiogroup" aria-label="Adresses enregistrées">
-                {profile.addresses.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={f.addressId === a.id}
-                    onClick={() => pickAddress(a.id)}
-                    className={cn(
-                      "flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-2 text-label-md transition-colors",
-                      f.addressId === a.id ? "bg-primary text-on-primary" : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container",
-                    )}
-                  >
-                    <Icon name={a.icon === "work" ? "apartment" : a.icon === "villa" ? "villa" : "home"} size={16} />
-                    {a.label}
-                  </button>
-                ))}
+        <Section title={t("Adresse de livraison")}>
+          {profile && profile.addresses.length > 0 && (
+            <div className="mb-4 flex flex-wrap gap-2" role="radiogroup" aria-label={t("Adresses enregistrées")}>
+              {[...profile.addresses.map((a) => ({ id: a.id as string | null, label: a.label })), { id: null, label: t("Nouvelle adresse") }].map((a) => (
                 <button
+                  key={a.id ?? "new"}
                   type="button"
                   role="radio"
-                  aria-checked={f.addressId === null}
-                  onClick={() => pickAddress(null)}
+                  aria-checked={f.addressId === a.id}
+                  onClick={() => pickAddress(a.id)}
                   className={cn(
-                    "flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-2 text-label-md transition-colors",
-                    f.addressId === null ? "bg-primary text-on-primary" : "border border-dashed border-outline-variant text-on-surface-variant hover:bg-surface-container-low",
+                    "flex min-h-10 items-center rounded-full border px-4 text-label-lg transition-colors",
+                    f.addressId === a.id ? "border-primary bg-primary text-on-primary" : "border-outline-variant text-on-surface hover:border-outline",
                   )}
                 >
-                  <Icon name="add" size={16} /> Nouvelle adresse
+                  {a.label}
                 </button>
-              </div>
-            )}
-
-            {/* Mobile collapsed card when a valid address is prefilled */}
-            {!editingAddress && (
-              <div className="mb-4 flex items-start gap-3 rounded-xl bg-surface-container-low p-3.5 md:hidden" data-testid="address-card">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-container-lowest text-primary">
-                  <Icon name="home" size={18} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-label-lg text-on-surface">{f.building || f.area || "Adresse de livraison"}</p>
-                  <p className="text-body-sm text-on-surface-variant">
-                    {[f.street, f.area].filter(Boolean).join(", ")}
-                  </p>
-                  <p className="whitespace-nowrap text-[11px] tracking-wide text-on-surface-variant">{formatPhoneIntl(normalizePhone(f.phone))}</p>
-                </div>
-                <button type="button" onClick={() => setEditingAddress(true)} className="-my-2 py-2 text-label-md font-bold text-secondary">
-                  Modifier
-                </button>
-              </div>
-            )}
-
-            <div className={cn("flex-col gap-4", editingAddress ? "flex" : "hidden md:flex")}>
-              <LocationPicker value={f.point} onChange={setLocation} error={errors.point} />
-              <TextField label="Rue / Voie / Quartier *" value={f.street} onChange={(e) => setAddressField("street", e.target.value)} error={errors.street} placeholder="Rue ou boulevard" autoComplete="address-line1" />
-              <div className="grid gap-4 md:grid-cols-2">
-                <TextField label="Bâtiment, Étage & Porte" value={f.building} onChange={(e) => setAddressField("building", e.target.value)} error={errors.building} placeholder="Ex : Résidence Les Pins, 3ème ét., Apt 14" autoComplete="address-line2" />
-                <TextField label="Instructions pour le livreur" value={f.instructions} onChange={(e) => setAddressField("instructions", e.target.value)} error={errors.instructions} placeholder="Ex : Sonnette Benali, portail noir…" />
-              </div>
-            </div>
-
-            {member && (
-              <label className="mt-4 flex min-h-8 cursor-pointer items-center gap-2.5 text-body-sm text-on-surface-variant">
-                <input
-                  type="checkbox"
-                  checked={f.saveToProfile}
-                  onChange={(e) => set("saveToProfile", e.target.checked)}
-                  className="size-5 shrink-0 cursor-pointer accent-primary-container"
-                />
-                Enregistrer cette adresse dans mon compte
-              </label>
-            )}
-
-            <div className="mt-5">
-              <p className="mb-2.5 text-label-md font-bold text-on-surface">Délai estimé</p>
-              <div className="flex items-center gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-low p-3.5">
-                <Icon name="schedule" size={22} className="text-primary" />
-                <div className="flex-1">
-                  <span className="text-label-md font-bold text-primary">{eta ? `Livraison en ${eta}` : "Livraison"}</span>
-                  <p className="text-body-sm text-on-surface-variant">
-                    Préparation immédiate en cuisine et départ direct de notre restaurant d&apos;Edimco.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </Section>
-
-          <Section
-            step={3}
-            icon="payments"
-            title="Paiement"
-            subtitle="Simple, sécurisé et 100% sans paiement en ligne"
-            highlight
-          >
-            <div className="rounded-xl border-2 border-primary/20 bg-surface-container-low/60 p-4 md:p-6">
-              <div className="flex items-start gap-3">
-                <Icon name="check_circle" fill size={24} className="text-primary" />
-                <div>
-                  <p className="text-label-lg font-bold text-primary md:text-headline-sm">Paiement en espèces à la réception</p>
-                  <p className="mt-1 text-body-sm text-on-surface-variant md:text-body-md">
-                    Vous réglez directement le montant exact ou avec appoint auprès du livreur lors de la remise en main propre. Un reçu vous sera remis.
-                  </p>
-                </div>
-              </div>
-              <fieldset className="mt-5 border-t border-outline-variant/30 pt-5">
-                <legend className="mb-3 text-label-md font-bold text-on-surface">Précisez votre monnaie pour faciliter l&apos;appoint :</legend>
-                <div className="grid grid-cols-1 gap-2.5 xs:grid-cols-2">
-                  {CHANGE_OPTIONS.map((o) => {
-                    const active = f.change === o.id;
-                    return (
-                      <label
-                        key={o.id}
-                        className={cn(
-                          "flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-container",
-                          active ? "border-primary bg-primary text-on-primary" : "border-outline-variant/50 bg-surface-container-lowest text-on-surface hover:border-primary/50",
-                        )}
-                      >
-                        <span className="flex flex-col">
-                          <span className="text-label-md font-bold">{o.label}</span>
-                          <span className={cn("hidden text-[11px] sm:block", active ? "text-white/75" : "text-on-surface-variant")}>{o.hint}</span>
-                        </span>
-                        <input type="radio" name="change" value={o.id} checked={active} onChange={() => set("change", o.id)} className="sr-only" />
-                        <Icon name={active ? "check_circle" : "circle"} size={20} className={active ? "text-secondary-container" : "text-outline-variant"} />
-                      </label>
-                    );
-                  })}
-                </div>
-                <p className="mt-3 text-body-sm text-on-surface-variant">Le coursier disposera de la monnaie nécessaire selon votre sélection.</p>
-              </fieldset>
-            </div>
-          </Section>
-
-          {/* Mobile totals (checkout-mobile) */}
-          <div className="md:hidden">{totals}</div>
-        </div>
-
-        {/* Desktop summary (checkout-desktop right column) */}
-        <aside className="hidden flex-col gap-5 md:flex lg:sticky lg:top-28 lg:col-span-5">
-          <div className="rounded-xl bg-surface-container-lowest p-6 shadow-card">
-            <div className="mb-5 flex items-center justify-between border-b border-outline-variant/20 pb-4">
-              <h2 className="flex items-center gap-2 text-headline-sm font-semibold text-primary">
-                <Icon name="restaurant" /> Votre commande
-              </h2>
-              <Link href="/panier" className="text-label-md font-bold text-secondary hover:underline">
-                {cart.count} plat{cart.count > 1 ? "s" : ""} · Modifier
-              </Link>
-            </div>
-            <ul className="mb-5 flex max-h-[320px] flex-col gap-3 overflow-y-auto pr-1">
-              {cart.lines.map((l) => {
-                const q = quote?.lines.find((x) => lineKey(x) === l.key);
-                const problem = lineProblem(l, q);
-                return (
-                  <li key={l.key} className="flex items-center gap-3 rounded-xl bg-surface-container-low p-3">
-                    <span className="relative size-14 shrink-0 overflow-hidden rounded-lg">
-                      <ProductImage product={l.product} sizes="56px" imgClassName={problem ? "grayscale-[0.6]" : undefined} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-label-lg text-on-surface">{l.name}</span>
-                      {problem ? (
-                        <span className="flex items-center gap-1 text-body-sm font-bold text-tertiary">
-                          <Icon name="block" size={14} /> {problem}
-                        </span>
-                      ) : (
-                        <span className="block text-body-sm text-on-surface-variant">
-                          Qté : {l.quantity}
-                          {l.product.pairing && ` · ${l.product.pairing}`}
-                        </span>
-                      )}
-                    </span>
-                    {q ? <span className="whitespace-nowrap text-label-md font-bold text-primary">{formatPrice(q.lineTotal)}</span> : <span aria-hidden className="h-4 w-14 animate-pulse rounded bg-surface-container-high" />}
-                  </li>
-                );
-              })}
-            </ul>
-            {totals}
-            {blockedReason && (
-              <p role="status" className="mt-4 flex items-start gap-2 rounded-xl bg-surface-container-high px-3.5 py-3 text-body-sm text-on-surface">
-                <Icon name={closed ? "schedule" : "info"} size={18} className="mt-px shrink-0 text-secondary" /> {blockedReason}
-              </p>
-            )}
-            <Button type="submit" variant="solid" loading={submitting} disabled={!!blockedReason} className="mt-5 h-auto w-full flex-col gap-0.5 rounded-xl py-4 text-headline-sm shadow-lg">
-              <span className="flex items-center gap-2">
-                Confirmer la commande
-              </span>
-              <span className="text-label-md font-normal text-primary-fixed">Paiement en espèces à la livraison</span>
-            </Button>
-            {eta && (
-              <div className="mt-4">
-                <span className="flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low p-3 text-label-md text-on-surface">
-                  <Icon name="local_shipping" size={20} className="text-primary" /> Livraison estimée : {eta}
-                </span>
-              </div>
-            )}
-          </div>
-          {restaurant && (
-            <div className="flex items-start gap-3 rounded-xl bg-surface-container p-5">
-              <Icon name="headset_mic" className="text-secondary" />
-              <p className="text-body-sm text-on-surface-variant">
-                <strong className="block text-label-md text-primary">Besoin d&apos;aide ou demande spéciale ?</strong>
-                Appelez-nous au{" "}
-                <a href={telHref(restaurant.conciergePhone ?? restaurant.phone)} className="font-bold text-primary hover:underline">
-                  {restaurant.conciergePhone ?? restaurant.phone}
-                </a>
-              </p>
+              ))}
             </div>
           )}
-        </aside>
+
+          {!editingAddress && (
+            <div className="flex items-start justify-between gap-3 rounded-xl bg-surface-container-low p-3.5" data-testid="address-card">
+              <div className="min-w-0">
+                <p className="text-body-md text-on-surface">{[f.street, f.building, f.area].filter(Boolean).join(", ")}</p>
+                <p className="text-body-sm text-on-surface-variant" dir="ltr">
+                  {formatPhoneIntl(normalizePhone(f.phone))}
+                </p>
+              </div>
+              <button type="button" onClick={() => setEditingAddress(true)} className="-my-2 py-2 text-label-lg text-primary">
+                {t("Modifier")}
+              </button>
+            </div>
+          )}
+
+          <div className={cn("flex-col gap-4", editingAddress ? "flex" : "hidden")}>
+            <LocationPicker value={f.point} onChange={setLocation} error={errors.point} />
+            <TextField label={t("Rue ou quartier")} required value={f.street} onChange={(e) => setAddressField("street", e.target.value)} error={errors.street} autoComplete="address-line1" />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <TextField label={t("Bâtiment, étage, porte")} value={f.building} onChange={(e) => setAddressField("building", e.target.value)} error={errors.building} autoComplete="address-line2" />
+              <TextField label={t("Instructions pour le livreur")} value={f.instructions} onChange={(e) => setAddressField("instructions", e.target.value)} error={errors.instructions} />
+            </div>
+          </div>
+
+          {member && (
+            <label className="mt-4 flex min-h-8 cursor-pointer items-center gap-2.5 text-body-sm text-on-surface-variant">
+              <input type="checkbox" checked={f.saveToProfile} onChange={(e) => set("saveToProfile", e.target.checked)} />
+              {t("Enregistrer cette adresse")}
+            </label>
+          )}
+        </Section>
+
+        <Section title={t("Votre commande")}>
+          <div className="mb-4 flex flex-col gap-2">
+            {cart.lines.map((l) => (
+              <CartLineRow key={l.key} line={l} quoteLine={quote?.lines.find((q) => lineKey(q) === l.key)} pending={pending} />
+            ))}
+          </div>
+          <TotalsBlock quote={quote} pending={pending} estimate={cart.estimate} />
+          <p className="mt-3 flex items-center gap-2 text-label-lg text-on-surface">
+            <Icon name="payments" size={20} className="text-primary" /> {t("Paiement en espèces à la livraison")}
+          </p>
+        </Section>
+
+        <div className="hidden flex-col gap-3 md:flex">
+          {blocked}
+          <Button type="submit" variant="solid" size="lg" loading={submitting} disabled={!!blockedReason} className="w-full">
+            {confirmLabel}
+          </Button>
+        </div>
       </div>
 
-      {/* Mobile sticky confirm (checkout-mobile) */}
       <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant/30 bg-surface/95 px-4 pt-3 backdrop-blur-xl md:hidden">
-        {blockedReason && (
-          <p role="status" className="mb-2 flex items-start gap-1.5 text-[12px] leading-snug text-on-surface">
-            <Icon name={closed ? "schedule" : "info"} size={15} className="mt-px shrink-0 text-secondary" /> {blockedReason}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={submitting || !!blockedReason}
-          aria-busy={submitting || undefined}
-          className="flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-on-surface px-5 text-[15px] font-bold text-surface-container-lowest shadow-lg active:scale-[0.98] disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:shadow-none"
-        >
-          {submitting ? <span className="size-5 animate-spin rounded-full border-2 border-current border-r-transparent" /> : confirmLabel}
-          {!submitting && !blockedReason && <Icon name="arrow_forward" size={22} />}
-        </button>
-        <p className="flex items-center justify-center gap-1.5 py-2 text-[11px] tracking-wide text-on-surface">
-          <Icon name="lock" size={14} /> Paiement comptant en dinars algériens à la réception
-        </p>
+        <div className="flex flex-col gap-2 pb-3">
+          {blocked}
+          <Button type="submit" variant="solid" size="lg" loading={submitting} disabled={!!blockedReason} className="w-full">
+            {confirmLabel}
+          </Button>
+        </div>
       </div>
 
       <AnimatePresence>
@@ -628,7 +381,7 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
           >
             <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface-container-lowest px-8 py-6 shadow-float">
               <span className="size-10 animate-spin rounded-full border-[3px] border-primary-container border-r-transparent" />
-              <p className="text-label-lg text-primary">Transmission à la cuisine…</p>
+              <p className="text-label-lg text-primary">{t("Envoi de la commande…")}</p>
             </div>
           </motion.div>
         )}

@@ -1,11 +1,12 @@
 "use client";
 
+import { useFormat, useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { inviteStaff, setStaffActive, updateStaffRole } from "@/app/actions/admin/staff";
 import { toast } from "@/components/ui/Toast";
 import { STAFF_ROLES, type StaffRole } from "@/lib/contracts/enums";
 import { STAFF_ROLE_LABEL, type StaffMemberDTO } from "@/lib/contracts/staff";
-import { formatDate, formatPhone } from "@/lib/format";
+import { formatPhone } from "@/lib/format";
 import { Btn } from "@/components/admin/ui/Btn";
 import { DataTable, type Column } from "@/components/admin/ui/DataTable";
 import { Dialog } from "@/components/admin/ui/Dialog";
@@ -23,6 +24,8 @@ const ROLE_HINT: Record<StaffRole, string> = {
 };
 
 export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; currentId: string }) {
+  const tr = useT();
+  const fmt = useFormat();
   const [inviting, setInviting] = useState(false);
 
   const columns: Column<StaffMemberDTO>[] = [
@@ -34,7 +37,7 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
       cell: (s) => (
         <div className="min-w-0">
           <p className="truncate font-bold text-on-surface">
-            {s.displayName} {s.id === currentId && <Badge tone="primary">Vous</Badge>}
+            {s.displayName} {s.id === currentId && <Badge tone="primary">{tr("Vous")}</Badge>}
           </p>
           <p className="truncate text-body-sm text-on-surface-variant">{s.email}</p>
         </div>
@@ -47,24 +50,24 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
       hideBelow: "lg",
       cell: (s) => (
         <span className="text-on-surface-variant">
-          {s.phone ? formatPhone(s.phone) : "Pas de téléphone"}
+          {s.phone ? formatPhone(s.phone) : tr("Pas de téléphone")}
           {s.vehicle ? `, ${s.vehicle}` : ""}
         </span>
       ),
     },
-    { key: "linked", header: "Connexion", hideBelow: "xl", cell: (s) => (s.linked ? <Badge icon="check_circle" tone="primary">Déjà connecté</Badge> : <Badge icon="schedule">Jamais connecté</Badge>) },
-    { key: "since", header: "Ajouté le", hideBelow: "xl", sortValue: (s) => s.createdAt, cell: (s) => formatDate(s.createdAt) },
+    { key: "linked", header: "Connexion", hideBelow: "xl", cell: (s) => (s.linked ? <Badge icon="check_circle" tone="primary">{tr("Déjà connecté")}</Badge> : <Badge icon="schedule">{tr("Jamais connecté")}</Badge>) },
+    { key: "since", header: "Ajouté le", hideBelow: "xl", sortValue: (s) => s.createdAt, cell: (s) => fmt.date(s.createdAt) },
     { key: "active", header: "Accès", cell: (s) => <ActiveSwitch member={s} self={s.id === currentId} /> },
   ];
 
   return (
     <>
       <PageHeader
-        title="Équipe"
-        description="Seules les adresses listées ici peuvent se connecter avec Google. Aucun email n'est envoyé : la personne se connecte directement."
+        title={tr("Équipe")}
+        description={tr("Seules les adresses listées ici peuvent se connecter avec Google. Aucun email n'est envoyé : la personne se connecte directement.")}
         actions={
           <Btn variant="primary" icon="person_add" onClick={() => setInviting(true)}>
-            Ajouter un membre
+            {tr("Ajouter un membre")}
           </Btn>
         }
       />
@@ -72,11 +75,11 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
         rows={staff}
         columns={columns}
         getRowId={(s) => s.id}
-        caption="Membres de l'équipe"
+        caption={tr("Membres de l'équipe")}
         initialSort={{ key: "role" }}
-        empty={<EmptyState icon="badge" title="Personne dans l'équipe" description="Ajoutez la première personne pour qu'elle puisse se connecter." action={<Btn variant="primary" icon="person_add" onClick={() => setInviting(true)}>Ajouter un membre</Btn>} />}
+        empty={<EmptyState icon="badge" title={tr("Personne dans l'équipe")} description={tr("Ajoutez la première personne pour qu'elle puisse se connecter.")} action={<Btn variant="primary" icon="person_add" onClick={() => setInviting(true)}>{tr("Ajouter un membre")}</Btn>} />}
       />
-      <Dialog open={inviting} onClose={() => setInviting(false)} title="Ajouter un membre">
+      <Dialog open={inviting} onClose={() => setInviting(false)} title={tr("Ajouter un membre")}>
         {inviting && <InviteForm onClose={() => setInviting(false)} />}
       </Dialog>
     </>
@@ -84,11 +87,12 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
 }
 
 function RoleSelect({ member, self }: { member: StaffMemberDTO; self: boolean }) {
+  const tr = useT();
   const a = useAdminAction();
   return (
     <div>
       <SelectField
-        label={<span className="sr-only">Rôle de {member.displayName}</span>}
+        label={<span className="sr-only">{tr("Rôle de")}{" "}{member.displayName}</span>}
         value={member.role}
         disabled={a.pending || self}
         onChange={(e) => {
@@ -99,12 +103,13 @@ function RoleSelect({ member, self }: { member: StaffMemberDTO; self: boolean })
         containerClassName="w-40 gap-0"
         hint={undefined}
       />
-      {self && <p className="mt-0.5 text-body-sm text-on-surface-variant">Votre propre rôle ne se change pas ici.</p>}
+      {self && <p className="mt-0.5 text-body-sm text-on-surface-variant">{tr("Votre propre rôle ne se change pas ici.")}</p>}
     </div>
   );
 }
 
 function ActiveSwitch({ member, self }: { member: StaffMemberDTO; self: boolean }) {
+  const tr = useT();
   const a = useAdminAction();
   return (
     <div className="flex items-center gap-2">
@@ -112,15 +117,16 @@ function ActiveSwitch({ member, self }: { member: StaffMemberDTO; self: boolean 
         checked={member.active}
         pending={a.pending}
         disabled={self}
-        aria-label={`Accès de ${member.displayName} : ${member.active ? "actif" : "désactivé"}. Changer`}
+        aria-label={tr("Accès de {displayName} : {v1}. Changer", { displayName: member.displayName, v1: member.active ? "actif" : "désactivé" })}
         onChange={(active) => void a.run(() => setStaffActive({ id: member.id, active }), { done: active ? "Accès activé" : "Accès désactivé" }).then((r) => !r.ok && toast({ title: r.message, tone: "error", duration: 6000 }))}
       />
-      <span className="text-body-sm font-bold" aria-hidden>{member.active ? "Actif" : "Désactivé"}</span>
+      <span className="text-body-sm font-bold" aria-hidden>{member.active ? tr("Actif") : tr("Désactivé")}</span>
     </div>
   );
 }
 
 function InviteForm({ onClose }: { onClose: () => void }) {
+  const tr = useT();
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [role, setRole] = useState<StaffRole>("courier");
@@ -137,18 +143,18 @@ function InviteForm({ onClose }: { onClose: () => void }) {
         void submit();
       }}
     >
-      <InputField label="Adresse email Google" required type="email" data-autofocus="" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} error={a.fieldErrors.email} hint="Le compte Google que la personne utilisera pour se connecter." />
-      <InputField label="Nom affiché" required value={displayName} maxLength={60} onChange={(e) => setDisplayName(e.target.value)} error={a.fieldErrors.displayName} />
-      <SelectField label="Rôle" required value={role} onChange={(e) => setRole(e.target.value as StaffRole)} options={ROLE_OPTIONS} hint={ROLE_HINT[role]} error={a.fieldErrors.role} />
-      <InputField label="Téléphone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={a.fieldErrors.phone} />
-      {role === "courier" && <InputField label="Véhicule" value={vehicle} maxLength={60} placeholder="Scooter, vélo…" onChange={(e) => setVehicle(e.target.value)} error={a.fieldErrors.vehicle} />}
+      <InputField label={tr("Adresse email Google")} required type="email" data-autofocus="" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} error={a.fieldErrors.email} hint={tr("Le compte Google que la personne utilisera pour se connecter.")} />
+      <InputField label={tr("Nom affiché")} required value={displayName} maxLength={60} onChange={(e) => setDisplayName(e.target.value)} error={a.fieldErrors.displayName} />
+      <SelectField label={tr("Rôle")} required value={role} onChange={(e) => setRole(e.target.value as StaffRole)} options={ROLE_OPTIONS} hint={ROLE_HINT[role]} error={a.fieldErrors.role} />
+      <InputField label={tr("Téléphone")} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={a.fieldErrors.phone} />
+      {role === "courier" && <InputField label={tr("Véhicule")} value={vehicle} maxLength={60} placeholder={tr("Scooter, vélo…")} onChange={(e) => setVehicle(e.target.value)} error={a.fieldErrors.vehicle} />}
       <FormError message={a.formError} />
       <div className="flex justify-end gap-2">
         <Btn variant="secondary" onClick={onClose} disabled={a.pending}>
-          Annuler
+          {tr("Annuler")}
         </Btn>
         <Btn type="submit" variant="primary" icon="person_add" loading={a.pending}>
-          Ajouter
+          {tr("Ajouter")}
         </Btn>
       </div>
     </form>

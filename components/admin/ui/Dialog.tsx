@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { IconBtn, Btn } from "./Btn";
 import { FormError } from "./Fields";
@@ -36,6 +37,7 @@ export function Dialog({
   /** While true (a save is running) Escape and the backdrop do not close it. */
   busy?: boolean;
 }) {
+  const tr = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useOnHide(onClose);
@@ -78,11 +80,11 @@ export function Dialog({
           <div className="flex items-start justify-between gap-3 border-b border-outline-variant/50 px-5 py-3.5">
             <div className="min-w-0">
               <h2 id={titleId} className="text-headline-sm font-bold text-on-surface">
-                {title}
+                {tr(title)}
               </h2>
               {description && <div className="mt-0.5 text-body-sm text-on-surface-variant">{description}</div>}
             </div>
-            <IconBtn icon="close" label="Fermer" onClick={requestClose} disabled={busy} />
+            <IconBtn icon="close" label={tr("Fermer")} onClick={requestClose} disabled={busy} />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
           {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant/50 px-5 py-3 pb-safe">{footer}</div>}
@@ -117,6 +119,7 @@ export function ConfirmDialog({
   pending?: boolean;
   error?: string | null;
 }) {
+  const tr = useT();
   return (
     <Dialog
       open={open}
@@ -127,10 +130,10 @@ export function ConfirmDialog({
       footer={
         <>
           <Btn variant="secondary" onClick={onClose} disabled={pending} data-autofocus>
-            Annuler
+            {tr("Annuler")}
           </Btn>
           <Btn variant={tone === "danger" ? "danger-solid" : "primary"} onClick={onConfirm} loading={pending}>
-            {confirmLabel}
+            {tr(confirmLabel)}
           </Btn>
         </>
       }

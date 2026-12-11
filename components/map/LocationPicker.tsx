@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 import { Button } from "@/components/ui/Button";
 import { inputClasses } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -11,7 +12,7 @@ import { MAPTILER_KEY, reverseGeocode, searchPlaces, type Place } from "./geocod
 
 const PickerMap = dynamic(() => import("./PickerMap"), {
   ssr: false,
-  loading: () => <div role="status" aria-label="Chargement de la carte" className="absolute inset-0 animate-pulse bg-surface-container-high" />,
+  loading: () => <div role="status" aria-busy="true" className="absolute inset-0 animate-pulse bg-surface-container-high" />,
 });
 
 export interface PickedLocation {
@@ -27,6 +28,7 @@ export interface PickedLocation {
  * pin. GPS works even when the map or the search service is unavailable.
  */
 export function LocationPicker({ value, onChange, error }: { value: { lat: number; lng: number } | null; onChange: (l: PickedLocation) => void; error?: string }) {
+  const t = useT();
   const id = useId();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Place[] | null>(null);
@@ -101,19 +103,19 @@ export function LocationPicker({ value, onChange, error }: { value: { lat: numbe
   const showResults = query.trim().length >= 3 && (results !== null || searchFailed);
 
   return (
-    <div className="flex flex-col gap-3" role="group" aria-label="Point de livraison">
+    <div className="flex flex-col gap-3" role="group" aria-label={t("Point de livraison")}>
       {/* `aria-invalid` lets the form focus this control when the pin is missing. */}
       <Button variant="secondary" icon="my_location" loading={locating} onClick={locate} className="min-h-12 w-full" aria-invalid={error ? true : undefined}>
-        Utiliser ma position actuelle
+        {t("Utiliser ma position actuelle")}
       </Button>
 
       {MAPTILER_KEY && (
         <div>
           <label htmlFor={id} className="sr-only">
-            Chercher une adresse
+            {t("Chercher une adresse")}
           </label>
           <div className="relative">
-            <Icon name="search" size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-outline" />
+            <Icon name="search" size={20} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-outline" />
             <input
               id={id}
               type="search"
@@ -129,22 +131,22 @@ export function LocationPicker({ value, onChange, error }: { value: { lat: numbe
                 e.preventDefault();
                 if (results?.[0]) choose(results[0]);
               }}
-              placeholder="Ou cherchez une rue, un quartier…"
+              placeholder={t("Chercher une adresse")}
               autoComplete="off"
-              className={cn(inputClasses, "pl-11")}
+              className={cn(inputClasses, "ps-11")}
             />
           </div>
           {showResults && (
             <div role="status">
               {searchFailed ? (
-                <p className="mt-2 text-body-sm text-error">La recherche ne répond pas. Placez le repère sur la carte.</p>
+                <p className="mt-2 text-body-sm text-error">{t("La recherche ne répond pas. Placez le repère sur la carte.")}</p>
               ) : results?.length === 0 ? (
-                <p className="mt-2 text-body-sm text-on-surface-variant">Aucune adresse trouvée. Essayez un autre nom ou touchez la carte.</p>
+                <p className="mt-2 text-body-sm text-on-surface-variant">{t("Aucune adresse trouvée.")}</p>
               ) : (
-                <ul aria-label="Résultats" className="mt-2 overflow-hidden rounded-lg border border-outline-variant/40 bg-surface-container-lowest">
+                <ul aria-label={t("Résultats")} className="mt-2 overflow-hidden rounded-lg border border-outline-variant/40 bg-surface-container-lowest">
                   {results?.map((p) => (
                     <li key={`${p.lat},${p.lng},${p.label}`} className="border-b border-outline-variant/20 last:border-0">
-                      <button type="button" onClick={() => choose(p)} className="flex min-h-11 w-full items-start gap-2 px-3 py-2.5 text-left text-body-sm text-on-surface hover:bg-surface-container-low">
+                      <button type="button" onClick={() => choose(p)} className="flex min-h-11 w-full items-start gap-2 px-3 py-2.5 text-start text-body-sm text-on-surface hover:bg-surface-container-low">
                         <Icon name="location_on" size={18} className="mt-px shrink-0 text-primary" />
                         {p.label}
                       </button>
@@ -162,18 +164,18 @@ export function LocationPicker({ value, onChange, error }: { value: { lat: numbe
           <PickerMap apiKey={MAPTILER_KEY} value={value} onPick={dropPin} onUnavailable={() => setMapBroken(true)} />
         </div>
       ) : (
-        <p className="rounded-lg bg-surface-container-low px-3 py-2.5 text-body-sm text-on-surface-variant">Carte indisponible : utilisez votre position actuelle.</p>
+        <p className="rounded-lg bg-surface-container-low px-3 py-2.5 text-body-sm text-on-surface-variant">{t("Carte indisponible : utilisez votre position actuelle.")}</p>
       )}
 
       {gpsError || error ? (
         <p role="alert" className="flex items-start gap-1 text-body-sm text-error">
           <Icon name="error" size={16} className="mt-0.5" />
-          <span>{gpsError ?? error}</span>
+          <span>{t(gpsError ?? error ?? "")}</span>
         </p>
       ) : (
         <p role="status" className="flex items-start gap-1.5 text-body-sm text-on-surface-variant">
           <Icon name={value ? "check_circle" : "info"} size={16} className={cn("mt-0.5", value && "text-primary")} />
-          {value ? "Point de livraison enregistré. Déplacez le repère pour l'ajuster." : "Indiquez le point exact où le livreur doit vous retrouver."}
+          {value ? t("Point de livraison enregistré") : t("Touchez la carte pour placer le repère")}
         </p>
       )}
     </div>

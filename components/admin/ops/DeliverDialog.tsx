@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useState } from "react";
 import { deliverOrder } from "@/app/actions/admin/orders";
 import { Icon } from "@/components/ui/Icon";
@@ -35,6 +36,7 @@ export function DeliverDialog({
   onClose: () => void;
   onDelivered: () => void;
 }) {
+  const tr = useT();
   const [code, setCode] = useState("");
   const [reason, setReason] = useState("");
   const action = useAdminAction();
@@ -78,22 +80,22 @@ export function DeliverDialog({
       open={open}
       onClose={onClose}
       busy={action.pending}
-      title={`Livrer ${orderId}`}
-      description={label ? `${label}. Demandez le code de remise au client.` : "Demandez le code de remise au client."}
+      title={tr("Livrer {orderId}", { orderId: orderId })}
+      description={label ? tr("{label}. Demandez le code de remise au client.", { label: label }) : tr("Demandez le code de remise au client.")}
       size="sm"
       footer={
         <>
           <Btn variant="secondary" onClick={onClose} disabled={action.pending}>
-            Annuler
+            {tr("Annuler")}
           </Btn>
           <Btn variant="primary" icon="done_all" onClick={submit} loading={action.pending} disabled={code.length < MIN_DIGITS || (requireReason && reason.trim().length < 3)} className="min-h-12">
-            Confirmer la livraison
+            {tr("Confirmer la livraison")}
           </Btn>
         </>
       }
     >
       <div className="flex flex-col items-center gap-4">
-        <div role="group" aria-label={`Code saisi : ${code.length} chiffre${code.length > 1 ? "s" : ""}`} className="flex gap-2.5" data-testid="handover-display">
+        <div role="group" aria-label={tr("Code saisi : {length} chiffre{v1}", { length: code.length, v1: code.length > 1 ? "s" : "" })} className="flex gap-2.5" data-testid="handover-display">
           {Array.from({ length: MAX_DIGITS }, (_, i) => (
             <span
               key={i}
@@ -107,10 +109,10 @@ export function DeliverDialog({
             </span>
           ))}
         </div>
-        <p className="-mt-1 text-body-sm text-on-surface-variant">3 ou 4 chiffres</p>
+        <p className="-mt-1 text-body-sm text-on-surface-variant">{tr("3 ou 4 chiffres")}</p>
         <FormError message={action.formError ?? action.fieldErrors.handoverCode} className="w-full" />
 
-        <div className="grid w-full max-w-72 grid-cols-3 gap-2.5" role="group" aria-label="Clavier numérique">
+        <div className="grid w-full max-w-72 grid-cols-3 gap-2.5" role="group" aria-label={tr("Clavier numérique")}>
           {KEYS.map((k) => (
             <button key={k} type="button" className={keyClass} onClick={() => press(k)} disabled={action.pending}>
               {k}
@@ -122,7 +124,7 @@ export function DeliverDialog({
           </button>
           <button
             type="button"
-            aria-label="Effacer le dernier chiffre"
+            aria-label={tr("Effacer le dernier chiffre")}
             className={keyClass}
             onClick={() => {
               action.clear();
@@ -137,14 +139,14 @@ export function DeliverDialog({
         {requireReason && (
           <TextAreaField
             containerClassName="w-full"
-            label="Motif de la remise à la place du livreur"
+            label={tr("Motif de la remise à la place du livreur")}
             required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={200}
             rows={2}
             error={action.fieldErrors.reason ?? action.fieldErrors.overrideReason}
-            hint="Conservé dans le journal de la commande."
+            hint={tr("Conservé dans le journal de la commande.")}
           />
         )}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import type { AvailabilityItemDTO } from "@/lib/server/catalogue/admin-queries";
@@ -18,6 +19,7 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
  * (44 px+ targets on touch). Épuisé returns to Disponible by itself at midnight (Algiers).
  */
 export function AvailabilityBoardView({ items, categories }: { items: AvailabilityItemDTO[]; categories: { id: string; name: string }[] }) {
+  const tr = useT();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const names = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
@@ -37,11 +39,11 @@ export function AvailabilityBoardView({ items, categories }: { items: Availabili
 
   return (
     <>
-      <PageHeader title="Disponibilité des plats" description="Marquez un plat « épuisé » : il disparaît des commandes aujourd'hui et revient demain à minuit." />
+      <PageHeader title={tr("Disponibilité des plats")} description={tr("Marquez un plat « épuisé » : il disparaît des commandes aujourd'hui et revient demain à minuit.")} />
       <Toolbar
         end={
           <SegmentedControl<Filter>
-            aria-label="Filtrer"
+            aria-label={tr("Filtrer")}
             value={filter}
             onChange={setFilter}
             options={[
@@ -51,11 +53,11 @@ export function AvailabilityBoardView({ items, categories }: { items: Availabili
           />
         }
       >
-        <SearchField value={query} onChange={setQuery} label="Rechercher un plat" />
+        <SearchField value={query} onChange={setQuery} label={tr("Rechercher un plat")} />
       </Toolbar>
 
       {groups.length === 0 ? (
-        <EmptyState icon="restaurant_menu" title={items.length === 0 ? "Aucun plat à afficher" : filter === "sold_out" ? "Aucun plat épuisé" : "Aucun plat ne correspond"} description={filter === "sold_out" ? "Tous les plats sont disponibles." : "Modifiez la recherche pour retrouver un plat."} />
+        <EmptyState icon="restaurant_menu" title={items.length === 0 ? tr("Aucun plat à afficher") : filter === "sold_out" ? tr("Aucun plat épuisé") : tr("Aucun plat ne correspond")} description={filter === "sold_out" ? tr("Tous les plats sont disponibles.") : tr("Modifiez la recherche pour retrouver un plat.")} />
       ) : (
         <div className="space-y-5">
           {groups.map(([category, list]) => (

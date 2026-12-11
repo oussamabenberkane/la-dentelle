@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useId, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
@@ -11,6 +12,7 @@ import { TONE_STYLE } from "./tones";
 /** Fixed palette of tones (labels, hero badges, home kickers). Radiogroup: colour + name, never colour alone. */
 export function TonePicker({ value, onChange, label = "Couleur" }: { value: Tone; onChange: (tone: Tone) => void; label?: string }) {
   const id = useId();
+  const tr = useT();
   return (
     <div>
       <p id={id} className="mb-1.5 text-label-md font-bold text-on-surface">
@@ -32,7 +34,7 @@ export function TonePicker({ value, onChange, label = "Couleur" }: { value: Tone
               )}
             >
               <span className={cn("size-3 rounded-full", TONE_STYLE[tone].dot)} aria-hidden />
-              {TONE_STYLE[tone].name}
+              {tr(TONE_STYLE[tone].name)}
             </button>
           );
         })}
@@ -92,6 +94,7 @@ export function IconPicker({
   label?: string;
   allowNone?: boolean;
 }) {
+  const tr = useT();
   const id = useId();
   return (
     <div>
@@ -104,12 +107,12 @@ export function IconPicker({
             type="button"
             role="radio"
             aria-checked={!value}
-            aria-label="Aucune icône"
-            title="Aucune icône"
+            aria-label={tr("Aucune icône")}
+            title={tr("Aucune icône")}
             onClick={() => onChange(null)}
             className={cn("grid min-h-10 place-items-center rounded-lg border text-body-sm font-bold", !value ? "border-primary-container bg-primary-fixed/50 ring-1 ring-primary-container" : "border-outline-variant hover:bg-surface-container-low")}
           >
-            Aucune
+            {tr("Aucune")}
           </button>
         )}
         {ICON_CHOICES.map((icon) => {
@@ -120,8 +123,8 @@ export function IconPicker({
               type="button"
               role="radio"
               aria-checked={active}
-              aria-label={icon.label}
-              title={icon.label}
+              aria-label={tr(icon.label)}
+              title={tr(icon.label)}
               onClick={() => onChange(icon.name)}
               className={cn(
                 "grid min-h-10 place-items-center rounded-lg border touch-manipulation",
@@ -158,6 +161,7 @@ export function TagInput({
   /** Applied to each new entry (e.g. lowercase for aliases). */
   transform?: (value: string) => string;
 }) {
+  const tr = useT();
   const id = useId();
   const [draft, setDraft] = useState("");
   const add = (raw: string) => {
@@ -179,9 +183,9 @@ export function TagInput({
       {values.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-1.5">
           {values.map((v) => (
-            <li key={v} className="inline-flex min-h-7 items-center gap-0.5 rounded-full bg-surface-container-high pl-2.5 text-body-sm text-on-surface">
+            <li key={v} className="inline-flex min-h-7 items-center gap-0.5 rounded-full bg-surface-container-high ps-2.5 text-body-sm text-on-surface">
               {v}
-              <IconBtn icon="close" label={`Retirer ${v}`} onClick={() => onChange(values.filter((x) => x !== v))} className="size-7 min-h-0 min-w-0" />
+              <IconBtn icon="close" label={tr("Retirer {v}", { v: v })} onClick={() => onChange(values.filter((x) => x !== v))} className="size-7 min-h-0 min-w-0" />
             </li>
           ))}
         </ul>

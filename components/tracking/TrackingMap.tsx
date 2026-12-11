@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { projectToMap } from "@/lib/tracking";
+import { useT } from "@/lib/i18n/client";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTE_REMAINING } from "./map-colors";
 import type { TrackingMapProps } from "./map-types";
@@ -13,7 +14,7 @@ import type { TrackingMapProps } from "./map-types";
 // MapLibre is ~800 KB: it loads only on /suivi, only for account owners, only in the browser.
 const LiveMap = dynamic(() => import("./LiveMap"), {
   ssr: false,
-  loading: () => <div role="status" aria-busy="true" aria-label="Chargement de la carte" className="absolute inset-0 animate-pulse bg-surface-container-high" />,
+  loading: () => <div role="status" aria-busy="true" className="absolute inset-0 animate-pulse bg-surface-container-high" />,
 });
 
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
@@ -42,6 +43,7 @@ function Marker({ x, y, children }: { x: number; y: number; children: ReactNode 
 
 /** Fallback: the static tile of Algiers with an SVG route and CSS-positioned markers. */
 function StaticMap({ restaurant, destination, courier, className, notice }: TrackingMapProps & { notice?: string }) {
+  const t = useT();
   const [zoom, setZoom] = useState(1.15);
   const a = projectToMap(restaurant);
   const d = projectToMap(destination);
@@ -59,7 +61,7 @@ function StaticMap({ restaurant, destination, courier, className, notice }: Trac
           top: `calc(50cqh - max(100cqw, 100cqh) * ${zoom} * ${cy})`,
         }}
       >
-        <Image src="/images/map-bejaia.png" alt="Carte de Béjaïa" fill sizes="900px" className="object-cover opacity-90 saturate-[0.85]" loading="eager" />
+        <Image src="/images/map-bejaia.png" alt={t("Carte de Béjaïa")} fill sizes="900px" className="object-cover opacity-90 saturate-[0.85]" loading="eager" />
         <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden>
           <path d={`M${pct(a.x)} ${pct(a.y)} L${pct(d.x)} ${pct(d.y)}`} fill="none" stroke={ROUTE_REMAINING} strokeWidth={0.9} strokeDasharray="1.6 1.2" strokeLinecap="round" />
         </svg>
@@ -92,12 +94,12 @@ function StaticMap({ restaurant, destination, courier, className, notice }: Trac
       </div>
       {notice && (
         <p className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-lg bg-surface-container-lowest/95 px-3 py-2 text-label-md text-on-surface-variant shadow-md">
-          <Icon name="info" size={16} className="shrink-0 text-secondary" /> {notice}
+          <Icon name="info" size={16} className="shrink-0 text-secondary" /> {t(notice)}
         </p>
       )}
       <button
         type="button"
-        aria-label={zoom > 1.4 ? "Vue d'ensemble" : "Zoomer sur le trajet"}
+        aria-label={t(zoom > 1.4 ? "Vue d'ensemble" : "Zoomer sur le trajet")}
         onClick={() => setZoom((z) => (z > 1.4 ? 1.15 : 1.7))}
         className="absolute bottom-4 right-4 z-10 grid size-11 place-items-center rounded-full bg-surface-container-lowest text-primary shadow-md hover:bg-surface-container-low"
       >

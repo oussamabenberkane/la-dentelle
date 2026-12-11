@@ -1,28 +1,31 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 
 /** Page title row: title (+ count/hint) on the left, primary actions on the right (wraps on phones). */
 export function PageHeader({
   title,
-  description,
   actions,
   back,
   className,
 }: {
   title: string;
+  /** Accepted for callers, not shown: screens carry no subtitles. */
   description?: ReactNode;
   actions?: ReactNode;
   /** Back link rendered above the title (edit screens). */
   back?: ReactNode;
   className?: string;
 }) {
+  const tr = useT();
   return (
     <header className={cn("mb-5", className)}>
-      {back && <div className="-ml-1 mb-1">{back}</div>}
+      {back && <div className="-ms-1 mb-1">{back}</div>}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <h1 className="text-headline-sm font-bold text-on-surface">{title}</h1>
-          {description && <p className="mt-0.5 max-w-prose text-body-sm text-on-surface-variant">{description}</p>}
+          <h1 className="text-headline-sm font-bold text-on-surface">{tr(title)}</h1>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -33,7 +36,6 @@ export function PageHeader({
 /** White panel. `title` is a real heading (`h2`) so the page has a navigable outline. */
 export function Panel({
   title,
-  description,
   actions,
   children,
   className,
@@ -48,13 +50,13 @@ export function Panel({
   bodyClassName?: string;
   id?: string;
 }) {
+  const tr = useT();
   return (
     <section id={id} className={cn("rounded-xl border border-outline-variant/50 bg-surface-container-lowest", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/40 px-4 py-3">
           <div className="min-w-0">
-            {title && <h2 className="text-label-lg font-bold text-on-surface">{title}</h2>}
-            {description && <p className="mt-0.5 text-body-sm text-on-surface-variant">{description}</p>}
+            {title && <h2 className="text-label-lg font-bold text-on-surface">{tr(title)}</h2>}
           </div>
           {actions}
         </div>
@@ -69,16 +71,17 @@ export function Toolbar({ children, end, className }: { children?: ReactNode; en
   return (
     <div className={cn("mb-3 flex flex-wrap items-center gap-2", className)} role="search">
       {children}
-      {end && <div className="ml-auto flex flex-wrap items-center gap-2">{end}</div>}
+      {end && <div className="ms-auto flex flex-wrap items-center gap-2">{end}</div>}
     </div>
   );
 }
 
 /** One figure of a dashboard strip: label, value, optional note. Values are tabular. */
 export function Stat({ label, value, note, emphasis, className }: { label: string; value: ReactNode; note?: ReactNode; emphasis?: boolean; className?: string }) {
+  const tr = useT();
   return (
     <div className={cn("min-w-0 px-4 py-3", className)}>
-      <p className="text-body-sm text-on-surface-variant">{label}</p>
+      <p className="text-body-sm text-on-surface-variant">{tr(label)}</p>
       <p className={cn("tabular mt-0.5 whitespace-nowrap font-bold text-on-surface", emphasis ? "text-headline-md text-primary" : "text-headline-sm")}>{value}</p>
       {note && <p className="mt-0.5 text-body-sm text-on-surface-variant">{note}</p>}
     </div>

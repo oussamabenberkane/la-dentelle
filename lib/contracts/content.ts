@@ -11,6 +11,8 @@ export interface HeroSlideDTO {
   /** Badge and CTA styling come from `badge.tone` (palette tone, never CSS classes). */
   badge: { icon?: string; label: string; tone: Tone };
   title: string;
+  titleAr: string;
+  ctaLabelAr: string;
   text: string;
   cta: { label: string; href: string };
   secondaryCta?: { label: string; href: string };
@@ -31,6 +33,7 @@ export interface HomeSectionDTO {
   kicker: { label: string; tone: Tone };
   meta?: { icon?: string; text: string };
   title: string;
+  titleAr: string;
   text: string;
   aside?: { text: string; href?: string };
   /** Slugs of the picked products, in display order. */
@@ -59,6 +62,8 @@ export const HeroSlideInputSchema = z.object({
     tone: z.enum(TONES),
   }),
   title: text("Titre", 120, 3),
+  titleAr: looseText("Titre en arabe", 120),
+  ctaLabelAr: looseText("Bouton en arabe", 40),
   text: text("Texte", 300),
   cta: linkSchema,
   secondaryCta: linkSchema.optional(),
@@ -82,6 +87,7 @@ export const HomeSectionInputSchema = z.object({
   kicker: z.object({ label: text("Surtitre", 50), tone: z.enum(TONES) }),
   meta: z.object({ icon: iconNameSchema.optional(), text: text("Information", 60) }).optional(),
   title: text("Titre", 120, 3),
+  titleAr: looseText("Titre en arabe", 120),
   text: looseText("Texte", 300),
   aside: z.object({ text: text("Texte", 60), href: hrefSchema.optional() }).optional(),
   productSlugs: z.array(slugSchema).max(12, "12 produits maximum."),

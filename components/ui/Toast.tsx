@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 import { Icon } from "./Icon";
 
 export interface ToastInput {
@@ -43,7 +44,8 @@ const subscribe = (l: () => void) => {
 };
 const EMPTY: ToastItem[] = [];
 
-function ToastCard({ t }: { t: ToastItem }) {
+function ToastCard({ item: t }: { item: ToastItem }) {
+  const tr = useT();
   useEffect(() => {
     const timer = setTimeout(() => dismissToast(t.id), t.duration ?? 3200);
     return () => clearTimeout(timer);
@@ -72,8 +74,8 @@ function ToastCard({ t }: { t: ToastItem }) {
         <Icon name={t.icon ?? (tone === "error" ? "error" : tone === "info" ? "info" : "check")} size={18} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-label-lg font-bold leading-tight">{t.title}</p>
-        {t.description && <p className="mt-0.5 text-body-sm opacity-85 truncate">{t.description}</p>}
+        <p className="text-label-lg font-bold leading-tight">{tr(t.title)}</p>
+        {t.description && <p className="mt-0.5 text-body-sm opacity-85 truncate">{tr(t.description)}</p>}
       </div>
       {t.action && (
         <Link
@@ -81,12 +83,12 @@ function ToastCard({ t }: { t: ToastItem }) {
           onClick={() => dismissToast(t.id)}
           className="shrink-0 rounded-full bg-secondary-container px-3 py-1.5 text-label-md font-bold text-on-secondary-fixed hover:bg-secondary-fixed"
         >
-          {t.action.label}
+          {tr(t.action.label)}
         </Link>
       )}
       <button
         type="button"
-        aria-label="Fermer la notification"
+        aria-label={tr("Fermer")}
         onClick={() => dismissToast(t.id)}
         className="grid size-7 shrink-0 place-items-center rounded-full opacity-70 hover:opacity-100 hover:bg-white/10"
       >
@@ -102,11 +104,11 @@ export function Toaster() {
     <div
       aria-live="polite"
       style={{ viewTransitionName: "toasts" }}
-      className="pointer-events-none fixed inset-x-0 top-[84px] z-[70] flex flex-col items-center gap-2 px-4 md:inset-x-auto md:right-6 md:top-24 md:w-[380px] md:items-end md:px-0"
+      className="pointer-events-none fixed inset-x-0 top-[84px] z-[70] flex flex-col items-center gap-2 px-4 md:inset-x-auto md:end-6 md:top-24 md:w-[380px] md:items-end md:px-0"
     >
       <AnimatePresence initial={false}>
         {items.map((t) => (
-          <ToastCard key={t.id} t={t} />
+          <ToastCard key={t.id} item={t} />
         ))}
       </AnimatePresence>
     </div>

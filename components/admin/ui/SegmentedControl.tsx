@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 
 export interface Segment<T extends string> {
   value: T;
@@ -32,6 +33,7 @@ export function SegmentedControl<T extends string>({
   "aria-label": string;
   className?: string;
 }) {
+  const tr = useT();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const move = (e: KeyboardEvent, index: number) => {
     const delta = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -42,7 +44,7 @@ export function SegmentedControl<T extends string>({
     refs.current[next]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={cn(track, className)}>
+    <div role="radiogroup" aria-label={tr(ariaLabel)} className={cn(track, className)}>
       {options.map((o, i) => {
         const active = o.value === value;
         return (
@@ -59,7 +61,7 @@ export function SegmentedControl<T extends string>({
             onKeyDown={(e) => move(e, i)}
             className={item(active)}
           >
-            {o.label}
+            {tr(o.label)}
             {o.badge !== undefined && <span className={cn("tabular rounded-full px-1.5 text-label-md", active ? "bg-on-primary/20" : "bg-surface-container-high")}>{o.badge}</span>}
           </button>
         );
@@ -81,11 +83,12 @@ export function SegmentedLinks({
   "aria-label": string;
   className?: string;
 }) {
+  const tr = useT();
   return (
-    <nav aria-label={ariaLabel} className={cn(track, className)}>
+    <nav aria-label={tr(ariaLabel)} className={cn(track, className)}>
       {options.map((o) => (
         <Link key={o.value} href={o.href} replace scroll={false} aria-current={o.value === activeValue ? "true" : undefined} className={item(o.value === activeValue)}>
-          {o.label}
+          {tr(o.label)}
         </Link>
       ))}
     </nav>
