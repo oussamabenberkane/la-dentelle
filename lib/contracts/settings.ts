@@ -43,6 +43,8 @@ export interface StorefrontSettingsDTO {
   closures: ClosureDTO[];
   paused: boolean;
   pauseMessage: string | null;
+  /** False: no orders on Friday and Saturday (apply with `bookableHours`). */
+  weekendOrdering: boolean;
 }
 
 /** Request-time ordering state (never cached). Timestamps are epoch ms. */
@@ -122,6 +124,9 @@ export const SetOrderingPausedInputSchema = z.object({
   message: nullableText("Message", 200),
 });
 export type SetOrderingPausedInput = z.input<typeof SetOrderingPausedInputSchema>;
+
+export const SetWeekendOrderingInputSchema = z.object({ enabled: z.boolean() });
+export type SetWeekendOrderingInput = z.input<typeof SetWeekendOrderingInputSchema>;
 
 export const DeliverySettingsInputSchema = z.object({
   freeDeliveryThreshold: dinarsSchema,

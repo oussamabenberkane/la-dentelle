@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "weekend_ordering" boolean DEFAULT true NOT NULL;

@@ -27,6 +27,7 @@ export async function getAdminSettings(): Promise<StorefrontSettingsDTO> {
     closures,
     paused: row.orderingPaused,
     pauseMessage: row.pauseMessage,
+    weekendOrdering: row.weekendOrdering,
   };
 }
 

@@ -12,6 +12,7 @@ import {
   RemoveClosureInputSchema,
   RestaurantInfoInputSchema,
   SetOrderingPausedInputSchema,
+  SetWeekendOrderingInputSchema,
   type ClosureDTO,
   type ClosureInput,
   type DeliverySettingsInput,
@@ -20,6 +21,7 @@ import {
   type RestaurantInfoDTO,
   type RestaurantInfoInput,
   type SetOrderingPausedInput,
+  type SetWeekendOrderingInput,
 } from "@/lib/contracts/settings";
 import { writeAudit } from "@/lib/server/audit";
 import { requireStaff } from "@/lib/server/auth/dal";
@@ -189,6 +191,34 @@ export async function setOrderingPaused(
 
     invalidate([CACHE_TAGS.settings]);
     return ok({ paused: row.orderingPaused, pauseMessage: row.pauseMessage });
+  });
+}
+
+/** Takes or refuses orders on Friday and Saturday. The weekly hours are kept either way. `settings:write`. */
+export async function setWeekendOrdering(input: SetWeekendOrderingInput): Promise<ActionResult<{ enabled: boolean }>> {
+  return guard(async () => {
+    const actor = await requireStaff("settings:write");
+    const parsed = SetWeekendOrderingInputSchema.safeParse(input);
+    if (!parsed.success) return failValidation(parsed.error);
+    const { enabled } = parsed.data;
+
+    const row = await getDb().transaction(async (tx) => {
+      const [before] = await tx.select().from(settings).where(eq(settings.id, 1)).for("update");
+      if (!before) return null;
+      const [saved] = await tx.update(settings).set({ weekendOrdering: enabled }).where(eq(settings.id, 1)).returning();
+      await writeAudit({
+        actor,
+        action: "settings.weekend",
+        entity: "settings",
+        diff: { weekendOrdering: { from: before.weekendOrdering, to: saved.weekendOrdering } },
+        tx,
+      });
+      return saved;
+    });
+    if (!row) return fail("INTERNAL", MISSING_SETTINGS);
+
+    invalidate([CACHE_TAGS.settings]);
+    return ok({ enabled: row.weekendOrdering });
   });
 }
 

@@ -84,6 +84,17 @@ function buildIntervals(schedule: readonly OpeningRange[], closures: readonly Cl
   return merged;
 }
 
+/** The Algerian weekend: Friday and Saturday. */
+export const WEEKEND_DAYS: readonly number[] = [5, 6];
+
+/**
+ * The ranges that take orders: the whole schedule, or without the weekend when weekend ordering is
+ * switched off. A Thursday range running past midnight still belongs to Thursday.
+ */
+export function bookableHours<T extends OpeningRange>(schedule: readonly T[], weekendOrdering: boolean): T[] {
+  return weekendOrdering ? [...schedule] : schedule.filter((r) => !WEEKEND_DAYS.includes(r.weekday));
+}
+
 export function getOpeningState(
   schedule: readonly OpeningRange[],
   closures: readonly ClosureDay[],

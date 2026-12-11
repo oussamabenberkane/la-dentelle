@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { closures, openingHours, settings } from "@/db/schema";
-import { algiersDateKey, algiersDayStart, getOpeningState } from "@/lib/contracts/opening-hours";
+import { algiersDateKey, algiersDayStart, bookableHours, getOpeningState } from "@/lib/contracts/opening-hours";
 import type { OrderingStatusDTO } from "@/lib/contracts/settings";
 import { formatDay, formatTime } from "@/lib/format";
 import type { Db, Tx } from "../db";
@@ -33,7 +33,7 @@ export async function readOrderingContext(db: Db | Tx): Promise<OrderingContext 
     paused: row.orderingPaused,
     pauseMessage: row.pauseMessage,
     restaurant: { name: row.restaurantName, lat: row.lat, lng: row.lng },
-    hours,
+    hours: bookableHours(hours, row.weekendOrdering),
     closures: closureRows,
   };
 }

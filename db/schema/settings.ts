@@ -21,6 +21,8 @@ export const settings = pgTable(
     freeDeliveryThreshold: integer("free_delivery_threshold").notNull().default(3000),
     orderingPaused: boolean("ordering_paused").notNull().default(false),
     pauseMessage: text("pause_message"),
+    /** Off: no orders on Friday and Saturday, whatever the weekly hours say. */
+    weekendOrdering: boolean("weekend_ordering").notNull().default(true),
     // ---- welcome promo (personal code issued at sign-up) ----
     welcomePromoActive: boolean("welcome_promo_active").notNull().default(true),
     welcomePromoKind: promoKindEnum("welcome_promo_kind").notNull().default("fixed"),

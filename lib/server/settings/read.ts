@@ -65,5 +65,6 @@ export async function buildStorefrontSettings(nowMs: number): Promise<Storefront
     closures: upcoming,
     paused: row.orderingPaused,
     pauseMessage: row.pauseMessage,
+    weekendOrdering: row.weekendOrdering,
   };
 }

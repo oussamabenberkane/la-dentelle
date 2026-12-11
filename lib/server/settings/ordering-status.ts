@@ -10,7 +10,7 @@ import "server-only";
  * ORDERS may import `computeOrderingStatus` / `isOrderingOpen` to apply the same rule to the settings
  * rows it reads fresh inside its transaction.
  */
-import { algiersDateKey, getOpeningState, type ClosureDay, type OpeningRange } from "@/lib/contracts/opening-hours";
+import { algiersDateKey, bookableHours, getOpeningState, type ClosureDay, type OpeningRange } from "@/lib/contracts/opening-hours";
 import type { OrderingStatusDTO } from "@/lib/contracts/settings";
 import { formatDay, formatTime } from "@/lib/format";
 
@@ -21,6 +21,7 @@ export interface OrderingSettings {
   closures: readonly ClosureDay[];
   paused: boolean;
   pauseMessage: string | null;
+  weekendOrdering: boolean;
 }
 
 export const DEFAULT_PAUSE_MESSAGE = "Les commandes sont momentanément suspendues. Merci de votre patience.";
@@ -34,7 +35,8 @@ function whenLabel(nextAt: number, nowMs: number): string {
 }
 
 export function computeOrderingStatus(settings: OrderingSettings, nowMs: number): OrderingStatusDTO {
-  const opening = getOpeningState(settings.hours, settings.closures, settings.paused, nowMs);
+  const hours = bookableHours(settings.hours, settings.weekendOrdering);
+  const opening = getOpeningState(hours, settings.closures, settings.paused, nowMs);
   if (settings.paused) {
     return {
       state: "paused",
@@ -55,5 +57,5 @@ export function computeOrderingStatus(settings: OrderingSettings, nowMs: number)
 
 /** True when orders are accepted at `nowMs` (in hours, not closed that day, not paused). */
 export function isOrderingOpen(settings: OrderingSettings, nowMs: number): boolean {
-  return getOpeningState(settings.hours, settings.closures, settings.paused, nowMs).open;
+  return getOpeningState(bookableHours(settings.hours, settings.weekendOrdering), settings.closures, settings.paused, nowMs).open;
 }

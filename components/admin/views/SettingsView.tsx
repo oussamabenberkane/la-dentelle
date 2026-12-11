@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { addClosure, removeClosure, saveOpeningHours, saveRestaurantInfo, setOrderingPaused } from "@/app/actions/admin/settings";
+import { addClosure, removeClosure, saveOpeningHours, saveRestaurantInfo, setOrderingPaused, setWeekendOrdering } from "@/app/actions/admin/settings";
 import { Icon } from "@/components/ui/Icon";
-import type { OpeningRange } from "@/lib/contracts/opening-hours";
+import { WEEKEND_DAYS, type OpeningRange } from "@/lib/contracts/opening-hours";
 import type { StorefrontSettingsDTO } from "@/lib/contracts/settings";
 import { Btn, IconBtn } from "@/components/admin/ui/Btn";
 import { FormError, InputField, NumberField, TextAreaField } from "@/components/admin/ui/Fields";
@@ -27,9 +27,10 @@ const DAYS = [
 export function SettingsView({ settings }: { settings: StorefrontSettingsDTO }) {
   return (
     <>
-      <PageHeader title="Réglages" description="Informations du restaurant, horaires d'ouverture, fermetures exceptionnelles et pause des commandes." />
+      <PageHeader title="Réglages" description="Informations du restaurant, horaires d'ouverture, fermetures exceptionnelles, week-end et pause des commandes." />
       <div className="grid grid-cols-1 gap-4">
         <PausePanel paused={settings.paused} message={settings.pauseMessage} />
+        <WeekendPanel enabled={settings.weekendOrdering} hasWeekendHours={settings.hours.some((h) => WEEKEND_DAYS.includes(h.weekday))} />
         <RestaurantPanel restaurant={settings.restaurant} />
         <HoursPanel hours={settings.hours} />
         <ClosuresPanel closures={settings.closures} />
@@ -56,6 +57,22 @@ function PausePanel({ paused, message }: { paused: boolean; message: string | nu
         hint={paused ? "Modifiable après la reprise." : "Facultatif, utilisé au prochain passage en pause."}
         error={a.fieldErrors.message}
       />
+      <FormError message={a.formError} className="mt-3" />
+    </Panel>
+  );
+}
+
+function WeekendPanel({ enabled, hasWeekendHours }: { enabled: boolean; hasWeekendHours: boolean }) {
+  const a = useAdminAction();
+  const toggle = (next: boolean) => a.run(() => setWeekendOrdering({ enabled: next }), { done: next ? "Commandes du week-end activées" : "Commandes du week-end désactivées" });
+  const description = !enabled
+    ? "Les clients ne peuvent pas commander le vendredi ni le samedi. Les horaires de ces jours sont conservés."
+    : hasWeekendHours
+      ? "Les clients commandent le vendredi et le samedi, aux horaires d'ouverture ci-dessous."
+      : "Aucun horaire le vendredi ni le samedi : ajoutez-en dans les horaires d'ouverture pour recevoir des commandes.";
+  return (
+    <Panel title="Commandes le week-end" description="À désactiver quand le restaurant ne travaille pas le vendredi et le samedi.">
+      <Switch checked={enabled} pending={a.pending} onChange={toggle} label={enabled ? "Week-end ouvert aux commandes" : "Week-end fermé aux commandes"} description={description} />
       <FormError message={a.formError} className="mt-3" />
     </Panel>
   );

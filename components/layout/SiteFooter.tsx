@@ -2,12 +2,13 @@ import Link from "next/link";
 import type { StorefrontSettingsDTO, ZoneDTO } from "@/lib/contracts/settings";
 import { telHref } from "@/lib/storefront/phone-links";
 import { summarizeHours } from "@/lib/storefront/hours-summary";
+import { bookableHours } from "@/lib/contracts/opening-hours";
 import { Icon } from "@/components/ui/Icon";
 
 /** Desktop footer (all-products-desktop / checkout-desktop footer). Hidden on mobile like the refs. */
 export function SiteFooter({ settings, zones }: { settings: StorefrontSettingsDTO; zones: ZoneDTO[] }) {
   const { restaurant } = settings;
-  const hours = summarizeHours(settings.hours);
+  const hours = summarizeHours(bookableHours(settings.hours, settings.weekendOrdering));
   return (
     <footer id="a-propos" className="hidden w-full bg-primary-deep text-on-primary md:block">
       <div className="mx-auto max-w-[1320px] px-6 py-16">
