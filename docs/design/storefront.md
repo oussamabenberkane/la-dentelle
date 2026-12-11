@@ -82,3 +82,10 @@ Page …
 - Status is never colour-only: every status pill carries an icon and text.
 - Mobile-first down to 320 px; verified at 320/360/390/768/1024/1280/1440 (see the QA notes in ORCHESTRATION §7).
 - `prefers-reduced-motion`: Motion's `reducedMotion="user"`, the view-transition slide is dropped by the existing CSS, the map marker teleports.
+
+## Tracking map route (2026-12-11)
+
+- The road route is an ochre thread edged in emerald (`map-colors.ts`); the stretch the courier has covered turns solid emerald.
+- One orchestrated moment: the route draws itself from the restaurant to the door. After that, motion only follows the courier (glide along the streets, soft pulse). Reduced motion skips all three.
+- Without a route (no `ORS_API_KEY`, timeout, error) the straight dashed line stays.
+- The camera is deliberately zoomed out (150 px top margin for the status card, max zoom 14.5) so the whole delivery reads with its neighbourhood.

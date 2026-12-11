@@ -316,7 +316,7 @@ export function TrackingView({ order, initial, token }: { order: OrderDTO; initi
   const mapBlock = data.mapLocked ? (
     <MapTeaser trackingPath={trackingPath} className="h-[420px] md:h-[440px]" />
   ) : (
-    <TrackingMap restaurant={data.restaurant} destination={data.destination} courier={courierPoint} className="h-[420px] md:h-[440px]">
+    <TrackingMap restaurant={data.restaurant} destination={data.destination} courier={courierPoint} route={data.route} className="h-[420px] md:h-[440px]">
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex items-stretch gap-2">
         <div className="pointer-events-auto flex flex-1 items-center gap-3 rounded-full bg-surface-container-lowest/95 px-4 py-2.5 shadow-md backdrop-blur md:rounded-lg">
           <span className={cn("size-2.5 shrink-0 rounded-full", status === "en_route" ? "bg-secondary" : "bg-outline-variant")} />

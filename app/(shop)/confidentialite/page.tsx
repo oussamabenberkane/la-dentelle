@@ -223,6 +223,10 @@ export default function PrivacyPage() {
                 <li>
                   <B>MapTiler</B> : fournit les fonds de carte (choix de l&apos;adresse et suivi) et la recherche d&apos;adresse : le texte recherché et le point choisi lui sont transmis.
                 </li>
+                <li>
+                  <B>OpenRouteService</B> (HeiGIT, Allemagne) : calcule l&apos;itinéraire affiché sur la carte de suivi. Les coordonnées de votre point de livraison et
+                  celles du restaurant lui sont transmises, sans votre nom ni votre numéro.
+                </li>
               </UL>
               <p>
                 Ces prestataires peuvent traiter des données hors d&apos;Algérie. Votre livreur ne voit que ce qu&apos;il lui faut pour vous livrer : prénom, adresse, téléphone et

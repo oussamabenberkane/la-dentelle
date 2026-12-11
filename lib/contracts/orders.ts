@@ -189,6 +189,9 @@ export const TrackingQuerySchema = z.object({
 });
 export type TrackingQuery = z.input<typeof TrackingQuerySchema>;
 
+/** GeoJSON order: longitude first. */
+export type LngLat = [lng: number, lat: number];
+
 /** `GET /api/orders/[id]/tracking`, `Cache-Control: no-store`. */
 export interface TrackingDTO {
   orderId: string;
@@ -201,6 +204,8 @@ export interface TrackingDTO {
   destination: { lat: number; lng: number; label: string };
   /** True for guests: the live map is an account perk (show the blurred teaser). */
   mapLocked: boolean;
+  /** Road route from the restaurant to the destination. Account owner only; null when routing is unavailable. */
+  route: LngLat[] | null;
   /** Account owner only. */
   courier: CourierInfoDTO | null;
   /** Account owner only, null until the courier posts a position. */
