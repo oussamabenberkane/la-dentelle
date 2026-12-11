@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
-import { account, customerAddresses, deliveryZones, user } from "@/db/schema";
+import { account, customerAddresses, user } from "@/db/schema";
 import type { AddressDTO, AuthProvider, CustomerProfileDTO } from "@/lib/contracts/account";
 import { requireCustomer } from "../auth/dal";
 import { AuthError } from "../auth/errors";
@@ -25,8 +25,9 @@ export async function loadCustomerProfile(userId: string): Promise<CustomerProfi
       .select({
         id: customerAddresses.id,
         label: customerAddresses.label,
-        zoneId: customerAddresses.communeId,
-        zoneName: deliveryZones.name,
+        area: customerAddresses.area,
+        lat: customerAddresses.lat,
+        lng: customerAddresses.lng,
         street: customerAddresses.street,
         building: customerAddresses.building,
         instructions: customerAddresses.instructions,
@@ -34,7 +35,6 @@ export async function loadCustomerProfile(userId: string): Promise<CustomerProfi
         isDefault: customerAddresses.isDefault,
       })
       .from(customerAddresses)
-      .innerJoin(deliveryZones, eq(customerAddresses.communeId, deliveryZones.id))
       .where(eq(customerAddresses.userId, userId))
       .orderBy(desc(customerAddresses.isDefault), asc(customerAddresses.createdAt)),
     db.select({ providerId: account.providerId }).from(account).where(eq(account.userId, userId)),

@@ -85,8 +85,9 @@ export async function getOrderForViewer(orderId: string, token?: string | null):
     email: order.email,
     address: {
       label: order.addressLabel,
-      zoneId: order.communeId,
-      zoneName: order.communeName,
+      area: order.area,
+      lat: order.destLat,
+      lng: order.destLng,
       street: order.street,
       building: order.building,
       instructions: order.instructions,
@@ -127,7 +128,7 @@ export async function getMyOrders(): Promise<OrderSummaryDTO[]> {
       createdAt: r.createdAt.getTime(),
       total: r.total,
       itemCount: ls.reduce((n, l) => n + l.quantity, 0),
-      zoneName: r.communeName,
+      area: r.area,
       preview: ls.slice(0, 3).map((l) => ({ name: l.name, image: l.image })),
     };
   });

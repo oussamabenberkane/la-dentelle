@@ -1,21 +1,20 @@
 import Link from "next/link";
 import type { CatalogueDTO, ProductDTO } from "@/lib/contracts/catalogue";
 import type { HomeContentDTO } from "@/lib/contracts/content";
-import type { ZoneDTO } from "@/lib/contracts/settings";
+import type { StorefrontSettingsDTO } from "@/lib/contracts/settings";
 import { getCatalogue } from "@/lib/server/catalogue/queries";
 import { getHomeContent } from "@/lib/server/content/queries";
 import { getStorefrontSettings } from "@/lib/server/settings/queries";
-import { getZones } from "@/lib/server/zones/queries";
 import { Icon } from "@/components/ui/Icon";
 import { FeatureCard } from "@/components/product/ProductCard";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { CategoryBar } from "@/components/home/CategoryBar";
-import { DeliveryEstimator } from "@/components/home/DeliveryEstimator";
+import { DeliveryBanner } from "@/components/home/DeliveryBanner";
 import { DrinksBanner } from "@/components/home/DrinksBanner";
 import { MobileHome } from "@/components/home/MobileHome";
 import { PageTransition } from "@/components/layout/PageTransition";
 
-function DesktopHome({ content, catalogue, zones }: { content: HomeContentDTO; catalogue: CatalogueDTO; zones: ZoneDTO[] }) {
+function DesktopHome({ content, catalogue, settings }: { content: HomeContentDTO; catalogue: CatalogueDTO; settings: StorefrontSettingsDTO }) {
   const bySlug = new Map(catalogue.products.map((p) => [p.slug, p]));
   const sections = content.sections
     .filter((s) => s.active)
@@ -81,17 +80,17 @@ function DesktopHome({ content, catalogue, zones }: { content: HomeContentDTO; c
         ))}
         <DrinksBanner title={drinkCategory?.name ?? "Boissons"} drinks={drinks} />
       </div>
-      <DeliveryEstimator zones={zones} />
+      <DeliveryBanner settings={settings} />
     </div>
   );
 }
 
 export default async function HomePage() {
   // All cached reads: the home page stays in the static shell and refreshes when the back office edits it.
-  const [content, catalogue, zones, settings] = await Promise.all([getHomeContent(), getCatalogue(), getZones(), getStorefrontSettings()]);
+  const [content, catalogue, settings] = await Promise.all([getHomeContent(), getCatalogue(), getStorefrontSettings()]);
   return (
     <PageTransition>
-      <DesktopHome content={content} catalogue={catalogue} zones={zones} />
+      <DesktopHome content={content} catalogue={catalogue} settings={settings} />
       <MobileHome content={content} catalogue={catalogue} restaurant={settings.restaurant} />
     </PageTransition>
   );

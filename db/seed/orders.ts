@@ -4,7 +4,7 @@ import type { SeedTx } from "./client";
 import { PRODUCTS } from "./data/products";
 import { FREE_DELIVERY_THRESHOLD } from "./data/settings";
 import { SEED_ORDERS, type SeedOrder, type SeedStatus } from "./data/orders";
-import { DELIVERY_ZONES, RESTAURANT_POINT } from "./data/delivery";
+import { DELIVERY_FEE, PLACES, RESTAURANT_POINT } from "./data/delivery";
 import { hashGuestToken, MIN, pointAlong, seedUuid } from "./util";
 
 const PATH: SeedStatus[] = ["en_attente", "confirmee", "preparation", "prete", "en_route", "livree"];
@@ -29,20 +29,18 @@ export async function seedOrders(tx: SeedTx, ctx: OrderSeedContext) {
   }
 
   const bySlug = new Map(PRODUCTS.map((p) => [p.slug, p]));
-  const zones = new Map<string, (typeof DELIVERY_ZONES)[number]>(DELIVERY_ZONES.map((z) => [z.id, z]));
   let created = 0;
   const guestLinks: string[] = [];
 
   for (const o of SEED_ORDERS) {
-    const zone = zones.get(o.address.zoneId);
-    if (!zone) throw new Error(`Seed order ${o.id}: unknown zone ${o.address.zoneId}`);
+    const place = PLACES[o.address.placeId];
     const lines = o.lines.map((l, i) => {
       const p = bySlug.get(l.slug);
       if (!p) throw new Error(`Seed order ${o.id}: unknown product ${l.slug}`);
       return { slug: p.slug, name: p.name, unitPrice: p.price, quantity: l.quantity, image: p.images[0] ?? null, position: i };
     });
     const subtotal = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
-    const deliveryFee = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : 600;
+    const deliveryFee = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
     const createdAt = "at" in o.created ? o.created.at : ctx.now - o.created.minutesAgo * MIN;
     const at = (minutes: number | undefined) => (minutes === undefined ? null : new Date(createdAt + minutes * MIN));
 
@@ -66,13 +64,12 @@ export async function seedOrders(tx: SeedTx, ctx: OrderSeedContext) {
         contactPhone: o.contact.phone,
         email: o.email,
         addressLabel: o.address.label,
-        communeId: zone.id,
-        communeName: zone.name,
+        area: place.area,
         street: o.address.street,
         building: o.address.building,
         instructions: o.address.instructions,
-        destLat: zone.lat,
-        destLng: zone.lng,
+        destLat: place.lat,
+        destLng: place.lng,
         changePreference: o.changePreference,
         paymentMethod: "especes",
         subtotal,
@@ -151,10 +148,10 @@ function eventsFor(o: SeedOrder, createdAt: number, ctx: OrderSeedContext) {
 
 /** A few GPS points along atelier → bend → destination, 10 s apart, the last one 10 s ago. */
 function positionsFor(o: SeedOrder, ctx: OrderSeedContext) {
-  const zone = DELIVERY_ZONES.find((z) => z.id === o.address.zoneId)!;
+  const place = PLACES[o.address.placeId];
   const a = RESTAURANT_POINT;
-  const bend = { lat: a.lat + (zone.lat - a.lat) * 0.25, lng: a.lng + (zone.lng - a.lng) * 0.7 };
-  const route = [a, bend, { lat: zone.lat, lng: zone.lng }];
+  const bend = { lat: a.lat + (place.lat - a.lat) * 0.25, lng: a.lng + (place.lng - a.lng) * 0.7 };
+  const route = [a, bend, { lat: place.lat, lng: place.lng }];
   const progress = [0.12, 0.2, 0.28, 0.36, 0.44, 0.52];
   const courier = ctx.staff.courier;
   if (!courier) return [];

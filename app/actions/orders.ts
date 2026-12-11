@@ -30,7 +30,7 @@ import { getClientIp } from "@/lib/server/security/ip";
 import { limit, rateLimitMessage } from "@/lib/server/security/ratelimit";
 
 /**
- * Customer order actions (ORCHESTRATION §3.5). The client sends slugs, quantities and a zone id;
+ * Customer order actions (ORCHESTRATION §3.5). The client sends slugs, quantities and a delivery point;
  * every price, fee, total, status and code is computed by the server from fresh
  * database reads. Server Actions are POST endpoints anyone can call: each one validates, rate-limits
  * and re-derives identity itself.

@@ -7,7 +7,7 @@ export const ETA_DEFAULT = 30;
 export const ETA_MIN = 5;
 export const ETA_MAX = 180;
 
-export const REFUSAL_REASONS = ["Plat épuisé", "Trop de commandes", "Zone hors service"] as const;
+export const REFUSAL_REASONS = ["Plat épuisé", "Trop de commandes", "Adresse trop éloignée"] as const;
 export const CANCEL_REASONS = ["Client injoignable", "Erreur de commande", "Plat indisponible", "Livraison impossible"] as const;
 export const OTHER_REASON = "Autre";
 
@@ -42,10 +42,9 @@ export function asOrderId(input: string): string | null {
   return m ? `LD-${m[1]}` : null;
 }
 
-/** Link that opens the device's maps app on the delivery address. */
-export function mapsLink(parts: { street: string; building?: string; zoneName: string }): string {
-  const q = [parts.street, parts.zoneName.split(" / ")[0], "Alger, Algérie"].filter(Boolean).join(", ");
-  return `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(q)}`;
+/** Link that opens the device's maps app with directions to the customer's pin. */
+export function mapsLink({ lat, lng }: { lat: number; lng: number }): string {
+  return `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${lat},${lng}`;
 }
 
 export const telHref = (phone: string): string => {

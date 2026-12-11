@@ -8,12 +8,14 @@ import type { Db, Tx } from "../db";
 
 /**
  * Fresh (never cached) read of everything needed to price and accept an order: the settings row
- * (free-delivery threshold, pause switch) plus opening hours and closures. Used by `quoteCart` and
+ * (delivery fee and free threshold, pause switch) plus opening hours and closures. Used by `quoteCart` and
  * inside the placement transaction, so the decision and the money come from the same snapshot.
  */
 
 export interface OrderingContext {
   freeDeliveryThreshold: number;
+  deliveryFee: number;
+  eta: { min: number; max: number };
   paused: boolean;
   pauseMessage: string | null;
   restaurant: { name: string; lat: number; lng: number };
@@ -30,6 +32,8 @@ export async function readOrderingContext(db: Db | Tx): Promise<OrderingContext 
   ]);
   return {
     freeDeliveryThreshold: row.freeDeliveryThreshold,
+    deliveryFee: row.deliveryFee,
+    eta: { min: row.deliveryEtaMin, max: row.deliveryEtaMax },
     paused: row.orderingPaused,
     pauseMessage: row.pauseMessage,
     restaurant: { name: row.restaurantName, lat: row.lat, lng: row.lng },

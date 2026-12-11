@@ -22,7 +22,7 @@ import { staffMembers } from "./staff";
 
 /**
  * Orders. Every figure is a snapshot taken by the server at placement (prices, fee, discount,
- * address): later catalogue or zone edits never change an existing order.
+ * address): later catalogue or settings edits never change an existing order.
  */
 export const orders = pgTable(
   "orders",
@@ -42,13 +42,12 @@ export const orders = pgTable(
     email: text("email"),
     // ---- address snapshot ----
     addressLabel: text("address_label"),
-    /** Zone id at placement time; no FK, so the order survives a zone deletion. */
-    communeId: text("commune_id").notNull(),
-    communeName: text("commune_name").notNull(),
+    /** Neighbourhood / town of the delivery point (column name predates map pins). */
+    area: text("commune_name").notNull(),
     street: text("street").notNull(),
     building: text("building").notNull().default(""),
     instructions: text("instructions").notNull().default(""),
-    /** Map point of the zone at placement (destination marker). */
+    /** Delivery point the customer picked on the map. */
     destLat: doublePrecision("dest_lat").notNull(),
     destLng: doublePrecision("dest_lng").notNull(),
     // ---- payment / totals (DA) ----

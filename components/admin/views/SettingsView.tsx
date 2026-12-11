@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { addClosure, removeClosure, saveOpeningHours, saveRestaurantInfo, setOrderingPaused, setWeekendOrdering } from "@/app/actions/admin/settings";
+import { addClosure, removeClosure, saveDeliverySettings, saveOpeningHours, saveRestaurantInfo, setOrderingPaused, setWeekendOrdering } from "@/app/actions/admin/settings";
 import { Icon } from "@/components/ui/Icon";
 import { WEEKEND_DAYS, type OpeningRange } from "@/lib/contracts/opening-hours";
 import type { StorefrontSettingsDTO } from "@/lib/contracts/settings";
@@ -27,10 +27,11 @@ const DAYS = [
 export function SettingsView({ settings }: { settings: StorefrontSettingsDTO }) {
   return (
     <>
-      <PageHeader title="Réglages" description="Informations du restaurant, horaires d'ouverture, fermetures exceptionnelles, week-end et pause des commandes." />
+      <PageHeader title="Réglages" description="Livraison, informations du restaurant, horaires d'ouverture, fermetures exceptionnelles, week-end et pause des commandes." />
       <div className="grid grid-cols-1 gap-4">
         <PausePanel paused={settings.paused} message={settings.pauseMessage} />
         <WeekendPanel enabled={settings.weekendOrdering} hasWeekendHours={settings.hours.some((h) => WEEKEND_DAYS.includes(h.weekday))} />
+        <DeliveryPanel settings={settings} />
         <RestaurantPanel restaurant={settings.restaurant} />
         <HoursPanel hours={settings.hours} />
         <ClosuresPanel closures={settings.closures} />
@@ -74,6 +75,39 @@ function WeekendPanel({ enabled, hasWeekendHours }: { enabled: boolean; hasWeeke
     <Panel title="Commandes le week-end" description="À désactiver quand le restaurant ne travaille pas le vendredi et le samedi.">
       <Switch checked={enabled} pending={a.pending} onChange={toggle} label={enabled ? "Week-end ouvert aux commandes" : "Week-end fermé aux commandes"} description={description} />
       <FormError message={a.formError} className="mt-3" />
+    </Panel>
+  );
+}
+
+function DeliveryPanel({ settings }: { settings: StorefrontSettingsDTO }) {
+  const [fee, setFee] = useState<number | null>(settings.deliveryFee);
+  const [threshold, setThreshold] = useState<number | null>(settings.freeDeliveryThreshold);
+  const [etaMin, setEtaMin] = useState<number | null>(settings.etaMin);
+  const [etaMax, setEtaMax] = useState<number | null>(settings.etaMax);
+  const a = useAdminAction();
+  const dirty = fee !== settings.deliveryFee || threshold !== settings.freeDeliveryThreshold || etaMin !== settings.etaMin || etaMax !== settings.etaMax;
+  return (
+    <Panel title="Livraison" description="Les mêmes frais et le même délai pour toutes les adresses. Le client place son point de livraison sur la carte.">
+      <form
+        noValidate
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void a.run(() => saveDeliverySettings({ deliveryFee: fee ?? Number.NaN, freeDeliveryThreshold: threshold ?? Number.NaN, etaMin: etaMin ?? Number.NaN, etaMax: etaMax ?? Number.NaN }), { done: "Enregistré" });
+        }}
+      >
+        <NumberField label="Frais de livraison" required suffix="DA" min={0} max={100_000} value={fee} onChange={setFee} error={a.fieldErrors.deliveryFee} />
+        <NumberField label="Livraison offerte dès" required suffix="DA" min={0} max={1_000_000} value={threshold} onChange={setThreshold} error={a.fieldErrors.freeDeliveryThreshold} hint="0 = toujours offerte." />
+        <NumberField label="Délai min" required suffix="min" min={1} max={240} value={etaMin} onChange={setEtaMin} error={a.fieldErrors.etaMin} />
+        <NumberField label="Délai max" required suffix="min" min={1} max={240} value={etaMax} onChange={setEtaMax} error={a.fieldErrors.etaMax} />
+        <div className="sm:col-span-2 lg:col-span-4">
+          <FormError message={a.formError} className="mb-3" />
+          <Btn type="submit" variant="primary" icon="check" loading={a.pending} disabled={!dirty}>
+            Enregistrer
+          </Btn>
+          {a.done && !dirty && <span role="status" className="ml-3 text-body-sm font-bold text-primary">{a.done}</span>}
+        </div>
+      </form>
     </Panel>
   );
 }

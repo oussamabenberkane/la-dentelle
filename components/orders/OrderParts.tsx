@@ -106,7 +106,7 @@ export function ActiveOrderCard({ order }: { order: OrderSummaryDTO }) {
       </div>
       <div className="mb-1.5 flex justify-between text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
         <span>Cuisines d&apos;Hydra</span>
-        <span>En route ({order.zoneName.split(" / ")[0]})</span>
+        <span>En route ({order.area || "livraison"})</span>
         <span>Dégustation</span>
       </div>
       <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-surface-container-high">
@@ -119,7 +119,7 @@ export function ActiveOrderCard({ order }: { order: OrderSummaryDTO }) {
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-body-sm text-on-surface-variant">Livraison : {order.zoneName.split(" / ")[0]}</span>
+        <span className="text-body-sm text-on-surface-variant">Livraison : {order.area || "à votre adresse"}</span>
         <Link href={trackHref(order)} className="flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-label-md font-bold text-on-primary transition-colors hover:bg-primary-container">
           <Icon name="near_me" size={17} /> Suivre ma commande
         </Link>
@@ -151,7 +151,7 @@ export function ActiveOrderHero({ order }: { order: OrderSummaryDTO }) {
       </div>
       <div className="relative mt-4 flex items-center justify-between text-body-sm">
         <span className="flex items-center gap-2 text-primary-fixed">
-          <Icon name="two_wheeler" size={18} /> Livraison vers {order.zoneName.split(" / ")[0]}
+          <Icon name="two_wheeler" size={18} /> Livraison vers {order.area || "votre adresse"}
         </span>
         <span className="flex items-center gap-0.5 font-bold text-secondary-container">
           Suivre <Icon name="chevron_right" size={18} />

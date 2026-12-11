@@ -7,7 +7,6 @@ import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import type { AddressDTO, CustomerProfileDTO } from "@/lib/contracts/account";
 import type { OrderSummaryDTO } from "@/lib/contracts/orders";
-import type { ZoneDTO } from "@/lib/contracts/settings";
 import { formatPhoneIntl } from "@/lib/format";
 import { telHref, whatsappHref } from "@/lib/storefront/phone-links";
 import { setSession } from "@/lib/store/session";
@@ -66,7 +65,7 @@ function ConciergeCard({ venue, whatsapp }: { venue: string; whatsapp: string | 
   );
 }
 
-export function AccountView({ profile, orders, zones, isStaff }: { profile: CustomerProfileDTO; orders: OrderSummaryDTO[]; zones: ZoneDTO[]; isStaff: boolean }) {
+export function AccountView({ profile, orders, isStaff }: { profile: CustomerProfileDTO; orders: OrderSummaryDTO[]; isStaff: boolean }) {
   const router = useRouter();
   const { restaurant } = useStorefront();
   const [profileOpen, setProfileOpen] = useState(0);
@@ -240,7 +239,7 @@ export function AccountView({ profile, orders, zones, isStaff }: { profile: Cust
           <ul className="overflow-hidden rounded-3xl bg-surface-container-lowest shadow-card">
             {(
               [
-                { icon: "location_on", title: "Mes Adresses à Alger", text: [...new Set(profile.addresses.map((a) => a.zoneName.split(" / ")[0]))].join(", ") || "Aucune adresse", badge: `${profile.addresses.length} lieu${profile.addresses.length > 1 ? "x" : ""}`, onClick: () => setPanel("addresses") },
+                { icon: "location_on", title: "Mes Adresses à Alger", text: [...new Set(profile.addresses.map((a) => a.area).filter(Boolean))].join(", ") || (profile.addresses.length ? "Alger" : "Aucune adresse"), badge: `${profile.addresses.length} lieu${profile.addresses.length > 1 ? "x" : ""}`, onClick: () => setPanel("addresses") },
                 { icon: "receipt_long", title: "Historique des Commandes", text: `${orders.length} commande${orders.length > 1 ? "s" : ""}`, href: "/compte/commandes" },
                 { icon: "payments", title: "Paiement en Espèces", text: `Préférence : ${CHANGE_LABELS[profile.changePreference]}`, onClick: () => setPanel("payment") },
                 { icon: "security", title: "Confidentialité", text: "Exporter ou supprimer mes données", onClick: () => setPanel("privacy") },
@@ -323,7 +322,7 @@ export function AccountView({ profile, orders, zones, isStaff }: { profile: Cust
 
       {/* key resets the form each time the sheet is opened */}
       <ProfileSheet key={`p${profileOpen}`} profile={profile} open={profileOpen > 0} onClose={() => setProfileOpen(0)} />
-      {editing && <AddressSheet key={editing.n} profile={profile} zones={zones} address={editing.address} open onClose={() => setEditing(null)} />}
+      {editing && <AddressSheet key={editing.n} profile={profile} address={editing.address} open onClose={() => setEditing(null)} />}
     </>
   );
 }

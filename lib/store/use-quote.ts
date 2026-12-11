@@ -7,7 +7,6 @@ import type { CartItem } from "./store";
 
 interface Args {
   lines: CartItem[];
-  zoneId?: string | null;
   enabled?: boolean;
 }
 
@@ -19,19 +18,18 @@ interface Settled {
 
 /**
  * Server quote for the current cart. Every price, fee, discount and total shown by the cart and the
- * checkout comes from here; the client only sends slugs, quantities and a zone id.
+ * checkout comes from here; the client only sends slugs, and quantities.
  * Debounced (350 ms); the last quote stays on screen while the next one is computed (`pending`).
  */
-export function useQuote({ lines, zoneId = null, enabled = true }: Args) {
+export function useQuote({ lines, enabled = true }: Args) {
   const [nonce, setNonce] = useState(0);
   const [settled, setSettled] = useState<Settled>({ key: "", quote: null, error: null });
 
   const input = useMemo(
     () => ({
       lines: lines.map((l) => ({ slug: l.slug, quantity: l.quantity })),
-      zoneId,
     }),
-    [lines, zoneId],
+    [lines],
   );
   const active = enabled && input.lines.length > 0;
   const key = useMemo(() => `${nonce}|${JSON.stringify(input)}`, [nonce, input]);

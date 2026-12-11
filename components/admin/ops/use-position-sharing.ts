@@ -104,7 +104,7 @@ export function usePositionSharing(targetIds: readonly string[]) {
           const retry = Number(res.headers.get("Retry-After")) || 15;
           nextAllowed.current = Date.now() + retry * 1000;
           return;
-        } else if (res.status === 422) setProblem("Position refusée par le serveur (hors zone ou imprécise).");
+        } else if (res.status === 422) setProblem("Position refusée par le serveur (hors d'Alger ou imprécise).");
         else throw new Error(`HTTP ${res.status}`);
       }
       if (delivered > 0 || conflicts > 0) {

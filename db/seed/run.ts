@@ -17,7 +17,6 @@ import {
   account,
   categories,
   customerAddresses,
-  deliveryZones,
   heroSlides,
   homeSectionProducts,
   homeSections,
@@ -33,7 +32,7 @@ import {
 import type { SeedDb, SeedTx } from "./client";
 import { CATEGORIES, LABELS } from "./data/catalogue";
 import { HERO_SLIDES, HOME_SECTIONS } from "./data/content";
-import { DELIVERY_FEE, DELIVERY_ZONES, RESTAURANT_POINT } from "./data/delivery";
+import { DELIVERY_FEE, PLACES, RESTAURANT_POINT } from "./data/delivery";
 import { AMINE, DEMO_PASSWORD, DEV_STAFF } from "./data/people";
 import { PRODUCTS } from "./data/products";
 import { FREE_DELIVERY_THRESHOLD, OPENING_HOURS, PROMO_RIBBON, RESTAURANT_INFO } from "./data/settings";
@@ -114,26 +113,6 @@ async function seedCatalogue(tx: SeedTx) {
     .onConflictDoNothing();
 }
 
-async function seedDelivery(tx: SeedTx) {
-  await tx
-    .insert(deliveryZones)
-    .values(
-      DELIVERY_ZONES.map((z, i) => ({
-        id: z.id,
-        name: z.name,
-        aliases: [...z.aliases],
-        fee: DELIVERY_FEE,
-        etaMin: z.etaMin,
-        etaMax: z.etaMax,
-        lat: z.lat,
-        lng: z.lng,
-        active: true,
-        sort: i,
-      })),
-    )
-    .onConflictDoNothing();
-}
-
 async function seedSettings(tx: SeedTx) {
   await tx
     .insert(settings)
@@ -143,6 +122,7 @@ async function seedSettings(tx: SeedTx) {
       lat: RESTAURANT_POINT.lat,
       lng: RESTAURANT_POINT.lng,
       freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD,
+      deliveryFee: DELIVERY_FEE,
       orderingPaused: false,
     })
     .onConflictDoNothing();
@@ -278,7 +258,7 @@ async function seedCustomer(tx: SeedTx) {
         id: seedUuid(`address:amine:${a.key}`),
         userId,
         label: a.label,
-        communeId: a.zoneId,
+        ...PLACES[a.placeId],
         street: a.street,
         building: a.building,
         instructions: a.instructions,
@@ -295,7 +275,6 @@ async function seedCustomer(tx: SeedTx) {
 export async function runSeed(db: SeedDb, opts: SeedOptions) {
   return db.transaction(async (tx) => {
     await seedCatalogue(tx);
-    await seedDelivery(tx);
     await seedSettings(tx);
     await seedContent(tx);
     const staff = await seedStaff(tx, opts);

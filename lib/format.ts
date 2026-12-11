@@ -95,3 +95,6 @@ export function fromAlgiersInput(value: string): number | null {
 export function pluralize(n: number, one: string, many: string) {
   return `${n} ${n > 1 ? many : one}`;
 }
+
+/** Delivery window: "30–45 min". */
+export const formatEta = (min: number, max: number): string => (min === max ? `${min} min` : `${min}–${max} min`);

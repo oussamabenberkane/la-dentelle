@@ -129,7 +129,7 @@ export function OrderDetailView({ order, viewer, couriers }: { order: AdminOrder
           </Panel>
 
           <Panel title="Adresse de livraison">
-            <p className="text-body-md font-bold text-on-surface">{order.address.zoneName}</p>
+            <p className="text-body-md font-bold text-on-surface">{order.address.area}</p>
             {order.address.label && <p className="text-body-sm text-on-surface-variant">{order.address.label}</p>}
             <p className="mt-1 text-body-md text-on-surface">{order.address.street}</p>
             {order.address.building && <p className="text-body-md text-on-surface">{order.address.building}</p>}
@@ -139,7 +139,7 @@ export function OrderDetailView({ order, viewer, couriers }: { order: AdminOrder
                 {order.address.instructions}
               </p>
             )}
-            <BtnAnchor href={mapsLink({ street: order.address.street, zoneName: order.address.zoneName })} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" icon="directions" className="mt-2 -ml-2">
+            <BtnAnchor href={mapsLink(order.address)} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" icon="directions" className="mt-2 -ml-2">
               Ouvrir dans la carte
             </BtnAnchor>
           </Panel>

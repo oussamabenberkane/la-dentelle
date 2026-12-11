@@ -1,18 +1,18 @@
 import Link from "next/link";
-import type { StorefrontSettingsDTO, ZoneDTO } from "@/lib/contracts/settings";
+import type { StorefrontSettingsDTO } from "@/lib/contracts/settings";
 import { telHref } from "@/lib/storefront/phone-links";
 import { summarizeHours } from "@/lib/storefront/hours-summary";
 import { bookableHours } from "@/lib/contracts/opening-hours";
 import { Icon } from "@/components/ui/Icon";
 
 /** Desktop footer (all-products-desktop / checkout-desktop footer). Hidden on mobile like the refs. */
-export function SiteFooter({ settings, zones }: { settings: StorefrontSettingsDTO; zones: ZoneDTO[] }) {
+export function SiteFooter({ settings }: { settings: StorefrontSettingsDTO }) {
   const { restaurant } = settings;
   const hours = summarizeHours(bookableHours(settings.hours, settings.weekendOrdering));
   return (
     <footer id="a-propos" className="hidden w-full bg-primary-deep text-on-primary md:block">
       <div className="mx-auto max-w-[1320px] px-6 py-16">
-        <div className="mb-12 grid grid-cols-2 gap-10 lg:grid-cols-4">
+        <div className="mb-12 grid grid-cols-2 gap-10 lg:grid-cols-3">
           <div className="col-span-2 space-y-4">
             <div className="flex items-center gap-3">
               <span className="grid size-8 place-items-center rounded-lg bg-on-primary/10 text-primary-fixed">
@@ -46,18 +46,6 @@ export function SiteFooter({ settings, zones }: { settings: StorefrontSettingsDT
                 {restaurant.conciergePhone ?? restaurant.phone}
               </a>
             </p>
-          </div>
-          <div>
-            <h2 className="mb-4 text-label-lg text-primary-fixed-dim">Zones de livraison</h2>
-            {zones.length > 0 ? (
-              <ul className="space-y-2 text-body-md text-on-primary/85">
-                {zones.map((z) => (
-                  <li key={z.id}>{z.name}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-body-md text-on-primary/70">Zones communiquées prochainement.</p>
-            )}
           </div>
         </div>
         <div className="flex flex-col items-center justify-between gap-4 border-t border-on-primary/15 pt-8 text-label-md text-on-primary/70 lg:flex-row">

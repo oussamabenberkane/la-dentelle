@@ -1,3 +1,4 @@
+import type { PlaceId } from "./delivery";
 import { DAY } from "../util";
 
 /**
@@ -8,7 +9,7 @@ import { DAY } from "../util";
  * to the moment the seed runs (live orders, so the board looks current; re-run with
  * `--reset-orders` to refresh them). `offsets` are minutes after creation at which each status was reached.
  *
- * Amounts are computed by the seeder from the products' prices and the zone fee, with the
+ * Amounts are computed by the seeder from the products' prices and the delivery fee, with the
  * free-delivery threshold (like the server will do).
  */
 
@@ -24,7 +25,7 @@ export interface SeedOrder {
   customer: "amine" | null;
   contact: { fullName: string; phone: string };
   email: string | null;
-  address: { label: string | null; zoneId: string; street: string; building: string; instructions: string };
+  address: { label: string | null; placeId: PlaceId; street: string; building: string; instructions: string };
   changePreference: "exact" | "2000" | "1000" | "5000";
   lines: { slug: string; quantity: number }[];
   handoverCode: string;
@@ -40,7 +41,7 @@ export interface SeedOrder {
 const AMINE_PHONE = "550489211";
 const PINS = {
   label: "Résidence Les Pins",
-  zoneId: "hydra",
+  placeId: "hydra" as const,
   street: "14, Chemin Abdelkader Gadouche",
   building: "Résidence Les Pins, 3ème étage, Apt 14",
   instructions: "Sonnette Benali, interphone à gauche",
@@ -95,7 +96,7 @@ export const SEED_ORDERS: SeedOrder[] = [
     email: "amine.benali@example.dz",
     address: {
       label: "Bureau",
-      zoneId: "hydra",
+      placeId: "hydra" as const,
       street: "Rue Tripoli, Sidi Yahia",
       building: "Bâtiment Turquoise, 4ème étage",
       instructions: "",
@@ -119,7 +120,7 @@ export const SEED_ORDERS: SeedOrder[] = [
     customer: null,
     contact: { fullName: "Yacine Merabet", phone: "661203344" },
     email: null,
-    address: { label: null, zoneId: "el-biar", street: "12, Rue Hamdani Adda", building: "2ème étage, porte gauche", instructions: "Appeler à l'arrivée" },
+    address: { label: null, placeId: "el-biar", street: "12, Rue Hamdani Adda", building: "2ème étage, porte gauche", instructions: "Appeler à l'arrivée" },
     changePreference: "1000",
     lines: [
       { slug: "matlouh-poulet-hmiss", quantity: 2 },
@@ -154,7 +155,7 @@ export const SEED_ORDERS: SeedOrder[] = [
     customer: null,
     contact: { fullName: "Nadia Cherif", phone: "770123456" },
     email: "nadia.cherif@example.dz",
-    address: { label: null, zoneId: "alger-centre", street: "Boulevard Didouche Mourad", building: "Immeuble 18, 5ème étage", instructions: "" },
+    address: { label: null, placeId: "alger-centre", street: "Boulevard Didouche Mourad", building: "Immeuble 18, 5ème étage", instructions: "" },
     changePreference: "exact",
     lines: [
       { slug: "couscous-royal-constantinois", quantity: 1 },
@@ -172,7 +173,7 @@ export const SEED_ORDERS: SeedOrder[] = [
     customer: null,
     contact: { fullName: "Karim Bouzid", phone: "551987654" },
     email: null,
-    address: { label: null, zoneId: "ben-aknoun", street: "Cité des Annasser", building: "Bâtiment C, rez-de-chaussée", instructions: "Portail vert" },
+    address: { label: null, placeId: "ben-aknoun", street: "Cité des Annasser", building: "Bâtiment C, rez-de-chaussée", instructions: "Portail vert" },
     changePreference: "5000",
     lines: [
       { slug: "trio-boureks", quantity: 1 },

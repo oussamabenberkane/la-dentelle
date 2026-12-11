@@ -12,7 +12,7 @@ import "./ticket.css";
  * it cannot be printed by construction.
  */
 export function Ticket({ order }: { order: AdminOrderDetailDTO }) {
-  const commune = order.address.zoneName.split(" / ")[0];
+  const area = order.address.area;
   return (
     <div className="ops-ticket" data-testid="ticket">
       <div className="tk-center">
@@ -64,7 +64,7 @@ export function Ticket({ order }: { order: AdminOrderDetailDTO }) {
       <hr className="tk-rule" />
       <div className="tk-strong">{order.customerName}</div>
       <div className="tk-strong">{formatPhone(order.phone)}</div>
-      <div>{commune}</div>
+      {area && <div>{area}</div>}
       <div>{order.address.street}</div>
       {order.address.building && <div>{order.address.building}</div>}
       {order.address.instructions && <div className="tk-strong">Instructions : {order.address.instructions}</div>}

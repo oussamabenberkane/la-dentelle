@@ -8,7 +8,7 @@ import { AuthError, isAuthError } from "../auth/errors";
 import "./zod-locale";
 
 /**
- * Small helpers shared by the CATALOGUE actions (catalogue, content, settings, zones).
+ * Small helpers shared by the CATALOGUE actions (catalogue, content, settings).
  * Not a "use server" file: nothing here is a callable entry point.
  */
 

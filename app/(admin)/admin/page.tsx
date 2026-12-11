@@ -126,23 +126,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             )}
           </Panel>
 
-          <Panel title="Commandes par commune" className="lg:col-span-2" bodyClassName="p-0">
-            {kpis.byZone.length === 0 ? (
+          <Panel title="Commandes par quartier" className="lg:col-span-2" bodyClassName="p-0">
+            {kpis.byArea.length === 0 ? (
               <p className="p-4 text-body-sm text-on-surface-variant">Aucune commande localisée.</p>
             ) : (
               <table className="w-full text-left text-body-sm">
-                <caption className="sr-only">Commandes par commune</caption>
+                <caption className="sr-only">Commandes par quartier</caption>
                 <thead>
                   <tr className="text-on-surface-variant">
-                    <th scope="col" className="px-4 py-2 font-bold">Commune</th>
+                    <th scope="col" className="px-4 py-2 font-bold">Quartier</th>
                     <th scope="col" className="px-2 py-2 text-right font-bold">Commandes</th>
                     <th scope="col" className="px-4 py-2 text-right font-bold">Montant</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {kpis.byZone.map((z) => (
-                    <tr key={z.zoneId} className="border-t border-outline-variant/40">
-                      <th scope="row" className="px-4 py-2 font-bold text-on-surface">{z.zoneName}</th>
+                  {kpis.byArea.map((z) => (
+                    <tr key={z.area} className="border-t border-outline-variant/40">
+                      <th scope="row" className="px-4 py-2 font-bold text-on-surface">{z.area}</th>
                       <td className="tabular px-2 py-2 text-right">{formatNumber(z.orders)}</td>
                       <td className="tabular whitespace-nowrap px-4 py-2 text-right">{formatPrice(z.revenue)}</td>
                     </tr>

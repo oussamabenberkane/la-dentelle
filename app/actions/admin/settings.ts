@@ -29,7 +29,7 @@ import { guard } from "@/lib/server/auth/errors";
 import { changedFields, invalidate, isUniqueViolation, requireAnyStaff } from "@/lib/server/catalogue/action-utils";
 import { getDb } from "@/lib/server/db";
 import { toRestaurantInfo } from "@/lib/server/settings/read";
-import { isInsideAlgiers } from "@/lib/server/zones/normalize";
+import { isInsideAlgiers } from "@/lib/server/settings/algiers-bounds";
 
 /**
  * Restaurant settings mutations. `settings:write`, except `setOrderingPaused` which the kitchen may
@@ -222,28 +222,32 @@ export async function setWeekendOrdering(input: SetWeekendOrderingInput): Promis
   });
 }
 
-/** Subtotal (DA) from which delivery is free. */
-export async function saveDeliverySettings(
-  input: DeliverySettingsInput,
-): Promise<ActionResult<{ freeDeliveryThreshold: number }>> {
+/** Delivery fee, announced delivery window and the subtotal from which delivery is free. */
+export async function saveDeliverySettings(input: DeliverySettingsInput): Promise<ActionResult<{ saved: true }>> {
   return guard(async () => {
     const actor = await requireStaff("settings:write");
     const parsed = DeliverySettingsInputSchema.safeParse(input);
     if (!parsed.success) return failValidation(parsed.error);
+    const { deliveryFee, etaMin, etaMax, freeDeliveryThreshold } = parsed.data;
 
     const row = await getDb().transaction(async (tx) => {
       const [before] = await tx.select().from(settings).where(eq(settings.id, 1)).for("update");
       if (!before) return null;
-      const [saved] = await tx
-        .update(settings)
-        .set({ freeDeliveryThreshold: parsed.data.freeDeliveryThreshold })
-        .where(eq(settings.id, 1))
-        .returning();
+      const values = { deliveryFee, deliveryEtaMin: etaMin, deliveryEtaMax: etaMax, freeDeliveryThreshold };
+      const [saved] = await tx.update(settings).set(values).where(eq(settings.id, 1)).returning();
       await writeAudit({
         actor,
         action: "settings.delivery",
         entity: "settings",
-        diff: { freeDeliveryThreshold: { from: before.freeDeliveryThreshold, to: saved.freeDeliveryThreshold } },
+        diff: changedFields(
+          {
+            deliveryFee: before.deliveryFee,
+            deliveryEtaMin: before.deliveryEtaMin,
+            deliveryEtaMax: before.deliveryEtaMax,
+            freeDeliveryThreshold: before.freeDeliveryThreshold,
+          },
+          values,
+        ),
         tx,
       });
       return saved;
@@ -251,6 +255,6 @@ export async function saveDeliverySettings(
     if (!row) return fail("INTERNAL", MISSING_SETTINGS);
 
     invalidate([CACHE_TAGS.settings]);
-    return ok({ freeDeliveryThreshold: row.freeDeliveryThreshold });
+    return ok({ saved: true });
   });
 }

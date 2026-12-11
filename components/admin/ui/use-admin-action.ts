@@ -21,7 +21,7 @@ export interface RunOptions<T> {
  * error message and a success confirmation that reuses the button's verb ("Enregistrer" → "Enregistré").
  *
  *   const a = useAdminAction();
- *   <Btn loading={a.pending} onClick={() => a.run(() => upsertZone(input), { done: "Enregistré" })}>Enregistrer</Btn>
+ *   <Btn loading={a.pending} onClick={() => a.run(() => saveCategory(input), { done: "Enregistré" })}>Enregistrer</Btn>
  *   <TextField error={a.fieldErrors["fee"]} … />   {a.formError && <FormError message={a.formError} />}
  */
 export function useAdminAction() {

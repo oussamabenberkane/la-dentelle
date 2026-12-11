@@ -14,7 +14,7 @@ export interface OrderEmailData {
   discount: number;
   total: number;
   changePreference: ChangePreference;
-  communeName: string;
+  area: string;
   street: string;
   building: string;
   etaAt: number | null;
@@ -71,7 +71,7 @@ function recap(o: OrderEmailData): { html: string; text: string } {
 }
 
 function address(o: OrderEmailData): string {
-  return [o.street, o.building, o.communeName].filter(Boolean).join(", ");
+  return [o.street, o.building, o.area].filter(Boolean).join(", ");
 }
 
 export function buildOrderEmail(kind: OrderEmailKind, o: OrderEmailData): EmailContent {

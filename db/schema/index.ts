@@ -1,7 +1,6 @@
 export * from "./enums";
 export * from "./auth";
 export * from "./staff";
-export * from "./delivery";
 export * from "./catalogue";
 export * from "./account";
 export * from "./settings";

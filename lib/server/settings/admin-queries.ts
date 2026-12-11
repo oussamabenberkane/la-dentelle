@@ -23,6 +23,9 @@ export async function getAdminSettings(): Promise<StorefrontSettingsDTO> {
   return {
     restaurant: toRestaurantInfo(row),
     freeDeliveryThreshold: row.freeDeliveryThreshold,
+    deliveryFee: row.deliveryFee,
+    etaMin: row.deliveryEtaMin,
+    etaMax: row.deliveryEtaMax,
     hours,
     closures,
     paused: row.orderingPaused,

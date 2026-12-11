@@ -26,7 +26,7 @@ export interface ActionableOrder {
   id: string;
   status: OrderStatus;
   courier: { id: string; displayName: string } | null;
-  zoneName: string;
+  area: string;
 }
 
 type Dlg = "accept" | "refuse" | "cancel" | "assign" | "pickup" | "deliver" | null;
@@ -63,7 +63,7 @@ function AcceptDialog({ open, order, onClose, onDone }: { open: boolean; order: 
       onClose={onClose}
       busy={action.pending}
       title={`Accepter ${order.id}`}
-      description={`Livraison à ${order.zoneName.split(" / ")[0]}. Le client reçoit ce délai.`}
+      description={`Livraison à ${order.area || "l'adresse du client"}. Le client reçoit ce délai.`}
       size="sm"
       footer={
         <>
@@ -456,7 +456,7 @@ export function OrderActions({
         key={`d${gen}`}
         open={dlg === "deliver"}
         orderId={order.id}
-        label={order.zoneName.split(" / ")[0]}
+        label={order.area}
         requireReason={!isAssignedToMe}
         onClose={close}
         onDelivered={() => {

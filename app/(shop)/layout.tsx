@@ -9,11 +9,10 @@ import { StorefrontProvider } from "@/components/providers/StorefrontProvider";
 import { toLeanProduct } from "@/lib/storefront/lean-product";
 import { getCatalogue } from "@/lib/server/catalogue/queries";
 import { getStorefrontSettings } from "@/lib/server/settings/queries";
-import { getZones } from "@/lib/server/zones/queries";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   // Cached reads (`use cache`): they live in the static shell. Anything request-time sits in <Suspense>.
-  const [catalogue, settings, zones] = await Promise.all([getCatalogue(), getStorefrontSettings(), getZones()]);
+  const [catalogue, settings] = await Promise.all([getCatalogue(), getStorefrontSettings()]);
   const value = {
     products: catalogue.products.map(toLeanProduct),
     restaurant: settings.restaurant,
@@ -37,7 +36,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           {children}
         </main>
       </GroupTransition>
-      <SiteFooter settings={settings} zones={zones} />
+      <SiteFooter settings={settings} />
       <Suspense fallback={null}>
         <MobileCartPill />
         <BottomNav />

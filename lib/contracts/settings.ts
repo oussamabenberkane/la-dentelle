@@ -8,7 +8,6 @@ import {
   lngSchema,
   looseText,
   nullableText,
-  slugSchema,
   text,
   timeOfDaySchema,
   uuidSchema,
@@ -39,6 +38,11 @@ export interface StorefrontSettingsDTO {
   restaurant: RestaurantInfoDTO;
   /** Subtotal (DA) from which delivery is free. */
   freeDeliveryThreshold: number;
+  /** Flat delivery fee (DA) below the threshold. */
+  deliveryFee: number;
+  /** Announced delivery window, minutes. */
+  etaMin: number;
+  etaMax: number;
   hours: OpeningRangeDTO[];
   closures: ClosureDTO[];
   paused: boolean;
@@ -55,24 +59,6 @@ export interface OrderingStatusDTO {
   /** End of the current opening interval while open. */
   closesAt: number | null;
   nextOpeningAt: number | null;
-}
-
-/** Delivery zone as the storefront needs it. */
-export interface ZoneDTO {
-  id: string;
-  name: string;
-  /** Lowercase, accent-free words matched by the delivery estimator. */
-  aliases: string[];
-  fee: number;
-  etaMin: number;
-  etaMax: number;
-  lat: number;
-  lng: number;
-}
-
-export interface ZoneAdminDTO extends ZoneDTO {
-  active: boolean;
-  sort: number;
 }
 
 // ------------------------------------------------------------------ Inputs (admin)
@@ -128,29 +114,13 @@ export type SetOrderingPausedInput = z.input<typeof SetOrderingPausedInputSchema
 export const SetWeekendOrderingInputSchema = z.object({ enabled: z.boolean() });
 export type SetWeekendOrderingInput = z.input<typeof SetWeekendOrderingInputSchema>;
 
-export const DeliverySettingsInputSchema = z.object({
-  freeDeliveryThreshold: dinarsSchema,
-});
-export type DeliverySettingsInput = z.input<typeof DeliverySettingsInputSchema>;
-
-export const ZoneInputSchema = z
+export const DeliverySettingsInputSchema = z
   .object({
-    id: slugSchema,
-    name: text("Nom", 80, 2),
-    aliases: z
-      .array(z.string().trim().toLowerCase().min(2).max(60))
-      .max(20, "20 alias maximum.")
-      .default([]),
-    fee: dinarsSchema,
+    deliveryFee: dinarsSchema,
     etaMin: z.number().int().min(1).max(240),
     etaMax: z.number().int().min(1).max(240),
-    lat: latSchema,
-    lng: lngSchema,
-    active: z.boolean().default(true),
+    freeDeliveryThreshold: dinarsSchema,
   })
-  .refine((z0) => z0.etaMax >= z0.etaMin, { message: "Le délai maximum doit être supérieur ou égal au minimum.", path: ["etaMax"] });
-export type ZoneInput = z.input<typeof ZoneInputSchema>;
+  .refine((v) => v.etaMax >= v.etaMin, { message: "Le délai maximum doit être supérieur ou égal au minimum.", path: ["etaMax"] });
+export type DeliverySettingsInput = z.input<typeof DeliverySettingsInputSchema>;
 
-export const DeleteZoneInputSchema = z.object({ id: slugSchema });
-export const ReorderZonesInputSchema = z.object({ ids: z.array(slugSchema).min(1).max(100) });
-export type ReorderZonesInput = z.input<typeof ReorderZonesInputSchema>;

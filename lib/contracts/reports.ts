@@ -44,5 +44,5 @@ export interface DashboardKpisDTO {
   /** One point per Algiers day in the range. */
   series: { date: string; orders: number; revenue: number }[];
   topProducts: { slug: string; name: string; units: number; revenue: number }[];
-  byZone: { zoneId: string; zoneName: string; orders: number; revenue: number }[];
+  byArea: { area: string; orders: number; revenue: number }[];
 }

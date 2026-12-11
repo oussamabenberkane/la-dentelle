@@ -36,8 +36,6 @@ export type CartLineInput = z.input<typeof CartLineInputSchema>;
 /** The client sends slugs and quantities only; prices always come from the server. */
 export const QuoteInputSchema = z.object({
   lines: z.array(CartLineInputSchema).min(1, "Votre panier est vide.").max(40, "Panier trop volumineux."),
-  /** Delivery zone; null until the customer has picked an address. */
-  zoneId: slugSchema.nullish().transform((v) => v ?? null),
 });
 export type QuoteInput = z.input<typeof QuoteInputSchema>;
 
@@ -58,23 +56,26 @@ export interface QuoteLineDTO {
 export interface QuoteDTO {
   lines: QuoteLineDTO[];
   subtotal: number;
-  /** null until a zone is chosen. */
-  deliveryFee: number | null;
-  /** Zone chosen for the quote, null until chosen. */
-  zone: { id: string; name: string; etaMin: number; etaMax: number } | null;
+  deliveryFee: number;
+  /** Announced delivery window, minutes. */
+  eta: { min: number; max: number };
   freeDeliveryThreshold: number;
   /** DA still missing for free delivery (0 once reached). */
   amountToFreeDelivery: number;
-  /** subtotal + (deliveryFee ?? 0). Final only when `deliveryFee !== null`. */
+  /** subtotal + deliveryFee. */
   total: number;
   ordering: OrderingStatusDTO;
-  /** Open, no unavailable line, non-empty cart, zone known. */
+  /** Open, no unavailable line, non-empty cart. */
   canOrder: boolean;
 }
 
 export const OrderAddressInputSchema = z.object({
   label: nullableText("Nom de l'adresse", 40),
-  zoneId: slugSchema,
+  /** Delivery point picked on the map (GPS, search or tap). */
+  lat: latSchema,
+  lng: lngSchema,
+  /** Neighbourhood / town of that point (display only). */
+  area: looseText("Quartier", 80),
   street: text("Rue", 120, 3),
   building: looseText("Bâtiment / étage", 120),
   instructions: looseText("Instructions", 200),
@@ -148,8 +149,9 @@ export interface OrderDTO {
   email: string | null;
   address: {
     label: string | null;
-    zoneId: string;
-    zoneName: string;
+    area: string;
+    lat: number;
+    lng: number;
     street: string;
     building: string;
     instructions: string;
@@ -171,7 +173,7 @@ export interface OrderSummaryDTO {
   createdAt: number;
   total: number;
   itemCount: number;
-  zoneName: string;
+  area: string;
   /** First lines, for the order card. */
   preview: { name: string; image: string | null }[];
 }
@@ -216,7 +218,9 @@ export interface BoardOrderDTO {
   phone: string;
   /** Registered customer (true) or guest (false). */
   hasAccount: boolean;
-  zoneName: string;
+  area: string;
+  lat: number;
+  lng: number;
   street: string;
   building: string;
   instructions: string;

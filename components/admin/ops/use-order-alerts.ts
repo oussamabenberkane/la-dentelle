@@ -154,7 +154,7 @@ export function useOrderAlerts() {
       if (notifState() === "granted" && (document.visibilityState === "hidden" || !document.hasFocus())) {
         try {
           const n = new Notification(`Nouvelle commande ${o.id}`, {
-            body: `${o.zoneName} : ${formatPrice(o.total)}, ${o.itemCount} article${o.itemCount > 1 ? "s" : ""}`,
+            body: `${o.area || o.street} : ${formatPrice(o.total)}, ${o.itemCount} article${o.itemCount > 1 ? "s" : ""}`,
             tag: o.id,
             requireInteraction: true,
           });

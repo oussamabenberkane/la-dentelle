@@ -1,6 +1,6 @@
 import "server-only";
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import { customerAddresses, deliveryZones, orderEvents, orderLines, orders, user } from "@/db/schema";
+import { customerAddresses, orderEvents, orderLines, orders, user } from "@/db/schema";
 import { getDb } from "../db";
 
 /**
@@ -16,7 +16,9 @@ export async function buildAccountExport(userId: string) {
     db
       .select({
         label: customerAddresses.label,
-        zone: deliveryZones.name,
+        area: customerAddresses.area,
+        lat: customerAddresses.lat,
+        lng: customerAddresses.lng,
         street: customerAddresses.street,
         building: customerAddresses.building,
         instructions: customerAddresses.instructions,
@@ -24,7 +26,6 @@ export async function buildAccountExport(userId: string) {
         createdAt: customerAddresses.createdAt,
       })
       .from(customerAddresses)
-      .innerJoin(deliveryZones, eq(customerAddresses.communeId, deliveryZones.id))
       .where(eq(customerAddresses.userId, userId))
       .orderBy(asc(customerAddresses.createdAt)),
     db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt)),
@@ -58,7 +59,7 @@ export async function buildAccountExport(userId: string) {
       contactName: o.contactName,
       contactPhone: o.contactPhone,
       email: o.email,
-      address: { label: o.addressLabel, zone: o.communeName, street: o.street, building: o.building, instructions: o.instructions },
+      address: { label: o.addressLabel, area: o.area, lat: o.destLat, lng: o.destLng, street: o.street, building: o.building, instructions: o.instructions },
       changePreference: o.changePreference,
       paymentMethod: o.paymentMethod,
       subtotal: o.subtotal,

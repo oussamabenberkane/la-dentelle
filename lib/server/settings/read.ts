@@ -61,6 +61,9 @@ export async function buildStorefrontSettings(nowMs: number): Promise<Storefront
   return {
     restaurant: toRestaurantInfo(row),
     freeDeliveryThreshold: row.freeDeliveryThreshold,
+    deliveryFee: row.deliveryFee,
+    etaMin: row.deliveryEtaMin,
+    etaMax: row.deliveryEtaMax,
     hours,
     closures: upcoming,
     paused: row.orderingPaused,

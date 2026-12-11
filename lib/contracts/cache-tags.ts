@@ -7,8 +7,6 @@
 export const CACHE_TAGS = {
   /** All products, categories and labels. */
   catalogue: "catalogue",
-  /** Delivery zones. */
-  zones: "zones",
   /** Opening hours, closures, pause, free-delivery threshold, restaurant info. */
   settings: "settings",
   /** Hero slides, offer ribbon, home sections. */

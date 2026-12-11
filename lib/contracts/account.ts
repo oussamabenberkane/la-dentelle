@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ADDRESS_ICONS, CHANGE_PREFERENCES, type AddressIcon, type ChangePreference } from "./enums";
-import { emailSchema, looseText, passwordSchema, phoneSchema, slugSchema, text, uuidSchema } from "./primitives";
+import { emailSchema, latSchema, lngSchema, looseText, passwordSchema, phoneSchema, text, uuidSchema } from "./primitives";
 
 export { ADDRESS_ICONS, CHANGE_PREFERENCES, type AddressIcon, type ChangePreference };
 
@@ -16,9 +16,10 @@ export const CHANGE_PREFERENCE_LABEL: Record<ChangePreference, string> = {
 export interface AddressDTO {
   id: string;
   label: string;
-  /** Delivery zone id. */
-  zoneId: string;
-  zoneName: string;
+  area: string;
+  /** Null on addresses saved before map pins. */
+  lat: number | null;
+  lng: number | null;
   street: string;
   building: string;
   instructions: string;
@@ -74,7 +75,9 @@ export type ProfileInput = z.input<typeof ProfileInputSchema>;
 export const AddressInputSchema = z.object({
   id: uuidSchema.optional(),
   label: text("Nom de l'adresse", 40),
-  zoneId: slugSchema,
+  lat: latSchema,
+  lng: lngSchema,
+  area: looseText("Quartier", 80),
   street: text("Rue", 120, 3),
   building: looseText("Bâtiment / étage", 120),
   instructions: looseText("Instructions", 200),

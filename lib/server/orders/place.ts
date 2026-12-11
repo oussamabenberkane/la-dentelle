@@ -5,7 +5,7 @@ import type { PlaceOrderInputSchema } from "@/lib/contracts/orders";
 import { fail, ok, type ActionResult } from "@/lib/contracts/result";
 import type { CustomerViewer } from "../auth/dal";
 import { getDb } from "../db";
-import { loadActiveZone, loadPricingProducts } from "./data";
+import { loadPricingProducts } from "./data";
 import { computeOrderingStatus, readOrderingContext, todayKeyOf } from "./ordering";
 import { priceCart } from "./pricing";
 import { deriveGuestToken, generateHandoverCode, generateOrderId, hashGuestToken, trackingPathFor } from "./tokens";
@@ -29,7 +29,7 @@ class Abort extends Error {
 const MAX_ADDRESSES = 10;
 
 /**
- * The money path. ONE transaction: re-read everything fresh (hours/pause, products, zone, threshold),
+ * The money path. ONE transaction: re-read everything fresh (hours/pause, products, delivery fee, threshold),
  * price, insert order + lines + first event. Nothing the client sent about
  * prices, fees or totals is used. Authorization-ish inputs (rate limit, viewer) are
  * handled by the action before calling this.
@@ -44,22 +44,14 @@ export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerVi
         throw new Abort(fail("CLOSED", ordering.message ?? "Le restaurant n'accepte pas de commande pour le moment."));
       }
 
-      // 2. Zone and products, fresh.
-      const zone = await loadActiveZone(tx, input.address.zoneId);
-      if (!zone) {
-        throw new Abort(
-          fail("VALIDATION", "Nous ne livrons pas (ou plus) dans cette zone. Choisissez une autre commune.", {
-            "address.zoneId": "Cette zone de livraison n'est pas disponible.",
-          }),
-        );
-      }
+      // 2. Products, fresh.
       const slugs = [...new Set(input.lines.map((l) => l.slug))];
       const products = await loadPricingProducts(tx, slugs);
       const base = {
         lines: input.lines,
         products,
         todayKey: todayKeyOf(now),
-        zone: { fee: zone.fee },
+        deliveryFee: ctx.deliveryFee,
         freeDeliveryThreshold: ctx.freeDeliveryThreshold,
       };
       const priced = priceCart(base);
@@ -82,8 +74,6 @@ export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerVi
         );
       }
 
-      const deliveryFee = priced.deliveryFee ?? 0;
-
       // 3. The order (id collisions are retried without aborting the transaction).
       const email = viewer ? viewer.email : (input.email ?? null);
       const handoverCode = generateHandoverCode();
@@ -103,17 +93,16 @@ export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerVi
             contactPhone: input.contact.phone,
             email,
             addressLabel: input.address.label,
-            communeId: zone.id,
-            communeName: zone.name,
+            area: input.address.area,
             street: input.address.street,
             building: input.address.building,
             instructions: input.address.instructions,
-            destLat: zone.lat,
-            destLng: zone.lng,
+            destLat: input.address.lat,
+            destLng: input.address.lng,
             changePreference: input.changePreference,
             paymentMethod: "especes",
             subtotal: priced.subtotal,
-            deliveryFee,
+            deliveryFee: priced.deliveryFee,
             total: priced.total,
             handoverCode,
           })
@@ -155,18 +144,24 @@ export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerVi
           .where(
             and(
               where,
-              eq(customerAddresses.communeId, zone.id),
               eq(customerAddresses.street, input.address.street),
               eq(customerAddresses.building, input.address.building),
             ),
           )
           .limit(1);
         const n = existing?.n ?? 0;
-        if (!same && n < MAX_ADDRESSES) {
+        if (same) {
+          await tx
+            .update(customerAddresses)
+            .set({ area: input.address.area, lat: input.address.lat, lng: input.address.lng })
+            .where(eq(customerAddresses.id, same.id));
+        } else if (n < MAX_ADDRESSES) {
           await tx.insert(customerAddresses).values({
             userId: viewer.userId,
             label: input.address.label ?? "Adresse",
-            communeId: zone.id,
+            area: input.address.area,
+            lat: input.address.lat,
+            lng: input.address.lng,
             street: input.address.street,
             building: input.address.building,
             instructions: input.address.instructions,

@@ -18,6 +18,11 @@ export const settings = pgTable(
     lng: doublePrecision("lng").notNull(),
     /** Subtotal (DA) from which delivery is free. */
     freeDeliveryThreshold: integer("free_delivery_threshold").notNull().default(3000),
+    /** Flat delivery fee in DA, whatever the address. */
+    deliveryFee: integer("delivery_fee").notNull().default(600),
+    /** Announced delivery window, in minutes. */
+    deliveryEtaMin: integer("delivery_eta_min").notNull().default(30),
+    deliveryEtaMax: integer("delivery_eta_max").notNull().default(45),
     orderingPaused: boolean("ordering_paused").notNull().default(false),
     pauseMessage: text("pause_message"),
     /** Off: no orders on Friday and Saturday, whatever the weekly hours say. */
@@ -27,6 +32,8 @@ export const settings = pgTable(
   (t) => [
     check("settings_singleton_check", sql`${t.id} = 1`),
     check("settings_threshold_check", sql`${t.freeDeliveryThreshold} >= 0`),
+    check("settings_delivery_fee_check", sql`${t.deliveryFee} >= 0`),
+    check("settings_delivery_eta_check", sql`${t.deliveryEtaMin} > 0 and ${t.deliveryEtaMax} >= ${t.deliveryEtaMin}`),
   ],
 );
 

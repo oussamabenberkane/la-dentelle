@@ -134,7 +134,7 @@ export default function PrivacyPage() {
                   <B>Vos coordonnées</B> : numéro de mobile et adresse e-mail (l&apos;e-mail est facultatif pour une commande sans compte).
                 </li>
                 <li>
-                  <B>Vos adresses de livraison</B> : commune, rue, bâtiment, instructions pour le livreur.
+                  <B>Vos adresses de livraison</B> : point de livraison sur la carte, quartier, rue, bâtiment, instructions pour le livreur.
                 </li>
                 <li>
                   <B>Vos commandes</B> : plats, montants, statut, horaires, préférence de monnaie. Le paiement se fait en espèces à la livraison : nous ne
@@ -145,7 +145,7 @@ export default function PrivacyPage() {
                   compte Google si vous choisissez cette méthode, quand elle est proposée.
                 </li>
                 <li>
-                  <B>La position GPS du livreur</B>, uniquement pendant la livraison de votre commande. Nous ne collectons jamais votre propre position.
+                  <B>La position GPS du livreur</B>, uniquement pendant la livraison de votre commande. Votre propre position n&apos;est lue que si vous touchez « Utiliser ma position actuelle », pour placer votre point de livraison.
                 </li>
                 <li>
                   <B>Des données techniques</B> nécessaires à la sécurité : adresse IP (pour limiter les abus), cookie de session.
@@ -221,7 +221,7 @@ export default function PrivacyPage() {
                   <B>Upstash</B> : compte le nombre de requêtes par adresse IP pour bloquer les abus (par exemple trop de tentatives de connexion).
                 </li>
                 <li>
-                  <B>MapTiler</B> : fournit les fonds de carte affichés pendant le suivi de livraison.
+                  <B>MapTiler</B> : fournit les fonds de carte (choix de l&apos;adresse et suivi) et la recherche d&apos;adresse : le texte recherché et le point choisi lui sont transmis.
                 </li>
               </UL>
               <p>

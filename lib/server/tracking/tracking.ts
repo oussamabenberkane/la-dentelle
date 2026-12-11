@@ -54,7 +54,7 @@ export async function getTrackingForViewer(orderId: string, token?: string | nul
     restaurant: restaurant
       ? { lat: restaurant.lat, lng: restaurant.lng, label: restaurant.name }
       : { lat: order.destLat, lng: order.destLng, label: "La Dentelle" },
-    destination: { lat: order.destLat, lng: order.destLng, label: order.communeName },
+    destination: { lat: order.destLat, lng: order.destLng, label: order.area || "Livraison" },
     mapLocked: !isAccount,
     courier: courier[0] ? { firstName: courierFirstName(courier[0].displayName), vehicle: courier[0].vehicle } : null,
     position: position[0] ? { lat: position[0].lat, lng: position[0].lng, recordedAt: position[0].recordedAt.getTime() } : null,

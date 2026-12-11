@@ -59,7 +59,7 @@ export async function buildOrdersCsv(range: ExportRange): Promise<string> {
   const change = { exact: "Appoint", "1000": "Monnaie sur 1000", "2000": "Monnaie sur 2000", "5000": "Monnaie sur 5000" } as const;
   return toCsv(
     [
-      "Numéro", "Date", "Heure", "Statut", "Client", "Téléphone", "Email", "Compte", "Commune", "Adresse",
+      "Numéro", "Date", "Heure", "Statut", "Client", "Téléphone", "Email", "Compte", "Quartier", "Adresse",
       "Articles", "Sous-total (DA)", "Livraison (DA)", "Réduction (DA)", "Total (DA)", "Monnaie", "Livreur", "Livrée le", "Motif refus/annulation",
     ],
     rows.map(({ o, courier, items: it }) => [
@@ -71,7 +71,7 @@ export async function buildOrdersCsv(range: ExportRange): Promise<string> {
       formatPhone(o.contactPhone),
       o.email,
       o.userId ? "Oui" : "Invité",
-      o.communeName,
+      o.area,
       [o.street, o.building].filter(Boolean).join(", "),
       it,
       o.subtotal,

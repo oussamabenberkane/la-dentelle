@@ -8,8 +8,7 @@ import { placeOrder } from "@/app/actions/orders";
 import { updateProfile } from "@/app/actions/account";
 import { cn } from "@/lib/cn";
 import type { ChangePreference, CustomerProfileDTO } from "@/lib/contracts/account";
-import type { ZoneDTO } from "@/lib/contracts/settings";
-import { formatNumber, formatPhone, formatPhoneIntl, formatPrice, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
+import { formatEta, formatNumber, formatPhone, formatPhoneIntl, formatPrice, isValidAlgerianMobile, isValidEmail, normalizePhone } from "@/lib/format";
 import { clearCart } from "@/lib/store/actions";
 import { useCart } from "@/lib/store/hooks";
 import { useAppState, useHydrated } from "@/lib/store/store";
@@ -18,13 +17,13 @@ import { useOnHide } from "@/lib/use-on-hide";
 import { telHref } from "@/lib/storefront/phone-links";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { Field, TextField, inputClasses } from "@/components/ui/Field";
+import { TextField } from "@/components/ui/Field";
 import { EmptyState, PageSkeleton } from "@/components/ui/States";
 import { toast } from "@/components/ui/Toast";
 import { ProductImage } from "@/components/product/ProductImage";
 import { CartLineRow, lineProblem, TotalsBlock } from "@/components/cart/CartParts";
 import { useStorefront } from "@/components/providers/StorefrontProvider";
-import { etaLabel } from "@/components/home/DeliveryEstimator";
+import { LocationPicker, type PickedLocation } from "@/components/map/LocationPicker";
 
 const CHANGE_OPTIONS: { id: ChangePreference; label: string; hint: string }[] = [
   { id: "exact", label: "Appoint exact", hint: "Montant exact" },
@@ -38,7 +37,8 @@ interface FormState {
   phone: string;
   email: string;
   addressId: string | null; // saved address being used, null = new
-  zoneId: string;
+  point: { lat: number; lng: number } | null;
+  area: string;
   street: string;
   building: string;
   instructions: string;
@@ -46,15 +46,17 @@ interface FormState {
   saveToProfile: boolean;
 }
 
-function initialState(profile: CustomerProfileDTO | null, zones: ZoneDTO[]): FormState {
+const pointOf = (a: { lat: number | null; lng: number | null } | undefined) => (a && a.lat !== null && a.lng !== null ? { lat: a.lat, lng: a.lng } : null);
+
+function initialState(profile: CustomerProfileDTO | null): FormState {
   const saved = profile?.addresses.find((a) => a.id === profile.defaultAddressId) ?? profile?.addresses[0];
-  const zoneOk = saved && zones.some((z) => z.id === saved.zoneId);
   return {
     fullName: profile ? `${profile.firstName} ${profile.lastName}`.trim() : "",
     phone: profile?.phone ? formatPhone(profile.phone) : "",
     email: "",
     addressId: saved?.id ?? null,
-    zoneId: zoneOk ? saved.zoneId : "",
+    point: pointOf(saved),
+    area: saved?.area ?? "",
     street: saved?.street ?? "",
     building: saved?.building ?? "",
     instructions: saved?.instructions ?? "",
@@ -63,7 +65,7 @@ function initialState(profile: CustomerProfileDTO | null, zones: ZoneDTO[]): For
   };
 }
 
-type ErrorKey = "fullName" | "phone" | "email" | "zoneId" | "street" | "building" | "instructions";
+type ErrorKey = "fullName" | "phone" | "email" | "point" | "street" | "building" | "instructions";
 type Errors = Partial<Record<ErrorKey, string>>;
 
 /** Server `fieldErrors` paths → form fields. */
@@ -71,7 +73,8 @@ const FIELD_MAP: Record<string, ErrorKey> = {
   "contact.fullName": "fullName",
   "contact.phone": "phone",
   email: "email",
-  "address.zoneId": "zoneId",
+  "address.lat": "point",
+  "address.lng": "point",
   "address.street": "street",
   "address.building": "building",
   "address.instructions": "instructions",
@@ -82,7 +85,7 @@ function validate(f: FormState, guest: boolean): Errors {
   if (f.fullName.trim().length < 3) e.fullName = "Indiquez votre nom et prénom.";
   if (!isValidAlgerianMobile(f.phone)) e.phone = "Numéro algérien invalide (ex. 550 12 34 56).";
   if (guest && f.email.trim() && !isValidEmail(f.email)) e.email = "Adresse email invalide.";
-  if (!f.zoneId) e.zoneId = "Choisissez votre commune de livraison.";
+  if (!f.point) e.point = "Placez votre point de livraison : position actuelle, recherche ou carte.";
   if (f.street.trim().length < 3) e.street = "Indiquez la rue ou le quartier.";
   return e;
 }
@@ -113,18 +116,18 @@ function Section({ step, icon, title, subtitle, badge, children, highlight }: { 
   );
 }
 
-function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerProfileDTO | null }) {
+function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
   const router = useRouter();
   const cart = useCart();
   const { cart: items } = useAppState();
   const { restaurant } = useStorefront();
   const member = !!profile;
-  const [f, setF] = useState<FormState>(() => initialState(profile, zones));
+  const [f, setF] = useState<FormState>(() => initialState(profile));
   const [errors, setErrors] = useState<Errors>({});
   // Mobile shows a compact address card when a complete address is prefilled (checkout-mobile).
   const [editingAddress, setEditingAddress] = useState(() => {
-    const init = initialState(profile, zones);
-    return !init.zoneId || init.street.trim().length < 3;
+    const init = initialState(profile);
+    return !init.point || init.street.trim().length < 3;
   });
   const [submitting, setSubmitting] = useState(false);
   const [placed, setPlaced] = useState(false);
@@ -135,8 +138,8 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
     setErrors({});
   });
 
-  const { quote, pending, error: quoteError, refetch } = useQuote({ lines: items, zoneId: f.zoneId || null });
-  const zone = zones.find((z) => z.id === f.zoneId);
+  const { quote, pending, error: quoteError, refetch } = useQuote({ lines: items });
+  const eta = quote ? formatEta(quote.eta.min, quote.eta.max) : null;
   const lineProblems = cart.lines.filter((l) => lineProblem(l, quote?.lines.find((q) => q.slug === l.product.slug)) !== null);
   const ordering = quote?.ordering;
   const closed = !!ordering && ordering.state !== "open";
@@ -146,24 +149,28 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
     setF((s) => ({ ...s, [k]: v }));
     if (k in errors) setErrors((e) => ({ ...e, [k]: undefined }));
   };
-  const setAddressField = <K extends "zoneId" | "street" | "building" | "instructions">(k: K, v: string) => {
+  const setAddressField = <K extends "street" | "building" | "instructions">(k: K, v: string) => {
     setF((s) => ({ ...s, [k]: v, saveToProfile: member && (s.saveToProfile || !s.addressId) }));
     if (k in errors) setErrors((e) => ({ ...e, [k]: undefined }));
   };
+  const setLocation = ({ lat, lng, area, street }: PickedLocation) => {
+    setF((s) => ({ ...s, point: { lat, lng }, area, street: street || s.street, saveToProfile: member && (s.saveToProfile || !s.addressId) }));
+    setErrors((e) => ({ ...e, point: undefined, street: street ? undefined : e.street }));
+  };
   const pickAddress = (id: string | null) => {
     const a = profile?.addresses.find((x) => x.id === id);
-    const zoneOk = a && zones.some((z) => z.id === a.zoneId);
     setF((s) => ({
       ...s,
       addressId: id,
-      zoneId: zoneOk ? a.zoneId : "",
+      point: pointOf(a),
+      area: a?.area ?? "",
       street: a?.street ?? "",
       building: a?.building ?? "",
       instructions: a?.instructions ?? "",
       saveToProfile: !a && member,
     }));
     setErrors({});
-    if (!a || !zoneOk) setEditingAddress(true);
+    if (!pointOf(a)) setEditingAddress(true);
   };
 
   // After a successful order the cart empties: keep showing the pending state until navigation.
@@ -185,10 +192,11 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (submitting || blockedReason) return;
+    const point = f.point;
     const errs = validate(f, !member);
     setErrors(errs);
-    if (Object.keys(errs).length) {
-      if (errs.zoneId || errs.street) setEditingAddress(true);
+    if (Object.keys(errs).length || !point) {
+      if (errs.point || errs.street) setEditingAddress(true);
       failFocus();
       toast({ title: "Informations incomplètes", description: "Vérifiez les champs signalés.", tone: "error" });
       return;
@@ -214,8 +222,9 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
         contact: { fullName: f.fullName.trim(), phone: f.phone },
         email: member ? undefined : f.email.trim(),
         address: {
-          label: savedAddress?.label ?? (f.building.split(",")[0].trim() || zone?.name.split(" / ")[0] || null),
-          zoneId: f.zoneId,
+          label: savedAddress?.label ?? (f.building.split(",")[0].trim() || f.area || null),
+          ...point,
+          area: f.area,
           street: f.street.trim(),
           building: f.building.trim(),
           instructions: f.instructions.trim(),
@@ -238,7 +247,7 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
         if (key) next[key] = message;
       }
       setErrors(next);
-      if (next.zoneId || next.street) setEditingAddress(true);
+      if (next.point || next.street) setEditingAddress(true);
       switch (res.code) {
         case "UNAUTHENTICATED":
           router.push("/connexion?next=%2Fcommande");
@@ -262,11 +271,10 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
     }
   };
 
-  const showTotal = quote && quote.deliveryFee !== null;
   const confirmLabel = (
     <>
       <span>Confirmer la commande</span>
-      {showTotal && (
+      {quote && (
         <>
           <span className="opacity-60">•</span>
           <span className="whitespace-nowrap">{formatNumber(quote.total)} DA</span>
@@ -275,7 +283,7 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
     </>
   );
 
-  const totals = <TotalsBlock quote={quote} pending={pending} count={cart.count} estimate={cart.estimate} feeHint="Choisissez votre commune" />;
+  const totals = <TotalsBlock quote={quote} pending={pending} count={cart.count} estimate={cart.estimate} />;
 
   return (
     <form id="checkout-form" noValidate onSubmit={submit} className="mx-auto w-full max-w-[1280px] px-4 pb-40 pt-4 xs:px-margin md:px-6 md:py-12">
@@ -414,9 +422,9 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
                   <Icon name="home" size={18} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-label-lg text-on-surface">{f.building || zone?.name.split(" / ")[0]}</p>
+                  <p className="text-label-lg text-on-surface">{f.building || f.area || "Adresse de livraison"}</p>
                   <p className="text-body-sm text-on-surface-variant">
-                    {f.street}, {zone?.name}
+                    {[f.street, f.area].filter(Boolean).join(", ")}
                   </p>
                   <p className="whitespace-nowrap text-[11px] tracking-wide text-on-surface-variant">{formatPhoneIntl(normalizePhone(f.phone))}</p>
                 </div>
@@ -427,28 +435,8 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
             )}
 
             <div className={cn("flex-col gap-4", editingAddress ? "flex" : "hidden md:flex")}>
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Commune *" error={errors.zoneId}>
-                  {({ id, describedBy, invalid }) => (
-                    <select
-                      id={id}
-                      value={f.zoneId}
-                      onChange={(e) => setAddressField("zoneId", e.target.value)}
-                      aria-invalid={invalid || undefined}
-                      aria-describedby={describedBy}
-                      className={cn(inputClasses, "cursor-pointer")}
-                    >
-                      <option value="">Choisir une commune…</option>
-                      {zones.map((z) => (
-                        <option key={z.id} value={z.id}>
-                          {z.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-                <TextField label="Rue / Voie / Quartier *" value={f.street} onChange={(e) => setAddressField("street", e.target.value)} error={errors.street} placeholder="Rue ou boulevard" autoComplete="address-line1" />
-              </div>
+              <LocationPicker value={f.point} onChange={setLocation} error={errors.point} />
+              <TextField label="Rue / Voie / Quartier *" value={f.street} onChange={(e) => setAddressField("street", e.target.value)} error={errors.street} placeholder="Rue ou boulevard" autoComplete="address-line1" />
               <div className="grid gap-4 md:grid-cols-2">
                 <TextField label="Bâtiment, Étage & Porte" value={f.building} onChange={(e) => setAddressField("building", e.target.value)} error={errors.building} placeholder="Ex : Résidence Les Pins, 3ème ét., Apt 14" autoComplete="address-line2" />
                 <TextField label="Instructions pour le livreur" value={f.instructions} onChange={(e) => setAddressField("instructions", e.target.value)} error={errors.instructions} placeholder="Ex : Sonnette Benali, portail noir…" />
@@ -472,9 +460,9 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
               <div className="flex items-center gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-low p-3.5">
                 <Icon name="schedule" size={22} className="text-primary" />
                 <div className="flex-1">
-                  <span className="text-label-md font-bold text-primary">{zone ? `Livraison à Alger (${etaLabel(zone)})` : "Livraison à Alger"}</span>
+                  <span className="text-label-md font-bold text-primary">{eta ? `Livraison en ${eta}` : "Livraison"}</span>
                   <p className="text-body-sm text-on-surface-variant">
-                    {zone ? "Préparation immédiate en cuisine et départ direct de notre atelier d'Hydra." : "Choisissez votre commune pour connaître le délai et les frais de livraison."}
+                    Préparation immédiate en cuisine et départ direct de notre atelier d&apos;Hydra.
                   </p>
                 </div>
               </div>
@@ -579,10 +567,10 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
               </span>
               <span className="text-label-md font-normal text-primary-fixed">Paiement en espèces à la livraison</span>
             </Button>
-            {zone && (
+            {eta && (
               <div className="mt-4">
                 <span className="flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low p-3 text-label-md text-on-surface">
-                  <Icon name="local_shipping" size={20} className="text-primary" /> Livraison estimée : {etaLabel(zone)}
+                  <Icon name="local_shipping" size={20} className="text-primary" /> Livraison estimée : {eta}
                 </span>
               </div>
             )}
@@ -644,9 +632,9 @@ function CheckoutForm({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerP
   );
 }
 
-export function CheckoutView({ zones, profile }: { zones: ZoneDTO[]; profile: CustomerProfileDTO | null }) {
+export function CheckoutView({ profile }: { profile: CustomerProfileDTO | null }) {
   const hydrated = useHydrated();
   if (!hydrated) return <PageSkeleton />;
   // key: re-initialise prefilled values if the account changes
-  return <CheckoutForm key={profile?.id ?? "guest"} zones={zones} profile={profile} />;
+  return <CheckoutForm key={profile?.id ?? "guest"} profile={profile} />;
 }

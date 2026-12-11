@@ -6,7 +6,6 @@ import { refresh, updateTag } from "next/cache";
 import {
   account,
   customerAddresses,
-  deliveryZones,
   orderEvents,
   orders,
   session,
@@ -169,16 +168,11 @@ export async function saveAddress(input: AddressInput): Promise<ActionResult<{ i
     const a = parsed.data;
     const db = getDb();
 
-    const [zone] = await db
-      .select({ id: deliveryZones.id })
-      .from(deliveryZones)
-      .where(and(eq(deliveryZones.id, a.zoneId), eq(deliveryZones.active, true)))
-      .limit(1);
-    if (!zone) return fail("VALIDATION", "Cette commune n'est pas desservie.", { zoneId: "Cette commune n'est pas desservie." });
-
     const fields = {
       label: a.label,
-      communeId: a.zoneId,
+      area: a.area,
+      lat: a.lat,
+      lng: a.lng,
       street: a.street,
       building: a.building,
       instructions: a.instructions,

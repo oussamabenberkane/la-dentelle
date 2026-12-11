@@ -5,10 +5,10 @@ import { deleteAddress, deleteMyAccount, saveAddress, setDefaultAddress, updateP
 import { DELETE_ACCOUNT_CONFIRMATION } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { CHANGE_PREFERENCE_LABEL, type AddressDTO, type ChangePreference, type CustomerProfileDTO } from "@/lib/contracts/account";
-import type { ZoneDTO } from "@/lib/contracts/settings";
+import { LocationPicker } from "@/components/map/LocationPicker";
 import { formatPhone, isValidAlgerianMobile } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
-import { Field, TextField, inputClasses } from "@/components/ui/Field";
+import { TextField } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
 import { toast } from "@/components/ui/Toast";
@@ -75,10 +75,11 @@ export function ProfileSheet({ profile, open, onClose }: { profile: CustomerProf
 }
 
 // ------------------------------------------------------------------ Address edit
-export function AddressSheet({ profile, zones, address, open, onClose }: { profile: CustomerProfileDTO; zones: ZoneDTO[]; address: AddressDTO | null; open: boolean; onClose: () => void }) {
+export function AddressSheet({ profile, address, open, onClose }: { profile: CustomerProfileDTO; address: AddressDTO | null; open: boolean; onClose: () => void }) {
   const [form, setForm] = useState({
     label: address?.label ?? "",
-    zoneId: address && zones.some((z) => z.id === address.zoneId) ? address.zoneId : "",
+    point: address && address.lat !== null && address.lng !== null ? { lat: address.lat, lng: address.lng } : null,
+    area: address?.area ?? "",
     street: address?.street ?? "",
     building: address?.building ?? "",
     instructions: address?.instructions ?? "",
@@ -87,17 +88,18 @@ export function AddressSheet({ profile, zones, address, open, onClose }: { profi
   const [makeDefault, setMakeDefault] = useState(address ? profile.defaultAddressId === address.id : profile.addresses.length === 0);
   const [errors, setErrors] = useState<Fields>({});
   const [pending, setPending] = useState(false);
-  const set = (k: "label" | "zoneId" | "street" | "building" | "instructions") => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k: "label" | "street" | "building" | "instructions") => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const save = async () => {
     const errs: Fields = {};
     if (form.label.trim().length < 2) errs.label = "Donnez un nom à cette adresse.";
-    if (!form.zoneId) errs.zoneId = "Choisissez une commune.";
+    if (!form.point) errs.point = "Placez le point de livraison : position actuelle, recherche ou carte.";
     if (form.street.trim().length < 3) errs.street = "Indiquez la rue ou le quartier.";
     setErrors(errs);
-    if (Object.keys(errs).length) return;
+    if (Object.keys(errs).length || !form.point) return;
     setPending(true);
-    const res = await saveAddress({ id: address?.id, ...form, label: form.label.trim(), street: form.street.trim(), makeDefault });
+    const { point, ...fields } = form;
+    const res = await saveAddress({ id: address?.id, ...fields, ...point, label: form.label.trim(), street: form.street.trim(), makeDefault });
     setPending(false);
     if (!res.ok) return setErrors({ ...res.fieldErrors, form: res.fieldErrors ? undefined : res.message });
     toast({ title: address ? "Adresse modifiée" : "Adresse ajoutée", description: form.label, icon: "location_on" });
@@ -135,19 +137,17 @@ export function AddressSheet({ profile, zones, address, open, onClose }: { profi
             ))}
           </div>
         </div>
-        <Field label="Commune" error={errors.zoneId}>
-          {({ id, describedBy, invalid }) => (
-            <select id={id} value={form.zoneId} onChange={set("zoneId")} aria-invalid={invalid || undefined} aria-describedby={describedBy} className={inputClasses}>
-              <option value="">Choisir…</option>
-              {zones.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <TextField label="Rue / Quartier" value={form.street} onChange={set("street")} error={errors.street} />
+        <div className="sm:col-span-2">
+          <LocationPicker
+            value={form.point}
+            onChange={({ lat, lng, area, street }) => {
+              setForm((f) => ({ ...f, point: { lat, lng }, area, street: street || f.street }));
+              setErrors((e) => ({ ...e, point: undefined }));
+            }}
+            error={errors.point ?? errors.lat ?? errors.lng}
+          />
+        </div>
+        <TextField label="Rue / Quartier" value={form.street} onChange={set("street")} error={errors.street} containerClassName="sm:col-span-2" />
         <TextField label="Bâtiment, étage, porte" value={form.building} onChange={set("building")} error={errors.building} containerClassName="sm:col-span-2" />
         <TextField label="Instructions pour le livreur" value={form.instructions} onChange={set("instructions")} error={errors.instructions} containerClassName="sm:col-span-2" />
         <label className="flex min-h-8 items-center gap-2.5 text-body-sm text-on-surface-variant sm:col-span-2">
@@ -196,7 +196,8 @@ export function AddressesPanel({ profile, onEdit }: { profile: CustomerProfileDT
             </span>
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2 text-label-lg text-on-surface">
-                {a.label} <span className="font-normal text-on-surface-variant">• {a.zoneName.split(" / ")[0]}</span>
+                {a.label} {a.area && <span className="font-normal text-on-surface-variant">• {a.area}</span>}
+                {a.lat === null && <span className="text-body-sm font-bold text-tertiary">Point à placer sur la carte</span>}
                 {isDefault && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase text-on-primary">Défaut</span>}
               </p>
               <p className="truncate text-body-sm text-on-surface-variant">{[a.building, a.street].filter(Boolean).join(", ")}</p>

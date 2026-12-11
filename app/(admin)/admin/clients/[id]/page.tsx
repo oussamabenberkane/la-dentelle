@@ -58,7 +58,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                     {a.isDefault && <Badge tone="primary">Par défaut</Badge>}
                   </p>
                   <p className="text-on-surface-variant">{[a.street, a.building].filter(Boolean).join(", ")}</p>
-                  <p className="text-on-surface-variant">{a.zoneName}</p>
+                  <p className="text-on-surface-variant">{a.area}</p>
                 </li>
               ))}
             </ul>

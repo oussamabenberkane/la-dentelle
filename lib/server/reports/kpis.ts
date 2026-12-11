@@ -32,7 +32,7 @@ export async function getDashboardKpis(rangeInput: DashboardRange): Promise<Dash
   const to = algiersDateKey(todayStart);
   const inRange = and(gte(orders.createdAt, new Date(fromStart)), lt(orders.createdAt, new Date(endExclusive)));
 
-  const [perDayStatus, [timing], topRows, zoneRows, [newCust]] = await Promise.all([
+  const [perDayStatus, [timing], topRows, areaRows, [newCust]] = await Promise.all([
     db
       .select({ day: dayOf(orders.createdAt), status: orders.status, n: count(), revenue: sql<number>`coalesce(sum(${orders.total}), 0)::int` })
       .from(orders)
@@ -57,14 +57,13 @@ export async function getDashboardKpis(rangeInput: DashboardRange): Promise<Dash
       .limit(8),
     db
       .select({
-        zoneId: orders.communeId,
-        zoneName: sql<string>`max(${orders.communeName})`,
+        area: orders.area,
         n: count(),
         revenue: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.status} = 'livree'), 0)::int`,
       })
       .from(orders)
       .where(inRange)
-      .groupBy(orders.communeId)
+      .groupBy(orders.area)
       .orderBy(desc(count())),
     db
       .select({ n: count() })
@@ -113,6 +112,6 @@ export async function getDashboardKpis(rangeInput: DashboardRange): Promise<Dash
     byStatus,
     series: [...series.values()],
     topProducts: topRows.map((r) => ({ slug: r.slug, name: r.name, units: Number(r.units), revenue: Number(r.revenue) })),
-    byZone: zoneRows.map((r) => ({ zoneId: r.zoneId, zoneName: r.zoneName, orders: r.n, revenue: Number(r.revenue) })),
+    byArea: areaRows.map((r) => ({ area: r.area || "Non précisé", orders: r.n, revenue: Number(r.revenue) })),
   };
 }

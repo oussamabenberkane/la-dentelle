@@ -119,7 +119,7 @@ function DeliveryCard({
   onDeliver: (id: string) => void;
   error: string | null;
 }) {
-  const commune = order.zoneName.split(" / ")[0];
+  const area = order.area || "Point sur la carte";
   const dim = order.status === "confirmee" || order.status === "preparation";
   return (
     <article aria-labelledby={`d-${order.id}`} className={cn("rounded-xl border bg-surface-container-lowest p-4", order.status === "en_route" ? "border-primary-container" : "border-outline-variant/50")}>
@@ -136,7 +136,7 @@ function DeliveryCard({
         <StatusBadge status={order.status} />
       </div>
 
-      <p className="mt-2 text-body-md font-bold text-on-surface">{commune}</p>
+      <p className="mt-2 text-body-md font-bold text-on-surface">{area}</p>
       <p className="text-body-md text-on-surface">{order.street}</p>
       {order.building && <p className="text-body-md text-on-surface">{order.building}</p>}
       {order.instructions && (
@@ -166,7 +166,7 @@ function DeliveryCard({
         </BtnAnchor>
         <BtnAnchor href={mapsLink(order)} target="_blank" rel="noopener noreferrer" variant="secondary" icon="directions" className="min-h-12">
           Itinéraire
-          <span className="sr-only"> vers {commune}</span>
+          <span className="sr-only"> vers {area}</span>
         </BtnAnchor>
       </div>
 
@@ -329,7 +329,7 @@ export function CourierView({ initial, staffId, focusId }: { initial: OrderBoard
         key={deliverGen}
         open={deliverId !== null}
         orderId={deliverId ?? ""}
-        label={deliverOrderObj?.zoneName.split(" / ")[0]}
+        label={deliverOrderObj?.area}
         onClose={closeDeliver}
         onDelivered={() => {
           if (deliverId) patchOrder(deliverId, { status: "livree" });

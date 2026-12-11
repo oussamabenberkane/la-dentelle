@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, doublePrecision, index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
-import { deliveryZones } from "./delivery";
 import { addressIconEnum } from "./enums";
 import { timestamps } from "./helpers";
 
@@ -18,10 +17,11 @@ export const customerAddresses = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     label: text("label").notNull(),
-    /** Zone: `restrict` on delete, so admins deactivate a zone instead of deleting it when in use. */
-    communeId: text("commune_id")
-      .notNull()
-      .references(() => deliveryZones.id, { onDelete: "restrict" }),
+    /** Neighbourhood / town of the map point, from geocoding (display only). */
+    area: text("area").notNull().default(""),
+    /** Delivery point picked on the map. Null on addresses saved before map pins: the customer re-pins. */
+    lat: doublePrecision("lat"),
+    lng: doublePrecision("lng"),
     street: text("street").notNull(),
     building: text("building").notNull().default(""),
     instructions: text("instructions").notNull().default(""),
@@ -31,7 +31,6 @@ export const customerAddresses = pgTable(
   },
   (t) => [
     index("customer_addresses_user_idx").on(t.userId),
-    index("customer_addresses_commune_idx").on(t.communeId),
     uniqueIndex("customer_addresses_default_uq").on(t.userId).where(sql`${t.isDefault}`),
   ],
 );

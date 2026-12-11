@@ -30,7 +30,7 @@ export interface AdminOrderListItemDTO {
   customerName: string;
   phone: string;
   hasAccount: boolean;
-  zoneName: string;
+  area: string;
   total: number;
   courier: { id: string; displayName: string } | null;
 }
@@ -77,7 +77,7 @@ export async function listOrdersAdmin(query: AdminOrderListQuery = {}): Promise<
       customerName: o.contactName,
       phone: o.contactPhone,
       hasAccount: o.userId !== null,
-      zoneName: o.communeName,
+      area: o.area,
       total: o.total,
       courier: o.courierStaffId && courier ? { id: o.courierStaffId, displayName: courier } : null,
     })),
@@ -95,7 +95,7 @@ export interface AdminOrderDetailDTO extends AdminOrderListItemDTO {
   deliveryFee: number;
   discount: number;
   changePreference: ChangePreference;
-  address: { label: string | null; zoneName: string; street: string; building: string; instructions: string };
+  address: { label: string | null; area: string; lat: number; lng: number; street: string; building: string; instructions: string };
   refusalReason: string | null;
   cancelReason: string | null;
   events: { fromStatus: OrderStatus | null; toStatus: OrderStatus; actor: string; reason: string | null; at: number }[];
@@ -130,7 +130,7 @@ export async function getOrderAdmin(orderId: string): Promise<AdminOrderDetailDT
     customerName: o.contactName,
     phone: o.contactPhone,
     hasAccount: o.userId !== null,
-    zoneName: o.communeName,
+    area: o.area,
     total: o.total,
     courier: o.courierStaffId && row.courier ? { id: o.courierStaffId, displayName: row.courier } : null,
     email: o.email,
@@ -148,7 +148,7 @@ export async function getOrderAdmin(orderId: string): Promise<AdminOrderDetailDT
     deliveryFee: o.deliveryFee,
     discount: o.discount,
     changePreference: o.changePreference,
-    address: { label: o.addressLabel, zoneName: o.communeName, street: o.street, building: o.building, instructions: o.instructions },
+    address: { label: o.addressLabel, area: o.area, lat: o.destLat, lng: o.destLng, street: o.street, building: o.building, instructions: o.instructions },
     refusalReason: o.refusalReason,
     cancelReason: o.cancelReason,
     events: events.map(({ e, staffName }) => ({

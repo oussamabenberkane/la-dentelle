@@ -33,7 +33,7 @@ export async function sendOrderEmail(orderId: string, kind: OrderEmailKind): Pro
       discount: o.discount,
       total: o.total,
       changePreference: o.changePreference,
-      communeName: o.communeName,
+      area: o.area,
       street: o.street,
       building: o.building,
       etaAt: o.etaAt ? o.etaAt.getTime() : null,

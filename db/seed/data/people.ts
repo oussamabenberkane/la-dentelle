@@ -19,7 +19,7 @@ export const AMINE = {
     {
       key: "pins",
       label: "Résidence Les Pins",
-      zoneId: "hydra",
+      placeId: "hydra",
       street: "14, Chemin Abdelkader Gadouche",
       building: "Résidence Les Pins, 3ème étage, Apt 14",
       instructions: "Sonnette Benali, interphone à gauche",
@@ -29,7 +29,7 @@ export const AMINE = {
     {
       key: "bureau",
       label: "Bureau",
-      zoneId: "hydra",
+      placeId: "hydra",
       street: "Rue Tripoli, Sidi Yahia",
       building: "Bâtiment Turquoise, 4ème étage",
       instructions: "Accueil au rez-de-chaussée",
@@ -39,7 +39,7 @@ export const AMINE = {
     {
       key: "villa",
       label: "Villa Familiale",
-      zoneId: "alger-centre",
+      placeId: "alger-centre",
       street: "Boulevard Mohamed V",
       building: "Villa Numidia",
       instructions: "",

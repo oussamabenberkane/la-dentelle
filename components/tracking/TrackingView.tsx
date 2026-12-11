@@ -305,8 +305,8 @@ export function TrackingView({ order, initial, token }: { order: OrderDTO; initi
   const closed = status === "refusee" || status === "annulee";
   const live = !closed && status !== "livree";
   const trackingPath = `/suivi?id=${encodeURIComponent(order.id)}${token ? `&t=${encodeURIComponent(token)}` : ""}`;
-  const zoneShort = order.address.zoneName.split(" / ")[0];
-  const fullAddress = [order.address.street, order.address.building, order.address.zoneName].filter(Boolean).join(", ");
+  const areaLabel = order.address.area || "chez vous";
+  const fullAddress = [order.address.street, order.address.building, order.address.area].filter(Boolean).join(", ");
   const remaining = data.etaAt && now > 0 && live ? Math.max(0, Math.round((data.etaAt - now) / 60_000)) : null;
   const reason = status === "refusee" ? data.refusalReason : status === "annulee" ? data.cancelReason : null;
   const phone = restaurant?.conciergePhone ?? restaurant?.phone;
@@ -355,7 +355,7 @@ export function TrackingView({ order, initial, token }: { order: OrderDTO; initi
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <span className="rounded-full bg-surface-container px-3 py-0.5 text-label-md text-on-surface">CMD #{order.id}</span>
-              <span className="text-label-sm uppercase tracking-wider text-secondary">Hydra → {zoneShort}</span>
+              <span className="text-label-sm uppercase tracking-wider text-secondary">Hydra → {areaLabel}</span>
             </div>
             <h1 className="mt-1 max-w-xl text-headline-lg font-bold text-primary" data-testid="tracking-title">
               {head.title}

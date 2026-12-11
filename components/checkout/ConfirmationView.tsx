@@ -147,7 +147,7 @@ export function ConfirmationView({ order, token }: { order: OrderDTO | null; tok
               <span>
                 <strong className="block text-on-surface">{order.contact.fullName}</strong>
                 {order.address.building && <>{order.address.building}, </>}
-                {order.address.street}, {order.address.zoneName} · +213 {formatPhone(order.contact.phone)}
+                {[order.address.street, order.address.area].filter(Boolean).join(", ")} · +213 {formatPhone(order.contact.phone)}
               </span>
             </p>
             <p className="flex items-start gap-2">

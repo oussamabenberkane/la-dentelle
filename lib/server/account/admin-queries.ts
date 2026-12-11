@@ -1,7 +1,7 @@
 import "server-only";
 import { and, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { account, customerAddresses, deliveryZones, orders, user } from "@/db/schema";
+import { account, customerAddresses, orders, user } from "@/db/schema";
 import type { AuthProvider } from "@/lib/contracts/account";
 import type { OrderStatus } from "@/lib/contracts/enums";
 import { requireStaff } from "../auth/dal";
@@ -44,7 +44,7 @@ export interface CustomerListDTO {
 export interface CustomerDetailDTO extends CustomerListItemDTO {
   providers: AuthProvider[];
   consentAt: number | null;
-  addresses: { label: string; zoneName: string; street: string; building: string; isDefault: boolean }[];
+  addresses: { label: string; area: string; street: string; building: string; isDefault: boolean }[];
   recentOrders: { id: string; status: OrderStatus; total: number; createdAt: number }[];
 }
 
@@ -134,13 +134,12 @@ export async function getCustomerDetail(id: string): Promise<CustomerDetailDTO |
     db
       .select({
         label: customerAddresses.label,
-        zoneName: deliveryZones.name,
+        area: customerAddresses.area,
         street: customerAddresses.street,
         building: customerAddresses.building,
         isDefault: customerAddresses.isDefault,
       })
       .from(customerAddresses)
-      .innerJoin(deliveryZones, eq(customerAddresses.communeId, deliveryZones.id))
       .where(eq(customerAddresses.userId, row.id))
       .orderBy(desc(customerAddresses.isDefault)),
     db.select({ providerId: account.providerId }).from(account).where(eq(account.userId, row.id)),

@@ -29,7 +29,7 @@ export function DeliverDialog({
 }: {
   open: boolean;
   orderId: string;
-  /** Short description of the delivery (commune), shown under the title. */
+  /** Short description of the delivery (neighbourhood), shown under the title. */
   label?: string;
   requireReason?: boolean;
   onClose: () => void;

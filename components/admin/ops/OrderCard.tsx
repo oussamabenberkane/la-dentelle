@@ -84,7 +84,7 @@ export function OrderCard({
       </div>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-4 pt-1.5">
         <StatusBadge status={order.status} />
-        <span className="text-body-sm font-bold text-on-surface">{order.zoneName.split(" / ")[0]}</span>
+        <span className="text-body-sm font-bold text-on-surface">{order.area || order.street}</span>
         <span className="text-body-sm text-on-surface-variant">{order.hasAccount ? "Client avec compte" : "Client invité"}</span>
       </div>
 

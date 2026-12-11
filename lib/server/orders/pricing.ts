@@ -4,7 +4,7 @@ import type { ProductAvailability } from "@/lib/contracts/enums";
 import type { QuoteLineDTO, QuoteLineStatus } from "@/lib/contracts/orders";
 
 /**
- * Pricing core: a PURE function (no I/O, no clock). The caller reads products, zone and threshold
+ * Pricing core: a PURE function (no I/O, no clock). The caller reads products, delivery fee and threshold
  * fresh from the database and passes them in; nothing here trusts a client price.
  * Whole dinars only. Matches the old `computeTotals` for the seed data (600 DA below 3 000 DA,
  * free from the threshold).
@@ -34,8 +34,8 @@ export interface PricingInput {
   products: ReadonlyMap<string, PricingProduct>;
   /** Algiers date key of "now" (for the sold-out rule). */
   todayKey: string;
-  /** Null until a zone is chosen. */
-  zone: { fee: number } | null;
+  /** Flat fee charged below the free threshold. */
+  deliveryFee: number;
   freeDeliveryThreshold: number;
 }
 
@@ -49,12 +49,11 @@ export interface PricingResult {
   lines: QuoteLineDTO[];
   /** Sum of the `ok` lines only. */
   subtotal: number;
-  /** Null while the zone is unknown. */
-  deliveryFee: number | null;
+  deliveryFee: number;
   /** True when the subtotal reached the threshold. */
   thresholdReached: boolean;
   amountToFreeDelivery: number;
-  /** subtotal + (deliveryFee ?? 0). */
+  /** subtotal + deliveryFee. */
   total: number;
   unavailable: UnavailableLine[];
   warnings: string[];
@@ -114,10 +113,10 @@ export function priceCart(input: PricingInput): PricingResult {
   }
 
   const thresholdReached = subtotal === 0 || subtotal >= input.freeDeliveryThreshold;
-  const deliveryFee = input.zone === null ? null : thresholdReached ? 0 : input.zone.fee;
+  const deliveryFee = thresholdReached ? 0 : input.deliveryFee;
   const amountToFreeDelivery = Math.max(0, input.freeDeliveryThreshold - subtotal);
 
-  const total = subtotal + (deliveryFee ?? 0);
+  const total = subtotal + deliveryFee;
 
   return { lines, subtotal, deliveryFee, thresholdReached, amountToFreeDelivery, total, unavailable, warnings };
 }

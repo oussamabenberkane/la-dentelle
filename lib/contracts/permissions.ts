@@ -15,7 +15,6 @@ export const PERMISSIONS = [
   "catalogue:availability",
   "catalogue:write",
   "content:write",
-  "zones:write",
   "settings:write",
   "customers:read",
   "reports:read",

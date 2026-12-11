@@ -143,15 +143,12 @@ interface TotalsProps {
   count: number;
   /** Sum of DTO unit prices, shown ONLY as a labelled estimate before the first server answer. */
   estimate: number;
-  /** What to say while the delivery fee is unknown. */
-  feeHint?: string;
   className?: string;
 }
 
 /** Totals block (checkout-desktop "Sous-total plats / Frais de livraison / Total Net"): every figure comes from the server quote. */
-export function TotalsBlock({ quote, pending, count, estimate, feeHint = "Calculés à l'étape suivante", className }: TotalsProps) {
+export function TotalsBlock({ quote, pending, count, estimate, className }: TotalsProps) {
   const dim = pending && quote ? "opacity-60" : "";
-  const feeKnown = quote?.deliveryFee !== null && quote?.deliveryFee !== undefined;
   return (
     <div className={cn("space-y-3 rounded-xl border border-outline-variant/30 bg-surface-container-low/60 p-4", className)} aria-busy={pending || undefined}>
       <div className="flex items-center justify-between text-body-md">
@@ -172,21 +169,19 @@ export function TotalsBlock({ quote, pending, count, estimate, feeHint = "Calcul
         <span className="text-on-surface-variant">Frais de livraison</span>
         {!quote ? (
           <Skeleton className="h-5 w-14" />
-        ) : !feeKnown ? (
-          <span className="text-body-sm text-on-surface-variant">{feeHint}</span>
         ) : quote.deliveryFee === 0 ? (
           <span className={cn("text-label-md font-bold text-primary-container transition-opacity", dim)} data-testid="delivery-fee">
             OFFERTE
           </span>
         ) : (
           <span className={cn("font-bold text-on-surface transition-opacity", dim)} data-testid="delivery-fee">
-            {formatPrice(quote.deliveryFee ?? 0)}
+            {formatPrice(quote.deliveryFee)}
           </span>
         )}
       </div>
       <div className="flex items-end justify-between gap-3 border-t border-outline-variant/30 pt-4">
         <div>
-          <p className="text-headline-sm font-semibold text-primary">{quote && !feeKnown ? "Total avant livraison" : "Total net à régler"}</p>
+          <p className="text-headline-sm font-semibold text-primary">Total net à régler</p>
           <p className="text-label-sm uppercase tracking-wide text-secondary">En espèces au livreur</p>
         </div>
         {quote ? (
