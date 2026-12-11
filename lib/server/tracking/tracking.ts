@@ -7,13 +7,14 @@ import { orderIdSchema } from "@/lib/contracts/primitives";
 import { getDb } from "../db";
 import { resolveOrderAccess } from "../orders/queries";
 import { buildSteps, courierFirstName } from "../orders/steps";
+import { getDrivingRoute } from "./driving-route";
 
 /**
  * Live tracking snapshot, built at request time (never cached).
  * - Account owner: status, steps, ETA, restaurant + destination points, courier (first name, vehicle),
- *   the latest GPS position (only while `en_route`) and the handover code.
+ *   the road route, the latest GPS position (only while `en_route`) and the handover code.
  * - Guest with a valid token: status, steps, ETA, points and the handover code (owner decision
- *   2026-11-25, the link is secret); `mapLocked: true`, never a courier or a position.
+ *   2026-11-25, the link is secret); `mapLocked: true`, never a courier, a position or a route.
  * - Anyone else: `null` (the route answers 404, same as an unknown id).
  */
 export async function getTrackingForViewer(orderId: string, token?: string | null): Promise<TrackingDTO | null> {
@@ -45,17 +46,23 @@ export async function getTrackingForViewer(orderId: string, token?: string | nul
       : Promise.resolve([]),
   ]);
 
+  const restaurantPoint = restaurant
+    ? { lat: restaurant.lat, lng: restaurant.lng, label: restaurant.name }
+    : { lat: order.destLat, lng: order.destLng, label: "La Dentelle" };
+  // Only when a map is actually shown: account owner, order not refused or cancelled.
+  const showsMap = isAccount && order.status !== "refusee" && order.status !== "annulee";
+  const route = restaurant && showsMap ? await getDrivingRoute(restaurantPoint, { lat: order.destLat, lng: order.destLng }) : null;
+
   return {
     orderId: order.id,
     status: order.status,
     serverTime: Date.now(),
     steps: buildSteps(order),
     etaAt: order.etaAt?.getTime() ?? null,
-    restaurant: restaurant
-      ? { lat: restaurant.lat, lng: restaurant.lng, label: restaurant.name }
-      : { lat: order.destLat, lng: order.destLng, label: "La Dentelle" },
+    restaurant: restaurantPoint,
     destination: { lat: order.destLat, lng: order.destLng, label: order.area || "Livraison" },
     mapLocked: !isAccount,
+    route,
     courier: courier[0] ? { firstName: courierFirstName(courier[0].displayName), vehicle: courier[0].vehicle } : null,
     position: position[0] ? { lat: position[0].lat, lng: position[0].lng, recordedAt: position[0].recordedAt.getTime() } : null,
     handoverCode: isTerminalStatus(order.status) ? null : order.handoverCode,

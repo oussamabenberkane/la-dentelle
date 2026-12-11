@@ -250,7 +250,7 @@ export function TrackingView({ order, initial, token }: { order: OrderDTO; initi
           {data.mapLocked ? (
             <MapTeaser trackingPath={trackingPath} className="h-72 md:h-96" />
           ) : (
-            <TrackingMap restaurant={data.restaurant} destination={data.destination} courier={courierPoint} className="h-72 md:h-96" />
+            <TrackingMap restaurant={data.restaurant} destination={data.destination} courier={courierPoint} route={data.route} className="h-72 md:h-96" />
           )}
         </div>
       )}

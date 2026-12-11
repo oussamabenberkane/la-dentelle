@@ -57,6 +57,10 @@ const shape = {
   UPSTASH_REDIS_REST_TOKEN: prod(z.string().min(1)),
 
 
+  // ---- Routing (OpenRouteService) ----
+  /** Road route on the tracking map. Without it the map draws a straight dashed line. */
+  ORS_API_KEY: z.string().min(1).optional(),
+
   // ---- Tokens / cron ----
   /** HMAC key for guest tracking tokens. */
   GUEST_TOKEN_SECRET: secret(32),

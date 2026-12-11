@@ -31,7 +31,9 @@ const slugOf = (name: string) =>
 type Extra = Partial<Pick<SeedProduct, "badge" | "labels" | "popularityBaseline" | "images">>;
 
 function dish(category: string, icon: string, name: string, shortName: string, price: number, description: string, extra: Extra = {}): SeedProduct {
-  return { slug: slugOf(name), name, shortName, category, price, sizes: [], description, labels: [], popularityBaseline: 0, images: [], icon, ...extra };
+  const slug = slugOf(name);
+  // Stock photos (credits in public/images/CREDITS.md); poutines override this with the restaurant's own.
+  return { slug, name, shortName, category, price, sizes: [], description, labels: [], popularityBaseline: 0, images: [`/images/menu/${slug}.jpg`], icon, ...extra };
 }
 
 function pizza(name: string, shortName: string, [l, xl, xxl]: [number, number, number], description: string, extra: Extra = {}): SeedProduct {

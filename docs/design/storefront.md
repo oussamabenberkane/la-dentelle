@@ -94,5 +94,12 @@ Mobile-first, photo-led, little text.
 - **Navigation:** Accueil, La carte, Suivi. Account, cart and language sit beside it.
 - **Menu page:** search plus one "Filtres" button. Category, preferences and sort live in a bottom sheet (phone) or side panel (desktop). Applied filters show as removable chips.
 - **Checkout:** one page (contact, address, order). Cash on delivery only, no payment choices.
-- **Photos:** from the restaurant's Instagram. Most dishes have none yet and show a category icon.
+- **Photos:** hero from the restaurant's Instagram, dishes from `public/images/menu`. A dish without a photo shows its category icon and the card keeps the same height.
 - **Privacy page:** French only until an Arabic legal text is reviewed.
+
+## Tracking map route (2026-12-11)
+
+- The road route is an ochre thread edged in emerald (`map-colors.ts`); the stretch the courier has covered turns solid emerald.
+- One orchestrated moment: the route draws itself from the restaurant to the door. After that, motion only follows the courier (glide along the streets, soft pulse). Reduced motion skips all three.
+- Without a route (no `ORS_API_KEY`, timeout, error) the straight dashed line stays.
+- The camera is deliberately zoomed out (150 px top margin for the status card, max zoom 14.5) so the whole delivery reads with its neighbourhood.
