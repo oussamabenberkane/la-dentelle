@@ -44,7 +44,7 @@ function FramedCard({ product, priority, className }: { product: ProductDTO; pri
       <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-container">
         <ProductImage
           product={product}
-          sizes="(min-width:1024px) 280px, 33vw"
+          sizes="(min-width:1024px) 300px, 280px"
           priority={priority}
           imgClassName={cn("transition-transform duration-500 ease-out group-hover:scale-[1.03]", dim(soldOut))}
         />
@@ -114,11 +114,3 @@ export function ProductCard({ product, priority }: { product: ProductDTO; priori
     </>
   );
 }
-
-/**
- * Columns follow the available width instead of fixed breakpoints, so every phone, tablet and window gets
- * the card size that fits: compact cards never narrower than ~9.5 rem (always at least 2 per row),
- * framed cards from 640 px never narrower than 11.5 rem.
- */
-export const PRODUCT_GRID =
-  "grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,45%),1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] sm:gap-4";

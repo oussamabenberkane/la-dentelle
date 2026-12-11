@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Catalogue, CatalogueSkeleton } from "@/components/catalogue/Catalogue";
+import { PRODUCT_CONTAINER } from "@/components/product/grid";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { getCatalogue } from "@/lib/server/catalogue/queries";
@@ -16,7 +17,7 @@ export default async function MenuPage() {
   const [catalogue, locale, t] = await Promise.all([getCatalogue(), getLocale(), getT()]);
   return (
     <PageTransition>
-      <h1 className="mx-auto hidden w-full max-w-[1200px] px-6 pt-8 text-[26px] font-bold text-primary md:block">{t("La carte")}</h1>
+      <h1 className={`${PRODUCT_CONTAINER} hidden pt-8 text-[26px] font-bold text-primary md:block`}>{t("La carte")}</h1>
       <Suspense fallback={<CatalogueSkeleton />}>
         <Catalogue catalogue={localizeCatalogue(catalogue, locale)} />
       </Suspense>

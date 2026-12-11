@@ -5,7 +5,8 @@ import { getHomeContent } from "@/lib/server/content/queries";
 import { localizeCatalogue, localizeHome } from "@/lib/storefront/localize";
 import { Hero } from "@/components/home/Hero";
 import { PageTransition } from "@/components/layout/PageTransition";
-import { PRODUCT_GRID, ProductCard } from "@/components/product/ProductCard";
+import { PRODUCT_CONTAINER, PRODUCT_GRID } from "@/components/product/grid";
+import { ProductCard } from "@/components/product/ProductCard";
 import { Icon } from "@/components/ui/Icon";
 
 export default async function HomePage() {
@@ -21,7 +22,7 @@ export default async function HomePage() {
   return (
     <PageTransition>
       <Hero slides={content.heroSlides.filter((s) => s.active)} />
-      <div className="mx-auto w-full max-w-[1200px] space-y-10 px-4 pb-20 pt-8 md:space-y-14 md:px-6 md:pt-4">
+      <div className={`${PRODUCT_CONTAINER} space-y-10 pb-20 pt-8 md:space-y-14 md:pt-4`}>
         {sections.map((s, si) => (
           <section key={s.key} id={s.key} aria-labelledby={`${s.key}-title`} className="scroll-mt-24">
             <div className="mb-3 flex items-center justify-between gap-4 md:mb-5">

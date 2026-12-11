@@ -89,7 +89,7 @@ Page …
 
 Mobile-first, photo-led, little text.
 
-- **Cards:** photo on top. Compact 2-up card on phones, framed card with a full-width add button from 640 px. Columns follow the width (`PRODUCT_GRID`, auto-fill with a minimum card width), so tablets and in-between window sizes keep cards between ~140 and ~230 px wide.
+- **Cards:** photo on top (4:3). Phones: compact 2-up card. Desktop (1024 px+): the original sizing, 4 columns, 24 px gaps in a `max-w-7xl` container (cards ~286 px) on both the home page and the menu. Tablets (640-1023 px): framed cards in as many columns as fit (min 11.5 rem), so they stay about 185-260 px wide and never stretch. Constants in `components/product/grid.ts`.
 - **Hero:** headline, one button, one photo. Nothing is printed over the photo.
 - **Navigation:** Accueil, La carte, Suivi. Account, cart and language sit beside it.
 - **Menu page:** search plus one "Filtres" button. Category, preferences and sort live in a bottom sheet (phone) or side panel (desktop). Applied filters show as removable chips.
