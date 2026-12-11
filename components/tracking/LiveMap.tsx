@@ -157,7 +157,10 @@ export default function LiveMap({ restaurant, destination, courier, className, a
 
   return (
     <div className={cn("relative overflow-hidden bg-surface-container-high", className)} data-testid="tracking-map">
-      <div ref={container} className="absolute inset-0" />
+      {/* MapLibre forces `position: relative` on its element, so a sized wrapper does the positioning. */}
+      <div className="absolute inset-0">
+        <div ref={container} className="size-full" />
+      </div>
       <button
         type="button"
         aria-label="Recentrer la carte sur le trajet"

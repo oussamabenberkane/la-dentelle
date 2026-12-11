@@ -91,5 +91,10 @@ export default function PickerMap({ value, onPick, onUnavailable, apiKey }: { va
     if (fromMap.current !== `${lat},${lng}`) map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 16) });
   }, [lat, lng]);
 
-  return <div ref={container} className="absolute inset-0" />;
+  // MapLibre forces `position: relative` on its element, so a sized wrapper does the positioning.
+  return (
+    <div className="absolute inset-0">
+      <div ref={container} className="size-full" />
+    </div>
+  );
 }
