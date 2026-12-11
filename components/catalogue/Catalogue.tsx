@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { CatalogueDTO, CategoryId, LabelDTO, LabelId } from "@/lib/contracts/catalogue";
-import { DEFAULT_QUERY, filterProducts, isDefaultQuery, parseQuery, serializeQuery, SORTS, type CatalogueQuery, type SortId } from "@/lib/catalogue";
+import { filterProducts, isDefaultQuery, parseQuery, serializeQuery, SORTS, type CatalogueQuery, type SortId } from "@/lib/catalogue";
 import { TONE_DOT } from "@/lib/storefront/tones";
 import { useOnHide } from "@/lib/use-on-hide";
 import { Icon } from "@/components/ui/Icon";
@@ -205,7 +204,6 @@ export function Catalogue({ catalogue }: { catalogue: CatalogueDTO }) {
   const { query, setSearch, update, reset, setFocused } = useCatalogueQuery(catalogue);
   const results = useMemo(() => filterProducts(query, catalogue.products), [query, catalogue.products]);
   const quickLabels = catalogue.labels.slice(0, MOBILE_LABEL_STYLE.length);
-  const hasDrinks = catalogue.categories.some((c) => c.id === "boissons");
   const [filtersOpen, setFiltersOpen] = useState(false);
   useOnHide(() => setFiltersOpen(false));
   const activeCount = query.labels.length + (query.sort !== "popularite" ? 1 : 0);
@@ -237,7 +235,7 @@ export function Catalogue({ catalogue }: { catalogue: CatalogueDTO }) {
                 value={query.q}
                 onChange={setSearch}
                 onFocusChange={setFocused}
-                placeholder="Rechercher Rechta, Chorba, Makrout, Bourek..."
+                placeholder="Rechercher pizza, tacos, poutine..."
                 className="max-w-xl flex-1"
                 inputClassName="h-10 rounded-xl border border-outline-variant/40 text-body-md shadow-sm focus:border-primary-container focus:ring-1 focus:ring-primary-container/20"
               />
@@ -301,7 +299,7 @@ export function Catalogue({ catalogue }: { catalogue: CatalogueDTO }) {
           </button>
           <div className="flex min-w-0 flex-col items-center text-center">
             <span className="text-label-sm uppercase tracking-widest text-secondary">Sélection du Chef</span>
-            <h1 className="truncate text-headline-sm font-semibold text-primary">Carte Gastronomique</h1>
+            <h1 className="truncate text-headline-sm font-semibold text-primary">Notre carte</h1>
           </div>
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-secondary-fixed px-2 py-1 text-label-md text-on-secondary-fixed-variant shadow-sm">
             <span className="size-1.5 rounded-full bg-secondary" />
@@ -360,28 +358,6 @@ export function Catalogue({ catalogue }: { catalogue: CatalogueDTO }) {
           ))}
           {results.length === 0 && empty}
         </div>
-        {hasDrinks && (
-        <Link
-          href="/menu?categorie=boissons"
-          onClick={(e) => {
-            e.preventDefault();
-            update({ ...DEFAULT_QUERY, category: "boissons" });
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-          className="mt-4 flex items-center justify-between rounded-xl bg-gradient-to-r from-primary-container to-primary p-4 text-on-primary shadow-md"
-        >
-          <span className="flex min-w-0 items-center gap-2 pr-2">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary-fixed text-on-secondary-fixed shadow">
-              <Icon name="local_cafe" fill size={20} />
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-secondary-fixed">Rituel de Clôture</span>
-              <span className="truncate text-[15px] font-semibold">Thé à la Menthe &amp; Cherbet</span>
-            </span>
-          </span>
-          <span className="whitespace-nowrap rounded-full bg-white/20 px-3 py-1 text-[12px] font-semibold backdrop-blur-md">Voir les boissons</span>
-        </Link>
-        )}
       </div>
 
       <Sheet

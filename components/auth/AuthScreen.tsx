@@ -118,7 +118,7 @@ function Benefits() {
 }
 
 /** Shared split-card shell (desktop) / stacked screen (mobile). */
-export function AuthShell({ children, mobileTitle, mobileText, title, text, kicker = "Accès gastronome" }: { children: ReactNode; mobileTitle: string; mobileText: string; title: string; text: string; kicker?: string }) {
+export function AuthShell({ children, mobileTitle, mobileText, title, text, kicker = "Mon compte" }: { children: ReactNode; mobileTitle: string; mobileText: string; title: string; text: string; kicker?: string }) {
   return (
     <div className="flex min-h-dvh w-full items-center justify-center md:p-8 lg:p-12">
       <div className="grid w-full max-w-[1500px] grid-cols-1 overflow-hidden md:min-h-[760px] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:rounded-3xl md:bg-surface-container-lowest md:shadow-float">
@@ -128,12 +128,12 @@ export function AuthShell({ children, mobileTitle, mobileText, title, text, kick
           <div className="absolute inset-0 bg-gradient-to-b from-primary-container/80 via-primary-container/70 to-primary/95" />
           <div className="relative">
             <span className="inline-flex items-center gap-2 rounded-full bg-primary/60 px-4 py-2 text-label-md uppercase tracking-[0.12em] text-primary-fixed backdrop-blur">
-              <Icon name="verified" size={18} className="text-secondary-container" /> Maison fondée à Alger
+              <Icon name="verified" size={18} className="text-secondary-container" /> Restaurant à Béjaïa
             </span>
             <div className="mt-10 flex items-center gap-5">
               <Image src="/images/logo.jpg" alt="La Dentelle" width={76} height={76} className="size-[76px] rounded-full shadow-lg ring-2 ring-secondary-container/40" />
               <div>
-                <span className="text-label-md uppercase tracking-[0.2em] text-secondary-container">Restaurant étoilé</span>
+                <span className="text-label-md uppercase tracking-[0.2em] text-secondary-container">Restaurant</span>
                 <p className="text-headline-lg font-semibold leading-tight">La Dentelle</p>
               </div>
             </div>
@@ -141,18 +141,18 @@ export function AuthShell({ children, mobileTitle, mobileText, title, text, kick
           <div className="relative">
             <span className="mb-6 block h-1 w-14 rounded-full bg-secondary-container" />
             <blockquote className="max-w-lg text-headline-md font-semibold leading-snug">
-              “L&apos;Excellence Gastronomique Algérienne réinventée sous le prisme de la haute précision culinaire.”
+              “Goûtez l&apos;élégance, vivez La Dentelle.”
             </blockquote>
-            <p className="mt-3 text-body-md text-white/75">Constantine • Alger • Oran • Mascara</p>
+            <p className="mt-3 text-body-md text-white/75">Edimco, en face de BNP Paribas</p>
           </div>
           <div className="relative grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl bg-primary/40 p-5 backdrop-blur-sm">
             <span className="flex items-center gap-2 text-label-lg">
-              <Icon name="workspace_premium" size={20} className="text-secondary-container" /> Cuisine du terroir
+              <Icon name="restaurant" size={20} className="text-secondary-container" /> Salle familiale
             </span>
             <span className="flex items-center gap-2 text-label-lg">
-              <Icon name="concierge" size={20} className="text-secondary-container" /> Conciergerie 7j/7
+              <Icon name="electric_moped" size={20} className="text-secondary-container" /> Livraison
             </span>
-            <p className="col-span-2 text-body-sm text-white/75">Réservations de tables d&apos;exception, salons privés et commandes gastronomiques à emporter.</p>
+            <p className="col-span-2 text-body-sm text-white/75">Sur place, à emporter ou livré chez vous. Réservations ouvertes pour vos anniversaires et événements.</p>
           </div>
         </aside>
 
@@ -160,7 +160,7 @@ export function AuthShell({ children, mobileTitle, mobileText, title, text, kick
         <div className="flex min-w-0 flex-col px-4 pb-10 pt-6 xs:px-5 md:px-12 md:py-12">
           <div className="mb-6 flex items-center justify-between md:hidden">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-fixed/60 px-3 py-1.5 text-label-md uppercase text-on-secondary-fixed-variant">
-              <Icon name="hotel_class" size={18} /> Maison fondée à Alger
+              <Icon name="hotel_class" size={18} /> Restaurant à Béjaïa
             </span>
             <Link href="/menu" className="-my-3 -mr-2 flex items-center py-3 pl-3 pr-2 text-label-lg text-primary">
               Passer <Icon name="chevron_right" size={18} />
@@ -206,7 +206,7 @@ export function AuthShell({ children, mobileTitle, mobileText, title, text, kick
                 </span>
               </span>
               <span className="flex items-center gap-1.5 text-label-md text-on-surface">
-                <span className="size-2 rounded-full bg-primary-container" /> Service 7j/7
+                <span className="size-2 rounded-full bg-primary-container" /> Samedi à jeudi, 10h à minuit
               </span>
             </div>
           </div>
@@ -264,14 +264,14 @@ export function AuthScreen({ googleEnabled }: { googleEnabled: boolean }) {
   const signup = mode === "signup" && !forgot;
   return (
     <AuthShell
-      mobileTitle={forgot ? "Mot de passe oublié" : signup ? "Rejoignez La Maison" : "Bienvenue à La Maison"}
-      mobileText="L'excellence gastronomique algérienne réinventée sous le prisme de la haute précision culinaire."
+      mobileTitle={forgot ? "Mot de passe oublié" : signup ? "Rejoignez-nous" : "Bienvenue"}
+      mobileText="Goûtez l'élégance, vivez La Dentelle."
       title={forgot ? "Mot de passe oublié" : signup ? "Créer votre compte" : "Bienvenue"}
       text={
         forgot
           ? "Recevez un lien pour choisir un nouveau mot de passe."
           : signup
-            ? "Enregistrez vos adresses à Alger et commandez en deux gestes."
+            ? "Enregistrez vos adresses et commandez en deux gestes."
             : "Connectez-vous pour gérer vos commandes, vos adresses et suivre votre livreur."
       }
     >

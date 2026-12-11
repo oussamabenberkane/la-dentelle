@@ -1,13 +1,11 @@
 /**
  * The seed itself (the CLI and its flags are in index.ts): deterministic and idempotent, it
- * reproduces today's mock data. It inserts what is missing and never overwrites or deletes existing rows.
+ * loads the restaurant's real menu plus demo accounts and orders. It inserts what is missing and never overwrites or deletes existing rows.
  *
  * Every row has a deterministic id (`seedUuid`, fixed slugs or fixed order numbers) and is inserted
  * with ON CONFLICT DO NOTHING, so running it twice changes nothing. The only exceptions: the demo
  * customer's password hash (re-hashed so the demo password always works) and the owner's staff
  * role. Everything runs in one transaction.
- *
- * ASSUMPTIONS the owner should review (marked in db/seed/data/settings.ts): opening hours.
  *
  * Does not import `lib/data/*` (deleted in wave 4) nor `lib/server/*` (`server-only` throws in tsx).
  */
@@ -53,7 +51,7 @@ export interface SeedOptions {
   log: (msg: string) => void;
 }
 
-async function seedCatalogue(tx: SeedTx) {
+export async function seedCatalogue(tx: SeedTx) {
   await tx
     .insert(categories)
     .values(CATEGORIES.map((c, i) => ({ ...c, sort: i })))
@@ -82,21 +80,13 @@ async function seedCatalogue(tx: SeedTx) {
         shortName: p.shortName,
         categoryId: p.category,
         price: p.price,
-        subtitle: p.subtitle,
+        sizes: p.sizes,
         description: p.description,
-        story: p.story,
+        story: p.description,
         badge: p.badge ?? null,
-        origin: p.origin,
-        locality: p.locality,
-        pairing: p.pairing,
-        unit: p.unit ?? null,
-        tags: p.tags,
         popularityBaseline: p.popularityBaseline,
         images: p.images,
-        icon: p.icon ?? null,
-        ingredients: p.ingredients,
-        allergens: p.allergens,
-        serves: p.serves,
+        icon: p.icon,
         availability: "available" as const,
         sort: i,
       })),
@@ -113,7 +103,7 @@ async function seedCatalogue(tx: SeedTx) {
     .onConflictDoNothing();
 }
 
-async function seedSettings(tx: SeedTx) {
+export async function seedSettings(tx: SeedTx) {
   await tx
     .insert(settings)
     .values({
@@ -133,7 +123,7 @@ async function seedSettings(tx: SeedTx) {
     .onConflictDoNothing();
 }
 
-async function seedContent(tx: SeedTx) {
+export async function seedContent(tx: SeedTx) {
   await tx
     .insert(heroSlides)
     .values(
@@ -142,8 +132,8 @@ async function seedContent(tx: SeedTx) {
         ...s,
         secondaryCtaLabel: "secondaryCtaLabel" in s ? s.secondaryCtaLabel : null,
         secondaryCtaHref: "secondaryCtaHref" in s ? s.secondaryCtaHref : null,
-        noteIcon: "noteIcon" in s ? s.noteIcon : null,
-        noteLabel: "noteLabel" in s ? s.noteLabel : null,
+        noteIcon: null,
+        noteLabel: null,
         sort: i,
         active: true,
       })),
@@ -161,10 +151,10 @@ async function seedContent(tx: SeedTx) {
         kickerTone: s.kickerTone,
         title: s.title,
         text: s.text,
-        metaIcon: "metaIcon" in s ? s.metaIcon : null,
-        metaText: "metaText" in s ? s.metaText : null,
+        metaIcon: null,
+        metaText: null,
         asideText: s.asideText,
-        asideHref: "asideHref" in s ? s.asideHref : null,
+        asideHref: s.asideHref,
         sort: i,
         active: true,
       })),

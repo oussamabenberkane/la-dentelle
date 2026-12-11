@@ -64,6 +64,7 @@ function comparableProduct(
     shortName: string;
     categoryId: string;
     price: number;
+    sizes: { id: string; label: string; price: number }[];
     subtitle: string;
     description: string;
     story: string;
@@ -106,7 +107,8 @@ export async function upsertProduct(input: ProductInput): Promise<ActionResult<{
       name: data.name,
       shortName: data.shortName,
       categoryId: data.categoryId,
-      price: data.price,
+      price: data.sizes.length > 0 ? Math.min(...data.sizes.map((s) => s.price)) : data.price,
+      sizes: data.sizes,
       subtitle: data.subtitle,
       description: data.description,
       story: data.story,

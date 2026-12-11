@@ -23,11 +23,11 @@ const symbols = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "La Dentelle · Gastronomie & Street Food Algérienne",
-    template: "%s · La Dentelle Alger",
+    default: "La Dentelle · Restaurant à Béjaïa",
+    template: "%s · La Dentelle Béjaïa",
   },
   description:
-    "Haute gastronomie algérienne livrée à Alger : rechta, couscous constantinois, tajines, matlouh artisanal et pâtisseries de la Casbah. Paiement en espèces à la livraison.",
+    "Pizzas, tacos, burgers et poutines à Béjaïa, sur place, à emporter ou en livraison. Paiement en espèces à la livraison.",
   icons: { icon: "/favicon.ico" },
 };
 

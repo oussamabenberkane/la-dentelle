@@ -7,7 +7,7 @@ import { PageTransition } from "@/components/layout/PageTransition";
 
 export const metadata: Metadata = {
   title: "Connexion",
-  description: "Connectez-vous à votre espace gourmet La Dentelle pour commander et suivre vos livraisons à Alger.",
+  description: "Connectez-vous à votre compte La Dentelle pour commander et suivre vos livraisons à Béjaïa.",
 };
 
 /** Reads the environment at request time so the Google button follows the deployed credentials. */

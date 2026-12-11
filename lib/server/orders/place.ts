@@ -120,6 +120,7 @@ export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerVi
           orderId,
           productSlug: l.slug,
           name: l.name,
+          size: l.size ?? null,
           unitPrice: l.unitPrice,
           quantity: l.quantity,
           image: l.image,

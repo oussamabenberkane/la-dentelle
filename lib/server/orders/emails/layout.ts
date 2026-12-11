@@ -65,7 +65,7 @@ export function layout(opts: { preheader: string; title: string; body: string; r
 <h1 style="margin:0 0 16px;font-size:22px;line-height:28px;color:${C.text}">${esc(opts.title)}</h1>
 ${opts.body}
 </td></tr>
-<tr><td style="padding:16px 4px;font-size:13px;line-height:19px;color:${C.muted}">La Dentelle, Hydra, Alger. Paiement en espèces à la livraison.${phone}</td></tr>
+<tr><td style="padding:16px 4px;font-size:13px;line-height:19px;color:${C.muted}">La Dentelle, Edimco, Béjaïa. Paiement en espèces à la livraison.${phone}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 

@@ -21,8 +21,7 @@ export function SiteFooter({ settings }: { settings: StorefrontSettingsDTO }) {
               <span className="text-headline-sm font-bold uppercase tracking-tight text-on-primary">{restaurant.name}</span>
             </div>
             <p className="max-w-sm text-body-md text-on-primary/70">
-              L&apos;excellence de la haute gastronomie algérienne réinventée au cœur d&apos;Alger. Produits d&apos;exception du terroir,
-              safran de Tizi Ouzou, huiles d&apos;olive de Kabylie et agneaux confits des hauts plateaux livrés avec un soin méticuleux.
+              Restaurant à Béjaïa avec salle familiale. Sur place, à emporter ou livré chez vous.
             </p>
             <p className="max-w-sm text-body-sm text-on-primary/70">{restaurant.address}</p>
           </div>
@@ -41,7 +40,7 @@ export function SiteFooter({ settings }: { settings: StorefrontSettingsDTO }) {
               <p className="text-body-md text-on-primary/70">Horaires communiqués par téléphone.</p>
             )}
             <p className="mt-4 text-body-sm text-on-primary/70">
-              Salons privés &amp; réceptions sur réservation :{" "}
+              Anniversaires et événements sur réservation :{" "}
               <a href={telHref(restaurant.conciergePhone ?? restaurant.phone)} className="font-bold text-on-primary underline-offset-2 hover:underline">
                 {restaurant.conciergePhone ?? restaurant.phone}
               </a>
@@ -49,7 +48,7 @@ export function SiteFooter({ settings }: { settings: StorefrontSettingsDTO }) {
           </div>
         </div>
         <div className="flex flex-col items-center justify-between gap-4 border-t border-on-primary/15 pt-8 text-label-md text-on-primary/70 lg:flex-row">
-          <p>© 2026 {restaurant.name} Alger. Tous droits réservés. Maison de Haute Gastronomie Algérienne.</p>
+          <p>© 2026 {restaurant.name} Béjaïa. Tous droits réservés.</p>
           <div className="flex flex-wrap items-center justify-center gap-6 font-medium">
             <Link className="hover:text-on-primary" href="/menu">
               La carte

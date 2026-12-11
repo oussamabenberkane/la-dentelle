@@ -1,14 +1,14 @@
-/** Map points of the demo addresses. */
+/** Map points of the demo addresses (Béjaïa). */
 export const PLACES = {
-  hydra: { area: "Hydra", lat: 36.757, lng: 3.071 },
-  "el-biar": { area: "El Biar", lat: 36.767, lng: 3.033 },
-  "alger-centre": { area: "Alger Centre", lat: 36.773, lng: 3.06 },
-  "ben-aknoun": { area: "Ben Aknoun", lat: 36.756, lng: 3.012 },
+  edimco: { area: "Edimco", lat: 36.7478, lng: 5.0532 },
+  ihaddaden: { area: "Ihaddaden", lat: 36.7442, lng: 5.0405 },
+  "centre-ville": { area: "Centre-ville", lat: 36.7525, lng: 5.0745 },
+  "sidi-ahmed": { area: "Sidi Ahmed", lat: 36.7395, lng: 5.0425 },
 } as const;
 
 export type PlaceId = keyof typeof PLACES;
 
-export const DELIVERY_FEE = 600;
+export const DELIVERY_FEE = 300;
 
-/** Restaurant departure point (`ATELIER` in lib/tracking.ts). */
-export const RESTAURANT_POINT = { lat: 36.731, lng: 3.016 } as const;
+/** The restaurant (plus code P2WX+5VP, Bd Krim Belkacem). */
+export const RESTAURANT_POINT = { lat: 36.7455, lng: 5.0497 } as const;

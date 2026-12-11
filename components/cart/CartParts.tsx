@@ -14,8 +14,8 @@ import { toast } from "@/components/ui/Toast";
 import { ProductImage } from "@/components/product/ProductImage";
 
 function remove(line: CartLine) {
-  removeFromCart(line.product.slug);
-  toast({ title: "Article retiré", description: line.product.name, icon: "delete", tone: "info" });
+  removeFromCart(line.key);
+  toast({ title: "Article retiré", description: line.name, icon: "delete", tone: "info" });
 }
 
 /** Why a line cannot be ordered right now (null = fine). Server status wins; the catalogue flag covers the gap before the first quote. */
@@ -37,17 +37,17 @@ function LineTotal({ quoteLine, pending }: { quoteLine?: QuoteLineDTO; pending: 
 /** Editable cart line. `compact` = checkout-mobile row, default = desktop card. Amounts are the server's (`quoteLine`). */
 export function CartLineRow({ line, quoteLine, pending = false, compact }: { line: CartLine; quoteLine?: QuoteLineDTO; pending?: boolean; compact?: boolean }) {
   const { product, quantity } = line;
-  const onQty = (q: number) => (q < 1 ? remove(line) : setCartQuantity(product.slug, q));
+  const onQty = (q: number) => (q < 1 ? remove(line) : setCartQuantity(line.key, q));
   const problem = lineProblem(line, quoteLine);
 
   if (compact) {
     return (
       <div data-testid="cart-line" className={cn("flex items-center gap-3 rounded-2xl bg-surface-container-lowest p-3 shadow-card", problem && "ring-1 ring-tertiary-container/40")}>
-        <Link href={`/menu/${product.slug}`} aria-label={product.name} className="relative size-16 shrink-0 overflow-hidden rounded-xl">
+        <Link href={`/menu/${product.slug}`} aria-label={line.name} className="relative size-16 shrink-0 overflow-hidden rounded-xl">
           <ProductImage product={product} sizes="64px" imgClassName={problem ? "grayscale-[0.6]" : undefined} />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-label-lg text-on-surface">{product.name}</p>
+          <p className="truncate text-label-lg text-on-surface">{line.name}</p>
           <div className="text-label-md font-bold text-primary">
             <LineTotal quoteLine={quoteLine} pending={pending} />
           </div>
@@ -61,11 +61,11 @@ export function CartLineRow({ line, quoteLine, pending = false, compact }: { lin
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           {problem ? (
-            <button type="button" onClick={() => remove(line)} aria-label={`Retirer ${product.name} du panier`} className="flex h-9 items-center gap-1 rounded-full bg-tertiary-fixed px-3 text-label-md font-bold text-on-tertiary-fixed-variant">
+            <button type="button" onClick={() => remove(line)} aria-label={`Retirer ${line.name} du panier`} className="flex h-9 items-center gap-1 rounded-full bg-tertiary-fixed px-3 text-label-md font-bold text-on-tertiary-fixed-variant">
               <Icon name="delete" size={16} /> Retirer
             </button>
           ) : (
-            <QuantitySelector value={quantity} onChange={onQty} min={0} max={MAX_QUANTITY} size="sm" label={`Quantité de ${product.name}`} />
+            <QuantitySelector value={quantity} onChange={onQty} min={0} max={MAX_QUANTITY} size="sm" label={`Quantité de ${line.name}`} />
           )}
         </div>
       </div>
@@ -74,7 +74,7 @@ export function CartLineRow({ line, quoteLine, pending = false, compact }: { lin
 
   return (
     <div data-testid="cart-line" className={cn("flex gap-5 rounded-2xl bg-surface-container-lowest p-4 shadow-card", problem && "ring-1 ring-tertiary-container/40")}>
-      <Link href={`/menu/${product.slug}`} aria-label={product.name} className="relative aspect-[4/3] w-36 shrink-0 overflow-hidden rounded-xl">
+      <Link href={`/menu/${product.slug}`} aria-label={line.name} className="relative aspect-[4/3] w-36 shrink-0 overflow-hidden rounded-xl">
         <ProductImage product={product} sizes="144px" imgClassName={cn("transition-transform duration-500 hover:scale-105", problem && "grayscale-[0.6]")} />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
@@ -82,10 +82,11 @@ export function CartLineRow({ line, quoteLine, pending = false, compact }: { lin
           <div className="min-w-0">
             <span className="text-label-sm uppercase tracking-wider text-secondary">{product.origin}</span>
             <Link href={`/menu/${product.slug}`} className="block text-headline-sm text-primary hover:text-primary-container">
-              {product.name}
+              {line.name}
             </Link>
             <p className="text-body-sm text-on-surface-variant">
-              {formatPrice(quoteLine?.unitPrice ?? product.price)} / {product.unit ?? "portion"} · {product.pairing}
+              {formatPrice(quoteLine?.unitPrice ?? line.unitPrice)} / {product.unit ?? "portion"}
+              {product.pairing && ` · ${product.pairing}`}
             </p>
           </div>
           <span className="text-headline-sm font-bold text-primary">
@@ -98,11 +99,11 @@ export function CartLineRow({ line, quoteLine, pending = false, compact }: { lin
           </p>
         )}
         <div className="flex items-center justify-between gap-3">
-          {problem ? <span /> : <QuantitySelector value={quantity} onChange={onQty} min={0} max={MAX_QUANTITY} label={`Quantité de ${product.name}`} />}
+          {problem ? <span /> : <QuantitySelector value={quantity} onChange={onQty} min={0} max={MAX_QUANTITY} label={`Quantité de ${line.name}`} />}
           <button
             type="button"
             onClick={() => remove(line)}
-            aria-label={`Retirer ${product.name} du panier`}
+            aria-label={`Retirer ${line.name} du panier`}
             className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-label-md text-on-surface-variant transition-colors hover:bg-error-container/50 hover:text-error"
           >
             <Icon name="delete" size={18} /> Retirer

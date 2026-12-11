@@ -30,6 +30,7 @@ interface FormState {
   shortName: string;
   categoryId: string;
   price: number | null;
+  sizes: { id: string; label: string; price: number | null }[];
   subtitle: string;
   description: string;
   story: string;
@@ -54,6 +55,7 @@ const EMPTY: FormState = {
   shortName: "",
   categoryId: "",
   price: null,
+  sizes: [],
   subtitle: "",
   description: "",
   story: "",
@@ -79,6 +81,7 @@ function fromProduct(p: ProductAdminDTO): FormState {
     shortName: p.shortName,
     categoryId: p.category,
     price: p.price,
+    sizes: p.sizes,
     subtitle: p.subtitle,
     description: p.description,
     story: p.story,
@@ -120,7 +123,7 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
     return (
       <>
         <PageHeader title="Nouveau plat" back={<BackLink href="/admin/carte">Carte</BackLink>} />
-        <EmptyState icon="label" title="Créez d'abord une catégorie" description="Chaque plat appartient à une catégorie (Entrées, Plats, Douceurs…)." action={<BtnLink href="/admin/categories" variant="primary" icon="add">Créer une catégorie</BtnLink>} />
+        <EmptyState icon="label" title="Créez d'abord une catégorie" description="Chaque plat appartient à une catégorie (Pizzas, Tacos, Burgers…)." action={<BtnLink href="/admin/categories" variant="primary" icon="add">Créer une catégorie</BtnLink>} />
       </>
     );
   }
@@ -132,7 +135,8 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
       name: form.name,
       shortName: form.shortName || form.name.slice(0, 40),
       categoryId: form.categoryId,
-      price: form.price ?? Number.NaN,
+      price: form.sizes.length > 0 ? Math.min(...form.sizes.map((s) => s.price ?? 0)) : (form.price ?? Number.NaN),
+      sizes: form.sizes.map((s) => ({ id: s.id || slugify(s.label), label: s.label, price: s.price ?? 0 })),
       subtitle: form.subtitle,
       description: form.description,
       story: form.story,
@@ -171,6 +175,7 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
   };
 
   const archived = Boolean(product?.archivedAt);
+  const setSize = (i: number, patch: Partial<FormState["sizes"][number]>) => set("sizes", form.sizes.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const setTag = (i: number, patch: Partial<FormState["tags"][number]>) => set("tags", form.tags.map((t, j) => (j === i ? { ...t, ...patch } : t)));
 
   return (
@@ -235,10 +240,28 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
                       }}
                     />
                     <SelectField label="Catégorie" required value={form.categoryId} error={err("categoryId")} onChange={(e) => set("categoryId", e.target.value)} options={categories.map((c) => ({ value: c.id, label: c.name }))} />
-                    <NumberField label="Prix" required suffix="DA" min={0} max={1_000_000} value={form.price} onChange={(v) => set("price", v)} error={err("price")} />
+                    {form.sizes.length === 0 && <NumberField label="Prix" required suffix="DA" min={0} max={1_000_000} value={form.price} onChange={(v) => set("price", v)} error={err("price")} />}
                     <InputField label="Sous-titre" value={form.subtitle} maxLength={80} error={err("subtitle")} hint="Une ligne sous le nom." onChange={(e) => set("subtitle", e.target.value)} containerClassName="md:col-span-2" />
                     <TextAreaField label="Description" rows={3} maxLength={600} value={form.description} error={err("description")} onChange={(e) => set("description", e.target.value)} containerClassName="md:col-span-2" hint={`${form.description.length} sur 600 caractères`} />
                     <TextAreaField label="Histoire du plat" rows={4} maxLength={2000} value={form.story} error={err("story")} onChange={(e) => set("story", e.target.value)} containerClassName="md:col-span-2" hint="Texte plus long affiché sur la fiche du plat." />
+                  </div>
+                </Panel>
+
+                <Panel title="Tailles" description="Pour un plat vendu en plusieurs tailles, chacune avec son prix. Sans taille, le prix unique s'applique.">
+                  <div className="space-y-2">
+                    {form.sizes.map((s, i) => (
+                      <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-start gap-2">
+                        <InputField label={`Taille ${i + 1}`} placeholder="Ex. XL" value={s.label} maxLength={20} error={err(`sizes.${i}.label`) ?? err(`sizes.${i}.id`)} onChange={(e) => setSize(i, { label: e.target.value })} />
+                        <NumberField label="Prix" suffix="DA" min={0} max={1_000_000} value={s.price} onChange={(v) => setSize(i, { price: v })} error={err(`sizes.${i}.price`)} />
+                        <IconBtn icon="delete" variant="danger" label={`Retirer la taille ${i + 1}`} onClick={() => set("sizes", form.sizes.filter((_, j) => j !== i))} />
+                      </div>
+                    ))}
+                    {err("sizes") && <p role="alert" className="text-body-sm text-error">{err("sizes")}</p>}
+                    {form.sizes.length < 6 && (
+                      <Btn size="sm" icon="add" onClick={() => set("sizes", [...form.sizes, { id: "", label: "", price: null }])}>
+                        Ajouter une taille
+                      </Btn>
+                    )}
                   </div>
                 </Panel>
 

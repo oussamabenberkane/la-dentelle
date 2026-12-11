@@ -59,7 +59,7 @@ function StaticMap({ restaurant, destination, courier, className, notice }: Trac
           top: `calc(50cqh - max(100cqw, 100cqh) * ${zoom} * ${cy})`,
         }}
       >
-        <Image src="/images/map-alger.png" alt="Carte d'Alger" fill sizes="900px" className="object-cover opacity-90 saturate-[0.85]" loading="eager" />
+        <Image src="/images/map-bejaia.png" alt="Carte de Béjaïa" fill sizes="900px" className="object-cover opacity-90 saturate-[0.85]" loading="eager" />
         <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden>
           <path d={`M${pct(a.x)} ${pct(a.y)} L${pct(d.x)} ${pct(d.y)}`} fill="none" stroke={ROUTE_REMAINING} strokeWidth={0.9} strokeDasharray="1.6 1.2" strokeLinecap="round" />
         </svg>

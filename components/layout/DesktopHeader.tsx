@@ -21,7 +21,7 @@ export function BrandMark({ compact = false, className }: { compact?: boolean; c
       <span className="flex flex-col">
         <span className="text-headline-sm font-bold uppercase leading-none tracking-tight text-primary">La Dentelle</span>
         {!compact && (
-          <span className="mt-1 text-label-sm uppercase tracking-[0.14em] text-on-surface-variant">Gastronomie algérienne</span>
+          <span className="mt-1 text-label-sm uppercase tracking-[0.14em] text-on-surface-variant">Restaurant à Béjaïa</span>
         )}
         <span className="sr-only">, accueil</span>
       </span>
@@ -102,7 +102,7 @@ export function DesktopHeader() {
           </Link>
           <div className="hidden items-center gap-2 px-1 2xl:flex">
             <span className="size-2 animate-pulse rounded-full bg-primary-container" />
-            <span className="text-label-md font-medium text-on-surface-variant">Livraison Alger &amp; Environs</span>
+            <span className="text-label-md font-medium text-on-surface-variant">Livraison à Béjaïa</span>
           </div>
           <Link
             href="/panier"

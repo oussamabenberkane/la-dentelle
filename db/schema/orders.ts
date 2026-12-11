@@ -96,6 +96,8 @@ export const orderLines = pgTable(
     /** Snapshot (no FK): the line survives product edits and archiving. */
     productSlug: text("product_slug").notNull(),
     name: text("name").notNull(),
+    /** Size id picked, for sized dishes (the label is already part of `name`). */
+    size: text("size"),
     /** Unit price in DA at placement. */
     unitPrice: integer("unit_price").notNull(),
     quantity: integer("quantity").notNull(),

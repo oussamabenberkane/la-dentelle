@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { addToCart } from "@/lib/store/actions";
@@ -11,6 +12,8 @@ import { toast } from "@/components/ui/Toast";
 interface DishRef {
   slug: string;
   name: string;
+  /** Non-empty: the button sends to the dish page to pick a size. */
+  sizes?: { id: string }[];
   /** `sold_out_today` (or `hidden`) disables the add button. Missing = available. */
   availability?: "available" | "sold_out_today" | "hidden";
 }
@@ -19,12 +22,13 @@ export const isSoldOut = (p: Pick<DishRef, "availability">) => p.availability !=
 
 /** Adds to cart and shows confirmation feedback (toast + inline check). */
 export function useAddToCart() {
-  return (product: Pick<DishRef, "slug" | "name">, quantity = 1) => {
-    addToCart(product.slug, quantity);
+  return (product: Pick<DishRef, "slug" | "name">, quantity = 1, size?: { id: string; label: string }) => {
+    addToCart(product.slug, quantity, size?.id);
+    const name = size ? `${product.name} (${size.label})` : product.name;
     const count = getState().cart.reduce((n, i) => n + i.quantity, 0);
     toast({
-      title: quantity > 1 ? `${quantity} × ${product.name} ajoutés` : "Article ajouté au panier !",
-      description: `${product.name} · ${count} article${count > 1 ? "s" : ""} dans votre panier`,
+      title: quantity > 1 ? `${quantity} × ${name} ajoutés` : "Article ajouté au panier !",
+      description: `${name} · ${count} article${count > 1 ? "s" : ""} dans votre panier`,
       icon: "check",
       action: { label: "Panier", href: "/panier" },
     });
@@ -65,6 +69,25 @@ export function AddToCartButton({
   const timer = useRef<ReturnType<typeof setTimeout>>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
   const soldOut = isSoldOut(product);
+
+  if (!soldOut && product.sizes?.length) {
+    return (
+      <Link
+        href={`/menu/${product.slug}`}
+        aria-label={`Choisir la taille de ${product.name}`}
+        className={cn(
+          "relative z-10 inline-flex shrink-0 items-center justify-center font-bold whitespace-nowrap text-on-primary shadow-sm transition-[background-color,transform] active:scale-95",
+          tone === "solid" ? "bg-primary hover:bg-primary-container" : "bg-primary-container hover:bg-primary",
+          shape === "pill" ? "rounded-full" : "rounded-xl",
+          SIZE[size],
+          className,
+        )}
+      >
+        <Icon name={icon} size={size === "xs" ? 15 : 18} />
+        <span>Choisir</span>
+      </Link>
+    );
+  }
 
   return (
     <button

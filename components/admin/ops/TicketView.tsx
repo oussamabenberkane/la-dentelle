@@ -17,7 +17,7 @@ export function Ticket({ order }: { order: AdminOrderDetailDTO }) {
     <div className="ops-ticket" data-testid="ticket">
       <div className="tk-center">
         <div className="tk-brand">LA DENTELLE</div>
-        <div className="tk-small">Hydra, Alger</div>
+        <div className="tk-small">Edimco, Béjaïa</div>
       </div>
       <hr className="tk-rule" />
       <div className="tk-center">

@@ -46,7 +46,7 @@ function RibbonPanel({ ribbon }: { ribbon: HomeContentDTO["ribbon"] }) {
   return (
     <Panel title="Bandeau d'offre" description="La ligne affichée en haut de l'accueil.">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[12rem_1fr]">
-        <InputField label="Étiquette" value={f.tag} maxLength={30} placeholder="Offre Alger" error={a.fieldErrors.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} />
+        <InputField label="Étiquette" value={f.tag} maxLength={30} placeholder="Nouveau" error={a.fieldErrors.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} />
         <InputField label="Texte" required value={f.text} maxLength={200} error={a.fieldErrors.text} onChange={(e) => setF({ ...f, text: e.target.value })} />
       </div>
       <Switch className="mt-4 max-w-md" checked={f.active} onChange={(v) => setF({ ...f, active: v })} label="Afficher le bandeau" description={f.active ? "Visible sur l'accueil." : "Masqué."} />

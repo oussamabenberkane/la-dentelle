@@ -41,7 +41,7 @@ export function reorder(order: Pick<OrderDTO, "id" | "lines">, available: Readon
   let added = 0;
   for (const l of order.lines) {
     if (available.has(l.slug)) {
-      addToCart(l.slug, l.quantity);
+      addToCart(l.slug, l.quantity, l.size);
       added += l.quantity;
     }
   }
@@ -105,7 +105,7 @@ export function ActiveOrderCard({ order }: { order: OrderSummaryDTO }) {
         <span className="text-headline-sm font-semibold text-primary">{formatPrice(order.total)}</span>
       </div>
       <div className="mb-1.5 flex justify-between text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-        <span>Cuisines d&apos;Hydra</span>
+        <span>Notre cuisine</span>
         <span>En route ({order.area || "livraison"})</span>
         <span>Dégustation</span>
       </div>

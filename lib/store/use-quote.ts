@@ -27,7 +27,7 @@ export function useQuote({ lines, enabled = true }: Args) {
 
   const input = useMemo(
     () => ({
-      lines: lines.map((l) => ({ slug: l.slug, quantity: l.quantity })),
+      lines: lines.map((l) => ({ slug: l.slug, size: l.size, quantity: l.quantity })),
     }),
     [lines],
   );

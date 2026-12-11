@@ -1,4 +1,4 @@
-/** Browser-side MapTiler geocoding (address search and reverse lookup), biased to Algiers. */
+/** Browser-side MapTiler geocoding (address search and reverse lookup), biased to Béjaïa. */
 
 export interface Place {
   /** Full line shown in the search results. */
@@ -12,7 +12,7 @@ export interface Place {
 }
 
 export const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY ?? "";
-export const ALGIERS_CENTER = { lat: 36.752, lng: 3.042 };
+export const CITY_CENTER = { lat: 36.752, lng: 5.056 };
 
 interface Feature {
   id: string;
@@ -49,7 +49,7 @@ async function request(path: string, params: Record<string, string>, signal?: Ab
 }
 
 export const searchPlaces = (text: string, signal: AbortSignal) =>
-  request(encodeURIComponent(text), { country: "dz", proximity: `${ALGIERS_CENTER.lng},${ALGIERS_CENTER.lat}`, limit: "5" }, signal);
+  request(encodeURIComponent(text), { country: "dz", proximity: `${CITY_CENTER.lng},${CITY_CENTER.lat}`, limit: "5" }, signal);
 
 /** What is at this point. Null when nothing is found or the service is unreachable: the pin stays valid. */
 export async function reverseGeocode(lat: number, lng: number): Promise<Place | null> {

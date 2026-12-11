@@ -13,6 +13,7 @@ import { clearCart } from "@/lib/store/actions";
 import { rememberGuestOrder } from "@/lib/store/guest-orders";
 import { useCart } from "@/lib/store/hooks";
 import { useAppState, useHydrated } from "@/lib/store/store";
+import { lineKey } from "@/lib/store/actions";
 import { useQuote } from "@/lib/store/use-quote";
 import { useOnHide } from "@/lib/use-on-hide";
 import { telHref } from "@/lib/storefront/phone-links";
@@ -141,7 +142,7 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
 
   const { quote, pending, error: quoteError, refetch } = useQuote({ lines: items });
   const eta = quote ? formatEta(quote.eta.min, quote.eta.max) : null;
-  const lineProblems = cart.lines.filter((l) => lineProblem(l, quote?.lines.find((q) => q.slug === l.product.slug)) !== null);
+  const lineProblems = cart.lines.filter((l) => lineProblem(l, quote?.lines.find((q) => lineKey(q) === l.key)) !== null);
   const ordering = quote?.ordering;
   const closed = !!ordering && ordering.state !== "open";
   const blockedReason = closed ? (ordering?.message ?? "Le restaurant n'accepte pas de commande pour le moment.") : lineProblems.length > 0 ? "Retirez les plats épuisés pour confirmer." : null;
@@ -337,7 +338,7 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
           {/* Mobile: editable items (checkout-mobile) */}
           <div className="flex flex-col gap-3 md:hidden">
             {cart.lines.map((l) => (
-              <CartLineRow key={l.product.slug} line={l} quoteLine={quote?.lines.find((q) => q.slug === l.product.slug)} pending={pending} compact />
+              <CartLineRow key={l.key} line={l} quoteLine={quote?.lines.find((q) => lineKey(q) === l.key)} pending={pending} compact />
             ))}
           </div>
 
@@ -382,7 +383,7 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
           <Section
             step={2}
             icon="location_on"
-            title="Adresse de livraison à Alger"
+            title="Adresse de livraison"
             subtitle="Livraison directe à votre domicile ou bureau"
           >
             {profile && profile.addresses.length > 0 && (
@@ -465,7 +466,7 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
                 <div className="flex-1">
                   <span className="text-label-md font-bold text-primary">{eta ? `Livraison en ${eta}` : "Livraison"}</span>
                   <p className="text-body-sm text-on-surface-variant">
-                    Préparation immédiate en cuisine et départ direct de notre atelier d&apos;Hydra.
+                    Préparation immédiate en cuisine et départ direct de notre restaurant d&apos;Edimco.
                   </p>
                 </div>
               </div>
@@ -534,22 +535,23 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
             </div>
             <ul className="mb-5 flex max-h-[320px] flex-col gap-3 overflow-y-auto pr-1">
               {cart.lines.map((l) => {
-                const q = quote?.lines.find((x) => x.slug === l.product.slug);
+                const q = quote?.lines.find((x) => lineKey(x) === l.key);
                 const problem = lineProblem(l, q);
                 return (
-                  <li key={l.product.slug} className="flex items-center gap-3 rounded-xl bg-surface-container-low p-3">
+                  <li key={l.key} className="flex items-center gap-3 rounded-xl bg-surface-container-low p-3">
                     <span className="relative size-14 shrink-0 overflow-hidden rounded-lg">
                       <ProductImage product={l.product} sizes="56px" imgClassName={problem ? "grayscale-[0.6]" : undefined} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-label-lg text-on-surface">{l.product.name}</span>
+                      <span className="block truncate text-label-lg text-on-surface">{l.name}</span>
                       {problem ? (
                         <span className="flex items-center gap-1 text-body-sm font-bold text-tertiary">
                           <Icon name="block" size={14} /> {problem}
                         </span>
                       ) : (
                         <span className="block text-body-sm text-on-surface-variant">
-                          Qté : {l.quantity} · {l.product.pairing}
+                          Qté : {l.quantity}
+                          {l.product.pairing && ` · ${l.product.pairing}`}
                         </span>
                       )}
                     </span>
@@ -583,7 +585,7 @@ function CheckoutForm({ profile }: { profile: CustomerProfileDTO | null }) {
               <Icon name="headset_mic" className="text-secondary" />
               <p className="text-body-sm text-on-surface-variant">
                 <strong className="block text-label-md text-primary">Besoin d&apos;aide ou demande spéciale ?</strong>
-                Appelez notre maître d&apos;hôtel au{" "}
+                Appelez-nous au{" "}
                 <a href={telHref(restaurant.conciergePhone ?? restaurant.phone)} className="font-bold text-primary hover:underline">
                   {restaurant.conciergePhone ?? restaurant.phone}
                 </a>

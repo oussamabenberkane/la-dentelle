@@ -10,7 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 
 const INTERVAL = 7000;
 const EASE = [0.2, 0.8, 0.2, 1] as const;
-const SEAL_TEXT = "Cuisiné à Hydra • Livré chaud à Alger • ";
+const SEAL_TEXT = "Cuisiné à Edimco • Livré à Béjaïa • ";
 
 const copy: Variants = {
   hidden: {},

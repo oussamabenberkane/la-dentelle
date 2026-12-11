@@ -7,9 +7,11 @@ import { Icon } from "@/components/ui/Icon";
 export function DeliveryBanner({ settings }: { settings: StorefrontSettingsDTO }) {
   const { deliveryFee, freeDeliveryThreshold, etaMin, etaMax } = settings;
   const price =
-    deliveryFee === 0 || freeDeliveryThreshold === 0
+    deliveryFee === 0
       ? "Livraison offerte."
-      : `Livraison à ${formatPrice(deliveryFee)}, offerte dès ${formatPrice(freeDeliveryThreshold)} de plats.`;
+      : freeDeliveryThreshold === 0
+        ? `Livraison à ${formatPrice(deliveryFee)}.`
+        : `Livraison à ${formatPrice(deliveryFee)}, offerte dès ${formatPrice(freeDeliveryThreshold)} de plats.`;
 
   return (
     <section id="suivi" className="relative overflow-hidden bg-primary text-on-primary">
@@ -18,7 +20,7 @@ export function DeliveryBanner({ settings }: { settings: StorefrontSettingsDTO }
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-20 lg:grid-cols-12 lg:px-8">
         <div className="lg:col-span-7">
           <p className="flex items-center gap-1.5 text-label-lg text-primary-fixed-dim">
-            <Icon name="moped" size={18} /> Nos coursiers livrent Alger
+            <Icon name="moped" size={18} /> Nous livrons à Béjaïa
           </p>
           <h2 className="mt-3 text-[32px] font-bold leading-tight tracking-[-0.02em] text-balance">Chez vous en {formatEta(etaMin, etaMax)}</h2>
           <p className="mt-3 max-w-lg text-body-md text-on-primary/75">

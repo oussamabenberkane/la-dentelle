@@ -46,10 +46,10 @@ function ConciergeCard({ venue, whatsapp }: { venue: string; whatsapp: string | 
     <section className="relative overflow-hidden rounded-2xl bg-primary p-6 text-on-primary shadow-float">
       <span aria-hidden className="absolute -bottom-10 -right-10 size-40 rounded-full border-[14px] border-white/5" />
       <p className="flex items-center gap-2 text-label-sm uppercase tracking-wider text-secondary-container">
-        <Icon name="workspace_premium" size={18} /> Conciergerie
+        <Icon name="workspace_premium" size={18} /> Réservations
       </p>
-      <h2 className="mt-2 text-headline-sm font-bold">Salons Privés &amp; Réceptions</h2>
-      <p className="mt-2 text-body-sm text-primary-fixed-dim">Notre salon mauresque est privatisable à Hydra. Appelez-nous : le maître d&apos;hôtel organise votre réception sur mesure.</p>
+      <h2 className="mt-2 text-headline-sm font-bold">Anniversaires et événements</h2>
+      <p className="mt-2 text-body-sm text-primary-fixed-dim">Anniversaire, surprise ou repas entre proches : appelez-nous pour réserver.</p>
       <a href={telHref(venue)} className="mt-4 flex min-h-12 items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-label-lg hover:bg-white/15">
         <span className="flex items-center gap-2">
           <Icon name="support_agent" size={20} /> {venue}
@@ -239,7 +239,7 @@ export function AccountView({ profile, orders, isStaff }: { profile: CustomerPro
           <ul className="overflow-hidden rounded-3xl bg-surface-container-lowest shadow-card">
             {(
               [
-                { icon: "location_on", title: "Mes Adresses à Alger", text: [...new Set(profile.addresses.map((a) => a.area).filter(Boolean))].join(", ") || (profile.addresses.length ? "Alger" : "Aucune adresse"), badge: `${profile.addresses.length} lieu${profile.addresses.length > 1 ? "x" : ""}`, onClick: () => setPanel("addresses") },
+                { icon: "location_on", title: "Mes adresses", text: [...new Set(profile.addresses.map((a) => a.area).filter(Boolean))].join(", ") || (profile.addresses.length ? "Béjaïa" : "Aucune adresse"), badge: `${profile.addresses.length} lieu${profile.addresses.length > 1 ? "x" : ""}`, onClick: () => setPanel("addresses") },
                 { icon: "receipt_long", title: "Historique des Commandes", text: `${orders.length} commande${orders.length > 1 ? "s" : ""}`, href: "/compte/commandes" },
                 { icon: "payments", title: "Paiement en Espèces", text: `Préférence : ${CHANGE_LABELS[profile.changePreference]}`, onClick: () => setPanel("payment") },
                 { icon: "security", title: "Confidentialité", text: "Exporter ou supprimer mes données", onClick: () => setPanel("privacy") },
@@ -287,7 +287,7 @@ export function AccountView({ profile, orders, isStaff }: { profile: CustomerPro
           </Link>
         </div>
 
-        <Sheet open={panel === "addresses"} onClose={() => setPanel(null)} title="Mes adresses à Alger">
+        <Sheet open={panel === "addresses"} onClose={() => setPanel(null)} title="Mes adresses">
           <div className="pb-4">
             <AddressesPanel
               profile={profile}

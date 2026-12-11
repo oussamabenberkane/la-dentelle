@@ -68,6 +68,7 @@ export async function getOrderForViewer(orderId: string, token?: string | null):
     etaAt: order.etaAt?.getTime() ?? null,
     lines: lines.map((l) => ({
       slug: l.productSlug,
+      ...(l.size ? { size: l.size } : {}),
       name: l.name,
       unitPrice: l.unitPrice,
       quantity: l.quantity,

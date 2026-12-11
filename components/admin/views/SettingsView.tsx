@@ -97,7 +97,7 @@ function DeliveryPanel({ settings }: { settings: StorefrontSettingsDTO }) {
         }}
       >
         <NumberField label="Frais de livraison" required suffix="DA" min={0} max={100_000} value={fee} onChange={setFee} error={a.fieldErrors.deliveryFee} />
-        <NumberField label="Livraison offerte dès" required suffix="DA" min={0} max={1_000_000} value={threshold} onChange={setThreshold} error={a.fieldErrors.freeDeliveryThreshold} hint="0 = toujours offerte." />
+        <NumberField label="Livraison offerte dès" required suffix="DA" min={0} max={1_000_000} value={threshold} onChange={setThreshold} error={a.fieldErrors.freeDeliveryThreshold} hint="0 = jamais offerte." />
         <NumberField label="Délai min" required suffix="min" min={1} max={240} value={etaMin} onChange={setEtaMin} error={a.fieldErrors.etaMin} />
         <NumberField label="Délai max" required suffix="min" min={1} max={240} value={etaMax} onChange={setEtaMax} error={a.fieldErrors.etaMax} />
         <div className="sm:col-span-2 lg:col-span-4">

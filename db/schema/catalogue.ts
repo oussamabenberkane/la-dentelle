@@ -19,6 +19,14 @@ export interface ProductTag {
   label: string;
 }
 
+export interface ProductSize {
+  /** Stable key sent by the cart ("l", "xl"). */
+  id: string;
+  label: string;
+  /** Price in DA. */
+  price: number;
+}
+
 export const categories = pgTable("categories", {
   /** Slug id, e.g. `sandwiches` (today's CategoryId). */
   id: text("id").primaryKey(),
@@ -64,6 +72,11 @@ export const products = pgTable(
       .references(() => categories.id, { onDelete: "restrict" }),
     /** Unit price in DA. */
     price: integer("price").notNull(),
+    /** Empty = single price. Otherwise the customer must pick one; `price` holds the cheapest. */
+    sizes: jsonb("sizes")
+      .$type<ProductSize[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     /** Small caption above the title ("Pain Matlouh au levain"). */
     subtitle: text("subtitle").notNull().default(""),
     description: text("description").notNull().default(""),

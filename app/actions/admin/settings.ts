@@ -29,7 +29,7 @@ import { guard } from "@/lib/server/auth/errors";
 import { changedFields, invalidate, isUniqueViolation, requireAnyStaff } from "@/lib/server/catalogue/action-utils";
 import { getDb } from "@/lib/server/db";
 import { toRestaurantInfo } from "@/lib/server/settings/read";
-import { isInsideAlgiers } from "@/lib/server/settings/algiers-bounds";
+import { isInServiceArea } from "@/lib/server/settings/service-area";
 
 /**
  * Restaurant settings mutations. `settings:write`, except `setOrderingPaused` which the kitchen may
@@ -44,10 +44,10 @@ export async function saveRestaurantInfo(input: RestaurantInfoInput): Promise<Ac
     const parsed = RestaurantInfoInputSchema.safeParse(input);
     if (!parsed.success) return failValidation(parsed.error);
     const data = parsed.data;
-    if (!isInsideAlgiers(data.lat, data.lng)) {
-      return fail("VALIDATION", "Les coordonnées ne sont pas à Alger. Vérifiez la latitude et la longitude.", {
-        lat: "Latitude hors d'Alger (attendu entre 36,45 et 37,05).",
-        lng: "Longitude hors d'Alger (attendu entre 2,55 et 3,55).",
+    if (!isInServiceArea(data.lat, data.lng)) {
+      return fail("VALIDATION", "Les coordonnées ne sont pas à Béjaïa. Vérifiez la latitude et la longitude.", {
+        lat: "Latitude hors de Béjaïa (attendu entre 36,55 et 36,95).",
+        lng: "Longitude hors de Béjaïa (attendu entre 4,75 et 5,35).",
       });
     }
 

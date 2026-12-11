@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import type { LeanProduct } from "@/lib/storefront/lean-product";
 import type { RestaurantInfoDTO } from "@/lib/contracts/settings";
-import { pruneCart } from "@/lib/store/actions";
+import { lineKey, pruneCart } from "@/lib/store/actions";
 import { useHydrated } from "@/lib/store/store";
 
 export interface StorefrontContextValue {
@@ -21,11 +21,14 @@ const StorefrontContext = createContext<StorefrontContextValue>(EMPTY);
  */
 export function StorefrontProvider({ value, children }: { value: StorefrontContextValue; children: ReactNode }) {
   const hydrated = useHydrated();
-  const slugs = useMemo(() => new Set(value.products.map((p) => p.slug)), [value.products]);
+  const known = useMemo(
+    () => new Set(value.products.flatMap((p) => (p.sizes.length > 0 ? p.sizes.map((s) => lineKey({ slug: p.slug, size: s.id })) : [lineKey({ slug: p.slug })]))),
+    [value.products],
+  );
   // A dish hidden or archived since the cart was built disappears from it (the server would refuse it anyway).
   useEffect(() => {
-    if (hydrated && slugs.size > 0) pruneCart(slugs);
-  }, [hydrated, slugs]);
+    if (hydrated && known.size > 0) pruneCart(known);
+  }, [hydrated, known]);
   return <StorefrontContext value={value}>{children}</StorefrontContext>;
 }
 

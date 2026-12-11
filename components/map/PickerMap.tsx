@@ -3,7 +3,7 @@
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef } from "react";
-import { ALGIERS_CENTER } from "./geocoding";
+import { CITY_CENTER } from "./geocoding";
 
 type Point = { lat: number; lng: number };
 
@@ -33,7 +33,7 @@ export default function PickerMap({ value, onPick, onUnavailable, apiKey }: { va
       map = new maplibregl.Map({
         container: container.current,
         style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${apiKey}`,
-        center: [ALGIERS_CENTER.lng, ALGIERS_CENTER.lat],
+        center: [CITY_CENTER.lng, CITY_CENTER.lat],
         zoom: 11,
         attributionControl: { compact: true },
         // One finger scrolls the page, two fingers move the map.

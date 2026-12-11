@@ -25,10 +25,10 @@ const POLL_MS = 7000;
 
 const HEADLINE: Record<OrderStatus, { title: string; sub: string; icon: string }> = {
   en_attente: { title: "En attente de confirmation du restaurant", sub: "Nous vous prévenons dès qu'il accepte votre commande", icon: "schedule" },
-  confirmee: { title: "Commande confirmée", sub: "Transmise à notre brigade d'Hydra", icon: "check_circle" },
-  preparation: { title: "En préparation en cuisine", sub: "Nos maîtres-queux dressent vos plats", icon: "skillet" },
+  confirmee: { title: "Commande confirmée", sub: "Transmise à notre cuisine", icon: "check_circle" },
+  preparation: { title: "En préparation en cuisine", sub: "Nous préparons vos plats", icon: "skillet" },
   prete: { title: "Votre commande est prête", sub: "Elle attend le livreur pour partir", icon: "inventory_2" },
-  en_route: { title: "En route vers votre adresse", sub: "Sorti de notre atelier gastronomique", icon: "electric_moped" },
+  en_route: { title: "En route vers votre adresse", sub: "Parti de notre restaurant", icon: "electric_moped" },
   livree: { title: "Commande livrée", sub: "Bon appétit et merci de votre confiance", icon: "done_all" },
   refusee: { title: "Commande refusée", sub: "Le restaurant n'a pas pu accepter cette commande", icon: "block" },
   annulee: { title: "Commande annulée", sub: "Cette commande a été annulée par le restaurant", icon: "block" },
@@ -224,7 +224,7 @@ function OrderRecap({ order }: { order: OrderDTO }) {
 function MapTeaser({ trackingPath, className }: { trackingPath: string; className?: string }) {
   return (
     <div className={cn("relative overflow-hidden bg-surface-container-high", className)} data-testid="map-teaser">
-      <Image src="/images/map-alger.png" alt="" fill sizes="900px" className="scale-110 object-cover opacity-80 blur-md saturate-[0.7]" aria-hidden />
+      <Image src="/images/map-bejaia.png" alt="" fill sizes="900px" className="scale-110 object-cover opacity-80 blur-md saturate-[0.7]" aria-hidden />
       <div className="absolute inset-0 bg-surface/40" aria-hidden />
       <div className="absolute inset-0 grid place-items-center p-5">
         <div className="flex max-w-sm flex-col items-center gap-4 rounded-3xl bg-surface-container-lowest/95 p-6 text-center shadow-float">
@@ -355,7 +355,7 @@ export function TrackingView({ order, initial, token }: { order: OrderDTO; initi
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <span className="rounded-full bg-surface-container px-3 py-0.5 text-label-md text-on-surface">CMD #{order.id}</span>
-              <span className="text-label-sm uppercase tracking-wider text-secondary">Hydra → {areaLabel}</span>
+              <span className="text-label-sm uppercase tracking-wider text-secondary">Edimco → {areaLabel}</span>
             </div>
             <h1 className="mt-1 max-w-xl text-headline-lg font-bold text-primary" data-testid="tracking-title">
               {head.title}

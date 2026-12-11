@@ -6,14 +6,14 @@ import type { QuoteLineDTO, QuoteLineStatus } from "@/lib/contracts/orders";
 /**
  * Pricing core: a PURE function (no I/O, no clock). The caller reads products, delivery fee and threshold
  * fresh from the database and passes them in; nothing here trusts a client price.
- * Whole dinars only. Matches the old `computeTotals` for the seed data (600 DA below 3 000 DA,
- * free from the threshold).
+ * Whole dinars only.
  */
 
 export interface PricingProduct {
   slug: string;
   name: string;
   price: number;
+  sizes: { id: string; label: string; price: number }[];
   image: string | null;
   availability: ProductAvailability;
   /** Algiers date `YYYY-MM-DD` the product was marked sold out. */
@@ -30,7 +30,7 @@ export function lineStatusOf(p: PricingProduct | undefined, todayKey: string): Q
 }
 
 export interface PricingInput {
-  lines: { slug: string; quantity: number; note?: string | undefined }[];
+  lines: { slug: string; size?: string | undefined; quantity: number; note?: string | undefined }[];
   products: ReadonlyMap<string, PricingProduct>;
   /** Algiers date key of "now" (for the sold-out rule). */
   todayKey: string;
@@ -62,57 +62,52 @@ export interface PricingResult {
 export function priceCart(input: PricingInput): PricingResult {
   const warnings: string[] = [];
 
-  // Merge duplicate slugs (a client bug or a tampered cart), clamp to the max quantity.
-  const merged = new Map<string, { quantity: number; note?: string }>();
+  // Merge duplicate dish + size pairs (a client bug or a tampered cart), clamp to the max quantity.
+  const merged = new Map<string, { slug: string; size?: string; quantity: number; note?: string }>();
   for (const l of input.lines) {
-    const prev = merged.get(l.slug);
+    const key = `${l.slug}|${l.size ?? ""}`;
+    const prev = merged.get(key);
     const quantity = (prev?.quantity ?? 0) + l.quantity;
     const note = prev?.note ?? (l.note ? l.note : undefined);
-    merged.set(l.slug, note ? { quantity, note } : { quantity });
+    merged.set(key, { slug: l.slug, ...(l.size ? { size: l.size } : {}), quantity, ...(note ? { note } : {}) });
   }
 
   const lines: QuoteLineDTO[] = [];
   const unavailable: UnavailableLine[] = [];
   let subtotal = 0;
 
-  for (const [slug, m] of merged) {
+  for (const m of merged.values()) {
+    const { slug } = m;
     const product = input.products.get(slug);
-    const status = lineStatusOf(product, input.todayKey);
+    const size = product?.sizes.find((s) => s.id === m.size);
+    let status = lineStatusOf(product, input.todayKey);
+    // A sized dish needs one of its sizes; a single-price dish takes none.
+    if (status === "ok" && product && (product.sizes.length > 0 ? !size : m.size !== undefined)) status = "removed";
+    const name = product ? (size ? `${product.name} (${size.label})` : product.name) : slug;
+    const unitPrice = size?.price ?? product?.price ?? 0;
     let quantity = m.quantity;
     if (quantity > MAX_QUANTITY) {
       quantity = MAX_QUANTITY;
-      warnings.push(`Quantité limitée à ${MAX_QUANTITY} pour « ${product?.name ?? slug} ».`);
+      warnings.push(`Quantité limitée à ${MAX_QUANTITY} pour « ${name} ».`);
     }
-    if (status !== "ok" || !product) {
-      const name = product?.name ?? slug;
-      lines.push({
-        slug,
-        name,
-        unitPrice: product?.price ?? 0,
-        quantity,
-        lineTotal: 0,
-        image: product?.image ?? null,
-        status: status === "ok" ? "removed" : status,
-        ...(m.note ? { note: m.note } : {}),
-      });
-      unavailable.push({ slug, name, status: status === "ok" ? "removed" : status });
-      continue;
-    }
-    const lineTotal = product.price * quantity;
+    const lineTotal = status === "ok" ? unitPrice * quantity : 0;
     subtotal += lineTotal;
     lines.push({
       slug,
-      name: product.name,
-      unitPrice: product.price,
+      ...(m.size ? { size: m.size } : {}),
+      name,
+      unitPrice,
       quantity,
       lineTotal,
-      image: product.image,
-      status: "ok",
+      image: product?.image ?? null,
+      status,
       ...(m.note ? { note: m.note } : {}),
     });
+    if (status !== "ok") unavailable.push({ slug, name, status });
   }
 
-  const thresholdReached = subtotal === 0 || subtotal >= input.freeDeliveryThreshold;
+  // A threshold of 0 means free delivery is not offered.
+  const thresholdReached = subtotal === 0 || (input.freeDeliveryThreshold > 0 && subtotal >= input.freeDeliveryThreshold);
   const deliveryFee = thresholdReached ? 0 : input.deliveryFee;
   const amountToFreeDelivery = Math.max(0, input.freeDeliveryThreshold - subtotal);
 

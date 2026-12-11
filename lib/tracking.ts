@@ -7,8 +7,8 @@ export interface LatLng {
   lng: number;
 }
 
-/** Approximate bounds of /images/map-alger.png (static tile of Algiers), used when the live map is unavailable. */
-export const MAP_BOUNDS = { north: 36.817, south: 36.667, west: 2.937, east: 3.147 };
+/** Approximate bounds of /images/map-bejaia.png (static tile of Béjaïa), used when the live map is unavailable. */
+export const MAP_BOUNDS = { north: 36.78145, south: 36.71267, west: 4.99586, east: 5.11602 };
 
 export function projectToMap(p: LatLng) {
   return {

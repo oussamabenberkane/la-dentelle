@@ -6,6 +6,7 @@ import { formatNumber } from "@/lib/format";
 import { clearCart } from "@/lib/store/actions";
 import { useCart } from "@/lib/store/hooks";
 import { useAppState, useHydrated } from "@/lib/store/store";
+import { lineKey } from "@/lib/store/actions";
 import { useQuote } from "@/lib/store/use-quote";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -28,7 +29,7 @@ export function CartView() {
         <EmptyState
           icon="shopping_bag"
           title="Votre panier est vide"
-          description="Composez votre table : rechta, couscous constantinois, matlouh artisanal ou douceurs de la Casbah."
+          description="Pizzas, tacos, burgers ou poutines : choisissez ce qui vous fait envie."
           action={
             <ButtonLink href="/menu" size="lg" icon="restaurant_menu">
               Découvrir la carte
@@ -39,17 +40,17 @@ export function CartView() {
     );
   }
 
-  const quoteLine = (slug: string) => quote?.lines.find((l) => l.slug === slug);
-  const blocked = cart.lines.some((l) => lineProblem(l, quoteLine(l.product.slug)) !== null);
+  const quoteLine = (key: string) => quote?.lines.find((l) => lineKey(l) === key);
+  const blocked = cart.lines.some((l) => lineProblem(l, quoteLine(l.key)) !== null);
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 pb-36 pt-4 xs:px-margin md:px-6 md:py-10 md:pb-16">
       <div className="mb-6 flex flex-col gap-2 md:mb-8 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="mb-1 flex items-center gap-2 text-label-md uppercase text-on-surface">
-            <Icon name="shopping_bag" size={18} /> {cart.count} délice{cart.count > 1 ? "s" : ""} sélectionné{cart.count > 1 ? "s" : ""}
+            <Icon name="shopping_bag" size={18} /> {cart.count} article{cart.count > 1 ? "s" : ""} sélectionné{cart.count > 1 ? "s" : ""}
           </div>
-          <h1 className="text-headline-lg-mobile text-primary md:text-headline-lg">Votre Panier Gastronomique</h1>
+          <h1 className="text-headline-lg-mobile text-primary md:text-headline-lg">Votre panier</h1>
         </div>
         <button
           type="button"
@@ -65,7 +66,7 @@ export function CartView() {
           <AnimatePresence initial={false}>
             {cart.lines.map((line) => (
               <motion.div
-                key={line.product.slug}
+                key={line.key}
                 layout
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -73,10 +74,10 @@ export function CartView() {
                 transition={{ duration: 0.25 }}
               >
                 <div className="md:hidden">
-                  <CartLineRow line={line} quoteLine={quoteLine(line.product.slug)} pending={pending} compact />
+                  <CartLineRow line={line} quoteLine={quoteLine(line.key)} pending={pending} compact />
                 </div>
                 <div className="hidden md:block">
-                  <CartLineRow line={line} quoteLine={quoteLine(line.product.slug)} pending={pending} />
+                  <CartLineRow line={line} quoteLine={quoteLine(line.key)} pending={pending} />
                 </div>
               </motion.div>
             ))}

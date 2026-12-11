@@ -40,7 +40,7 @@ export async function seedOrders(tx: SeedTx, ctx: OrderSeedContext) {
       return { slug: p.slug, name: p.name, unitPrice: p.price, quantity: l.quantity, image: p.images[0] ?? null, position: i };
     });
     const subtotal = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
-    const deliveryFee = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
+    const deliveryFee = FREE_DELIVERY_THRESHOLD > 0 && subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
     const createdAt = "at" in o.created ? o.created.at : ctx.now - o.created.minutesAgo * MIN;
     const at = (minutes: number | undefined) => (minutes === undefined ? null : new Date(createdAt + minutes * MIN));
 

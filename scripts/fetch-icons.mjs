@@ -14,7 +14,7 @@ receipt_long redeem refresh remove restart_alt restaurant restaurant_menu room_s
 set_meal settings shopping_bag skillet smart_toy sms soup_kitchen spa sports_motorsports star stars storefront support_agent sync
 table_restaurant task_alt thermostat timer tune two_wheeler verified verified_user villa visibility visibility_off workspace_premium
 add_photo_alternate arrow_downward arrow_upward block cancel download event_busy group history menu monitoring open_in_new pause pause_circle play_arrow restore_from_trash swap_vert terminal unfold_more upload view_carousel
-link volume_up volume_off notifications_off print directions gps_fixed gps_off wifi_off backspace brightness_high content_copy campaign`
+fastfood kebab_dining local_pizza link volume_up volume_off notifications_off print directions gps_fixed gps_off wifi_off backspace brightness_high content_copy campaign`
   .split(/\s+/).filter(Boolean);
 
 const names = [...new Set(ICONS)].sort().join(",");

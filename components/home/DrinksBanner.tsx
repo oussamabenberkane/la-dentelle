@@ -15,7 +15,7 @@ export function DrinksBanner({ title, drinks }: { title: string; drinks: Product
         <div className="space-y-2 text-center lg:text-left">
           <h2 className="text-[24px] font-bold tracking-[-0.015em] text-on-surface">{title}</h2>
           <p className="max-w-xl text-body-md text-on-surface-variant">
-            Citronnade traditionnelle, thé à la menthe douce et boissons du terroir, préparés à la commande pour accompagner votre table.
+            Préparées à la commande pour accompagner votre repas.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-center gap-3">

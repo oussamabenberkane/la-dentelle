@@ -76,22 +76,27 @@ async function ProductDetail({ slug }: { slug: string }) {
         <div className="relative z-10 -mt-6 flex flex-col gap-5 rounded-t-3xl bg-surface px-4 pt-6 xs:px-margin md:mt-0 md:rounded-none md:bg-transparent md:px-0 md:pt-0">
           <div>
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-secondary-container px-2.5 py-0.5 text-label-sm uppercase text-on-secondary-fixed">{product.origin}</span>
-              <span className="flex items-center gap-1 text-label-md text-on-surface-variant">
-                <Icon name="location_on" size={15} className="text-secondary" /> {product.locality}
-              </span>
+              {product.origin && <span className="rounded-full bg-secondary-container px-2.5 py-0.5 text-label-sm uppercase text-on-secondary-fixed">{product.origin}</span>}
+              {product.locality && (
+                <span className="flex items-center gap-1 text-label-md text-on-surface-variant">
+                  <Icon name="location_on" size={15} className="text-secondary" /> {product.locality}
+                </span>
+              )}
             </div>
             <h1 className="text-headline-lg-mobile text-primary md:text-headline-lg">{product.name}</h1>
-            <p className="mt-1 text-label-md uppercase tracking-wider text-secondary">{product.subtitle}</p>
+            {product.subtitle && <p className="mt-1 text-label-md uppercase tracking-wider text-secondary">{product.subtitle}</p>}
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-label-lg text-on-surface-variant">
-              <span className="flex items-center gap-1">
-                <Icon name="restaurant" size={18} className="text-primary" /> {product.serves}
-              </span>
+              {product.serves && (
+                <span className="flex items-center gap-1">
+                  <Icon name="restaurant" size={18} className="text-primary" /> {product.serves}
+                </span>
+              )}
             </div>
           </div>
 
           <div className="flex items-end gap-2">
             <span className="text-headline-lg font-bold text-primary" data-testid="product-detail-price">
+              {product.sizes.length > 0 && <span className="text-body-md font-semibold text-on-surface-variant">dès </span>}
               {formatPrice(product.price)}
             </span>
             {product.unit && <span className="pb-1.5 text-body-sm text-on-surface-variant">/ {product.unit}</span>}
@@ -125,21 +130,28 @@ async function ProductDetail({ slug }: { slug: string }) {
           <ProductPurchase product={product} />
 
           <div className="grid gap-4 rounded-2xl border border-primary/10 bg-surface-container-lowest p-5 shadow-card sm:grid-cols-2">
-            <div>
-              <h2 className="mb-2 text-label-md uppercase tracking-wider text-secondary">Ingrédients</h2>
-              <ul className="space-y-1 text-body-sm text-on-surface-variant">
-                {product.ingredients.map((i) => (
-                  <li key={i} className="flex items-center gap-1.5">
-                    <span className="size-1 rounded-full bg-primary-container" /> {i}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {product.ingredients.length > 0 && (
+              <div>
+                <h2 className="mb-2 text-label-md uppercase tracking-wider text-secondary">Ingrédients</h2>
+                <ul className="space-y-1 text-body-sm text-on-surface-variant">
+                  {product.ingredients.map((i) => (
+                    <li key={i} className="flex items-center gap-1.5">
+                      <span className="size-1 rounded-full bg-primary-container" /> {i}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div>
               <h2 className="mb-2 text-label-md uppercase tracking-wider text-secondary">Allergènes</h2>
-              <p className="text-body-sm text-on-surface-variant">{product.allergens.length ? product.allergens.join(", ") : "Aucun allergène majeur"}</p>
-              <h2 className="mb-2 mt-4 text-label-md uppercase tracking-wider text-secondary">Accord du chef</h2>
-              <p className="text-body-sm text-on-surface-variant">{product.pairing}</p>
+              {/* An empty list means "not filled in", never "none". */}
+              <p className="text-body-sm text-on-surface-variant">{product.allergens.length ? product.allergens.join(", ") : "Une allergie ? Appelez-nous avant de commander."}</p>
+              {product.pairing && (
+                <>
+                  <h2 className="mb-2 mt-4 text-label-md uppercase tracking-wider text-secondary">Accord du chef</h2>
+                  <p className="text-body-sm text-on-surface-variant">{product.pairing}</p>
+                </>
+              )}
             </div>
           </div>
 

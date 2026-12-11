@@ -25,6 +25,12 @@ export interface ProductTagDTO {
   label: string;
 }
 
+export interface ProductSizeDTO {
+  id: string;
+  label: string;
+  price: number;
+}
+
 /**
  * Mirrors today's `Product` minus `rating` / `reviews` (hidden in v1), plus `id`, `availability`
  * and a real `popularity`. Optional fields are omitted (not null) when empty, so existing
@@ -38,8 +44,10 @@ export interface ProductDTO {
   shortName: string;
   /** Category id (slug). */
   category: CategoryId;
-  /** Unit price in DA. */
+  /** Unit price in DA (the cheapest size when `sizes` is not empty). */
   price: number;
+  /** Empty = single price. */
+  sizes: ProductSizeDTO[];
   subtitle: string;
   description: string;
   story: string;
@@ -118,6 +126,11 @@ export const ProductInputSchema = z.object({
   shortName: text("Nom court", 40),
   categoryId: slugSchema,
   price: dinarsSchema,
+  sizes: z
+    .array(z.object({ id: slugSchema, label: text("Nom de la taille", 20), price: dinarsSchema.min(1, "Le prix doit être supérieur à 0 DA.") }))
+    .max(6, "6 tailles maximum.")
+    .refine((s) => new Set(s.map((x) => x.id)).size === s.length, "Chaque taille doit avoir un nom différent.")
+    .default([]),
   subtitle: looseText("Sous-titre", 80),
   description: looseText("Description", 600),
   story: looseText("Histoire", 2000),

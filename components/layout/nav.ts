@@ -1,6 +1,6 @@
 export const DESKTOP_NAV = [
   { href: "/menu", label: "Menu & Commandes", match: (p: string) => p === "/menu" || p.startsWith("/menu/") },
-  { href: "/#plats-signatures", label: "Nos Spécialités", match: () => false },
+  { href: "/#pizzas", label: "Nos pizzas", match: () => false },
   { href: "/suivi", label: "Suivi en Direct", match: (p: string) => p.startsWith("/suivi") },
   { href: "/compte", label: "Espace Gourmet", match: (p: string) => p.startsWith("/compte") },
 ];
@@ -34,7 +34,7 @@ export function mobileRoute(pathname: string): MobileRoute {
   if (pathname === "/") return { title: "Accueil", cartPill: true };
   if (pathname === "/menu") return { title: "Carte & Offres", cartPill: true };
   if (pathname.startsWith("/menu/")) return { title: "Détail du Plat", back: "/menu", hideTabBar: true };
-  if (pathname === "/panier") return { title: "Panier Gastronomique", back: "/menu", hideTabBar: true };
+  if (pathname === "/panier") return { title: "Panier", back: "/menu", hideTabBar: true };
   if (pathname.startsWith("/commande/confirmation")) return { title: "Confirmation", hideTabBar: true };
   if (pathname.startsWith("/commande")) return { title: "Finalisation", back: "/panier", hideTabBar: true };
   if (pathname === "/compte/commandes") return { title: "Mes Commandes", back: "/compte" };

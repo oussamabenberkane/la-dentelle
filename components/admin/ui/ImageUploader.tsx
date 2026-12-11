@@ -175,7 +175,7 @@ export function ImageUploader({
           value={alt ?? ""}
           onChange={(e) => onAltChange(e.target.value)}
           error={altError ?? (value && !alt?.trim() ? "Décrivez la photo pour les personnes qui ne la voient pas." : null)}
-          hint="Décrit la photo pour les lecteurs d'écran, par exemple « Plat de rechta aux poulet et navets »."
+          hint="Décrit la photo pour les lecteurs d'écran, par exemple « Poutine au poulet et fromage fondant »."
           maxLength={160}
         />
       )}

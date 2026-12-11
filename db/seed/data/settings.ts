@@ -1,34 +1,23 @@
-import { formatPrice } from "../../../lib/format";
-
-/** Restaurant info, copied from the mock `RESTAURANT` (lib/data/catalog.ts). */
+/** Restaurant info from the @la_dentelle_restaurant bio. */
 export const RESTAURANT_INFO = {
   restaurantName: "La Dentelle",
-  phone: "+213 (0) 23 54 88 90",
-  conciergePhone: "+213 (0) 21 48 49 50",
-  whatsapp: "+213 (0) 550 12 34 56",
-  address: "14, Chemin Abdelkader Gadouche, Hydra, Alger",
+  phone: "+213 (0) 784 17 54 86",
+  conciergePhone: "+213 (0) 784 17 54 86",
+  whatsapp: "+213 (0) 784 17 54 86",
+  address: "Bd Krim Belkacem, Edimco (en face BNP Paribas), Béjaïa",
 } as const;
 
-/** Free delivery from this subtotal (DA), as in the mock ribbon "Livraison offerte dès 3 000 DA". */
-export const FREE_DELIVERY_THRESHOLD = 3000;
+/** 0 = no free delivery. */
+export const FREE_DELIVERY_THRESHOLD = 0;
 
 /**
- * ASSUMPTION — owner to confirm and edit in the back office: the real opening hours are not known.
- * `weekday`: 0 = Sunday … 6 = Saturday. Times are Algiers time ("HH:MM").
- * A range with `closes <= opens` runs past midnight.
+ * Saturday to Thursday, 10:00 to midnight; closed on Friday.
+ * `weekday`: 0 = Sunday … 6 = Saturday. A range with `closes <= opens` runs past midnight.
  */
-export const OPENING_HOURS = [
-  ...[0, 1, 2, 3, 4].map((weekday) => ({ weekday, opens: "11:30", closes: "23:00" })), // Sunday–Thursday
-  { weekday: 5, opens: "14:00", closes: "23:30" }, // Friday (afternoon start)
-  { weekday: 6, opens: "11:30", closes: "23:30" }, // Saturday
-] as const;
+export const OPENING_HOURS = [0, 1, 2, 3, 4, 6].map((weekday) => ({ weekday, opens: "10:00", closes: "00:00" }));
 
-/**
- * Promo ribbon. The mock cited a non-existent code "DENTELLE"; this is a neutral free-delivery
- * message (the threshold above). Editable in the back office.
- */
 export const PROMO_RIBBON = {
-  tag: "Offre Alger",
-  text: `Livraison offerte dès ${formatPrice(FREE_DELIVERY_THRESHOLD)} d'achat à Alger.`,
+  tag: "Nouveau",
+  text: "Box repas pour entreprises, écoles et équipes : commandez par téléphone.",
   active: true,
 } as const;

@@ -7,7 +7,7 @@ import { getCatalogue } from "@/lib/server/catalogue/queries";
 
 export const metadata: Metadata = {
   title: "Carte & Commandes",
-  description: "Rechta, couscous constantinois, tajines, matlouh, boureks et pâtisseries de la Casbah — commandez en livraison à Alger.",
+  description: "Pizzas, tacos, burgers, poutines, sandwichs et makloubs : commandez en livraison à Béjaïa.",
 };
 
 export default async function MenuPage() {
@@ -20,12 +20,11 @@ export default async function MenuPage() {
           <div>
             <div className="mb-2 flex items-center gap-2">
               <span className="h-[2px] w-6 bg-secondary" />
-              <span className="text-label-sm uppercase tracking-[0.2em] text-secondary">Carte Gastronomique · Terroirs d&apos;Algérie</span>
+              <span className="text-label-sm uppercase tracking-[0.2em] text-secondary">La Dentelle, Béjaïa</span>
             </div>
-            <h1 className="text-headline-lg text-primary">Nos Créations Culinaires</h1>
+            <h1 className="text-headline-lg text-primary">Notre carte</h1>
             <p className="mt-1 max-w-xl text-body-md text-on-surface-variant">
-              L&apos;alliance raffinée des recettes séculaires d&apos;Alger, de Constantine et des Hauts Plateaux, magnifiées par nos maîtres queux et
-              servies chaudes à votre table.
+              Pizzas en trois tailles, tacos, burgers, poutines, sandwichs et makloubs, préparés à la commande.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-4 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-5 py-3.5 shadow-sm">
@@ -34,7 +33,7 @@ export default async function MenuPage() {
             </span>
             <div className="flex flex-col">
               <span className="text-label-md font-bold leading-tight text-on-surface">Livraison à domicile</span>
-              <span className="mt-0.5 text-body-sm leading-tight text-on-surface-variant">Alger &amp; Hydra</span>
+              <span className="mt-0.5 text-body-sm leading-tight text-on-surface-variant">À Béjaïa</span>
             </div>
           </div>
         </div>

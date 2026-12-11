@@ -14,6 +14,8 @@ import { useSyncExternalStore } from "react";
 
 export interface CartItem {
   slug: string;
+  /** Size id, for dishes sold in several sizes. */
+  size?: string;
   quantity: number;
 }
 
@@ -37,7 +39,8 @@ function cleanCart(value: unknown): CartItem[] {
   return value.flatMap((i): CartItem[] => {
     const item = i as Partial<CartItem> | null;
     if (!item || typeof item.slug !== "string" || typeof item.quantity !== "number") return [];
-    return [{ slug: item.slug, quantity: Math.max(1, Math.round(item.quantity)) }];
+    const size = typeof item.size === "string" ? { size: item.size } : {};
+    return [{ slug: item.slug, ...size, quantity: Math.max(1, Math.round(item.quantity)) }];
   });
 }
 

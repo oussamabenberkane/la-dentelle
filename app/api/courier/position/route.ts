@@ -16,7 +16,7 @@ const NO_STORE = { "Cache-Control": "no-store" } as const;
 const MAX_BODY_BYTES = 2048;
 
 /** Generous box around the wilaya of Algiers (rejects broken GPS fixes). */
-const ALGIERS_BOUNDS = { latMin: 36.4, latMax: 37.1, lngMin: 2.4, lngMax: 3.7 } as const;
+const SERVICE_BOUNDS = { latMin: 36.5, latMax: 37.0, lngMin: 4.6, lngMax: 5.5 } as const;
 const MAX_ACCURACY_M = 1000;
 const MAX_PAST_MS = 5 * 60_000;
 const MAX_FUTURE_MS = 2 * 60_000;
@@ -41,8 +41,8 @@ export async function POST(request: Request) {
     const p = parsed.data;
 
     const inBox =
-      p.lat >= ALGIERS_BOUNDS.latMin && p.lat <= ALGIERS_BOUNDS.latMax && p.lng >= ALGIERS_BOUNDS.lngMin && p.lng <= ALGIERS_BOUNDS.lngMax;
-    if (!inBox) return json(422, "Position hors de la région d'Alger.");
+      p.lat >= SERVICE_BOUNDS.latMin && p.lat <= SERVICE_BOUNDS.latMax && p.lng >= SERVICE_BOUNDS.lngMin && p.lng <= SERVICE_BOUNDS.lngMax;
+    if (!inBox) return json(422, "Position hors de la région de Béjaïa.");
     if (p.accuracy !== null && p.accuracy > MAX_ACCURACY_M) return json(422, "Précision GPS insuffisante.");
     const now = Date.now();
     if (p.recordedAt < now - MAX_PAST_MS || p.recordedAt > now + MAX_FUTURE_MS) {

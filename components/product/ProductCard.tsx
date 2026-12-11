@@ -37,7 +37,7 @@ function FramedCard({ product, priority, aspect, sizes }: { product: ProductDTO;
   return (
     <article
       data-testid="product-card"
-      className="group relative flex h-full flex-col rounded-2xl border border-outline-variant/70 bg-surface-container-lowest p-2 transition-colors duration-200 hover:border-outline"
+      className="group relative flex h-full w-full flex-col rounded-2xl border border-outline-variant/70 bg-surface-container-lowest p-2 transition-colors duration-200 hover:border-outline"
     >
       <div className={cn("relative overflow-hidden rounded-xl bg-surface-container", aspect)}>
         <ProductImage
@@ -59,6 +59,7 @@ function FramedCard({ product, priority, aspect, sizes }: { product: ProductDTO;
             </Link>
           </h3>
           <span className="shrink-0 whitespace-nowrap pt-px text-[15px] font-bold text-on-surface tabular" data-testid="product-price">
+            {product.sizes.length > 0 && <span className="text-[11px] font-semibold text-on-surface-variant">dès </span>}
             {formatPrice(product.price)}
           </span>
         </div>
@@ -96,10 +97,12 @@ export function CompactCard({ product, priority }: { product: ProductDTO; priori
               {product.shortName}
             </Link>
           </h3>
-          <div className="flex min-w-0 items-center gap-1 text-label-md">
-            <Icon name="location_on" size={14} className="text-secondary" />
-            <span className="truncate text-[11px] font-normal text-on-surface-variant">{product.locality}</span>
-          </div>
+          {product.locality && (
+            <div className="flex min-w-0 items-center gap-1 text-label-md">
+              <Icon name="location_on" size={14} className="text-secondary" />
+              <span className="truncate text-[11px] font-normal text-on-surface-variant">{product.locality}</span>
+            </div>
+          )}
         </div>
         <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-container-low text-on-surface-variant">
           <Icon name="arrow_forward" size={16} />
@@ -116,7 +119,7 @@ export function CompactCard({ product, priority }: { product: ProductDTO; priori
       </div>
       <div className="mt-auto flex flex-wrap items-end justify-between gap-x-1 gap-y-2 pt-1">
         <div className="flex min-w-0 flex-col">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Prix</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">{product.sizes.length > 0 ? "Dès" : "Prix"}</span>
           <span className="whitespace-nowrap text-[15px] font-bold leading-tight text-primary xs:text-[17px]" data-testid="product-price">
             {formatNumber(product.price)} <span className="text-[11px] font-semibold text-on-surface-variant">DA</span>
           </span>

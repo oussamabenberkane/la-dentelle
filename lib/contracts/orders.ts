@@ -28,6 +28,8 @@ export type { ChangePreference, OrderStatus, PaymentMethod };
 
 export const CartLineInputSchema = z.object({
   slug: slugSchema,
+  /** Required for dishes sold in several sizes. */
+  size: slugSchema.optional(),
   quantity: quantitySchema,
   note: z.string().trim().max(200, "Note : 200 caractères maximum.").optional(),
 });
@@ -43,6 +45,7 @@ export type QuoteLineStatus = "ok" | "sold_out_today" | "hidden" | "removed";
 
 export interface QuoteLineDTO {
   slug: string;
+  size?: string;
   name: string;
   unitPrice: number;
   quantity: number;
@@ -114,6 +117,7 @@ export type ClaimGuestOrderInput = z.input<typeof ClaimGuestOrderInputSchema>;
 
 export interface OrderLineDTO {
   slug: string;
+  size?: string;
   name: string;
   unitPrice: number;
   quantity: number;

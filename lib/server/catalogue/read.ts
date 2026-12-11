@@ -75,6 +75,7 @@ export function toProductDTO(row: ProductRow, labelIds: string[], soldUnits: num
     shortName: row.shortName,
     category: row.categoryId,
     price: row.price,
+    sizes: row.sizes,
     subtitle: row.subtitle,
     description: row.description,
     story: row.story,

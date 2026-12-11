@@ -117,7 +117,7 @@ export default function PrivacyPage() {
           <div className="flex max-w-prose flex-col gap-8">
             <Section id="responsable" title={SECTIONS[0].title}>
               <p>
-                Le responsable du traitement est <Legal k="raisonSociale" />, exploitant le restaurant La Dentelle à Hydra, Alger. Siège : <Legal k="adresseSiege" />. Registre du
+                Le responsable du traitement est <Legal k="raisonSociale" />, exploitant le restaurant La Dentelle à Béjaïa. Siège : <Legal k="adresseSiege" />. Registre du
                 commerce : <Legal k="numeroRC" />. Identification fiscale : <Legal k="numeroNIF" />. Représentant pour la protection des données : <Legal k="responsableTraitement" />.
               </p>
               <p>

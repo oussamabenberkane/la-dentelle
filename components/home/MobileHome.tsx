@@ -58,7 +58,7 @@ export function MobileHome({ content, catalogue, restaurant, banner }: { content
   const bySlug = new Map(catalogue.products.map((p) => [p.slug, p]));
   const hero = content.heroSlides.find((s) => s.active) ?? null;
   const sections = content.sections.filter((s) => s.active);
-  const picks = sections.find((s) => s.key === "plats-signatures") ?? sections[0] ?? null;
+  const picks = sections.find((s) => s.key === "pizzas") ?? sections[0] ?? null;
   const signatures = (picks?.productSlugs ?? []).flatMap((slug) => bySlug.get(slug) ?? []).slice(0, 4);
   const chips = catalogue.categories.slice(0, 6).map((c) => ({
     ...c,
@@ -85,7 +85,7 @@ export function MobileHome({ content, catalogue, restaurant, banner }: { content
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Rechercher un plat, rechta, matlouh..."
+            placeholder="Rechercher un plat, pizza, tacos..."
             className="h-full w-full bg-transparent text-body-md text-on-surface outline-none placeholder:text-outline"
           />
         </label>
@@ -152,7 +152,7 @@ export function MobileHome({ content, catalogue, restaurant, banner }: { content
         <>
           <div className="mb-2 flex items-end justify-between gap-2">
             <div className="flex min-w-0 flex-col">
-              <h2 className="text-headline-sm font-bold text-primary">{picks?.title ?? "Nos Signatures du Terroir"}</h2>
+              <h2 className="text-headline-sm font-bold text-primary">{picks?.title ?? "Nos incontournables"}</h2>
               {picks?.text && <span className="line-clamp-2 text-body-sm text-on-surface-variant">{picks.text}</span>}
             </div>
             <Link href="/menu" className="-my-2 flex shrink-0 items-center py-3 text-label-md font-bold text-secondary">
