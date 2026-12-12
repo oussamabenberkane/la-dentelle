@@ -53,7 +53,7 @@ function FramedCard({ product, priority, className }: { product: ProductDTO; pri
         <Badge product={product} className="absolute start-3 top-3" />
       </div>
       <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3.5">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           <h3 className="min-w-0 text-[15px] font-semibold leading-snug text-on-surface">
             <Link href={href(product)} className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary-container">
               {product.name}
