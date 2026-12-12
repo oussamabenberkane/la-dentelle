@@ -9,7 +9,7 @@ import { archiveProduct, restoreProduct, setProductAvailability, upsertProduct }
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import type { ProductAdminDTO, ProductInput } from "@/lib/contracts/catalogue";
-import { PRODUCT_AVAILABILITIES, type ProductAvailability } from "@/lib/contracts/enums";
+import { PRODUCT_AVAILABILITIES, type ProductAvailability, type ProductPopupMode } from "@/lib/contracts/enums";
 import type { CategoryAdminDTO, LabelAdminDTO } from "@/lib/server/catalogue/admin-queries";
 import { Btn, BtnLink, IconBtn } from "@/components/admin/ui/Btn";
 import { ConfirmDialog } from "@/components/admin/ui/Dialog";
@@ -48,6 +48,7 @@ interface FormState {
   ingredients: string[];
   allergens: string[];
   serves: string;
+  popupMode: ProductPopupMode;
 }
 
 const EMPTY: FormState = {
@@ -74,6 +75,7 @@ const EMPTY: FormState = {
   ingredients: [],
   allergens: [],
   serves: "",
+  popupMode: "auto",
 };
 
 function fromProduct(p: ProductAdminDTO): FormState {
@@ -101,6 +103,7 @@ function fromProduct(p: ProductAdminDTO): FormState {
     ingredients: p.ingredients,
     allergens: p.allergens,
     serves: p.serves,
+    popupMode: p.popupMode,
   };
 }
 
@@ -159,6 +162,7 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
       ingredients: form.ingredients,
       allergens: form.allergens,
       serves: form.serves,
+      popupMode: form.popupMode,
     };
     void save.run(() => upsertProduct(input), {
       done: "Enregistré",
@@ -270,6 +274,25 @@ export function ProductEditor({ product, categories, labels }: { product: Produc
                       </Btn>
                     )}
                   </div>
+                </Panel>
+
+                <Panel title={tr("Fenêtre de choix")} description={tr("Ce qui se passe quand le client touche le bouton du plat sur une carte.")}>
+                  <SelectField
+                    label={tr("Comportement du bouton")}
+                    value={form.popupMode}
+                    error={err("popupMode")}
+                    onChange={(e) => set("popupMode", e.target.value as ProductPopupMode)}
+                    options={[
+                      { value: "auto", label: form.sizes.length > 0 ? tr("Automatique : fenêtre des tailles") : tr("Automatique : ajout direct") },
+                      { value: "popup", label: form.sizes.length > 0 ? tr("Fenêtre des tailles") : tr("Fenêtre avec quantité") },
+                      { value: "page", label: tr("Ouvrir la fiche du plat") },
+                    ]}
+                    hint={
+                      form.sizes.length > 0
+                        ? tr("La fenêtre affiche la photo, le badge, les tailles avec leurs prix et la quantité. « Ouvrir la fiche du plat » renvoie vers la page du plat.")
+                        : tr("Sans taille, l'ajout direct met le plat dans le panier en un geste. La fenêtre propose d'abord de choisir la quantité.")
+                    }
+                  />
                 </Panel>
 
                 <Panel title={tr("Photos")} description={tr("La première photo est la photo principale. Sans photo, l'icône ci-dessous est affichée.")}>

@@ -5,20 +5,132 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
-import { addToCart } from "@/lib/store/actions";
+import type { ProductDTO } from "@/lib/contracts/catalogue";
+import { addToCart, lineKey, MAX_QUANTITY, removeFromCart, setCartQuantity } from "@/lib/store/actions";
+import { useAppState } from "@/lib/store/store";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
+import { ProductOptionsSheet } from "./ProductOptionsSheet";
 
 interface DishRef {
   slug: string;
   name: string;
-  /** Non-empty: the button sends to the dish page to pick a size. */
+  /** Non-empty: the dish is sold in sizes (the button opens the options pop-up or the dish page). */
   sizes?: { id: string }[];
   /** `sold_out_today` (or `hidden`) disables the add button. Missing = available. */
   availability?: "available" | "sold_out_today" | "hidden";
 }
 
 export const isSoldOut = (p: Pick<DishRef, "availability">) => p.availability !== undefined && p.availability !== "available";
+
+/** What a card button does for a dish: open the dish page, open the options pop-up, or add straight away. */
+export type CardRoute = "page" | "popup" | "direct";
+export function cardRoute(p: Pick<ProductDTO, "sizes" | "popupMode">): CardRoute {
+  if (p.popupMode === "page") return "page";
+  if (p.popupMode === "popup" || p.sizes.length > 0) return "popup";
+  return "direct";
+}
+
+/** Pop-up state + confirm handler shared by every card button. Render `sheet` next to the button. */
+export function useOptionsPopup(product: ProductDTO) {
+  const add = useAddToCart();
+  const [open, setOpen] = useState(false);
+  const sheet = (
+    <ProductOptionsSheet
+      product={product}
+      open={open}
+      onClose={() => setOpen(false)}
+      onConfirm={(size, quantity) => {
+        add(product, quantity, size);
+        setOpen(false);
+      }}
+    />
+  );
+  return { open, setOpen, sheet };
+}
+
+/** Units of a dish in the cart, all sizes together. */
+export function useDishCount(slug: string) {
+  const { cart } = useAppState();
+  return cart.filter((i) => i.slug === slug).reduce((n, i) => n + i.quantity, 0);
+}
+
+/**
+ * Action of the framed (768 px and up) card. Single-price dishes get a round "+" that becomes a
+ * − n + stepper; dishes with sizes (or a pop-up) get a "Choisir" pill with the count in the cart.
+ */
+export function CardAction({ product }: { product: ProductDTO }) {
+  const t = useT();
+  const add = useAddToCart();
+  const route = cardRoute(product);
+  const { setOpen, sheet } = useOptionsPopup(product);
+  const count = useDishCount(product.slug);
+  const key = lineKey({ slug: product.slug });
+  const soldOut = isSoldOut(product);
+  const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container";
+  const round = "relative z-10 inline-flex h-11 shrink-0 items-center justify-center rounded-full font-bold transition-[background-color,transform] active:scale-95";
+
+  if (soldOut) {
+    return (
+      <button type="button" disabled aria-label={t("{name}: épuisé aujourd'hui", { name: product.name })} className={cn(round, "cursor-not-allowed gap-1.5 bg-surface-container-high px-4 text-label-md text-on-surface-variant active:scale-100")}>
+        <Icon name="block" size={18} />
+        <span>{t("Épuisé")}</span>
+      </button>
+    );
+  }
+
+  if (route === "page") {
+    return (
+      <Link href={`/menu/${product.slug}`} aria-label={t("Choisir la taille de {name}", { name: product.name })} className={cn(round, "gap-1 bg-on-surface ps-[18px] pe-3.5 text-label-md text-on-primary hover:bg-primary-container", ring)}>
+        <span>{t("Choisir")}</span>
+        <Icon name="chevron_right" size={18} className="icon-directional opacity-70" />
+      </Link>
+    );
+  }
+
+  if (route === "popup") {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={product.sizes.length > 0 ? t("Choisir la taille de {name}", { name: product.name }) : t("Ajouter {name} au panier", { name: product.name })}
+          className={cn(round, "gap-1 bg-on-surface ps-[18px] pe-3.5 text-label-md text-on-primary hover:bg-primary-container", ring)}
+        >
+          <span>{product.sizes.length > 0 ? t("Choisir") : t("Ajouter")}</span>
+          <Icon name={product.sizes.length > 0 ? "chevron_right" : "add"} size={18} className="icon-directional opacity-70" />
+          {count > 0 && (
+            <span className="absolute -end-1 -top-1.5 grid h-[22px] min-w-[22px] place-items-center rounded-full border-2 border-surface-container-lowest bg-secondary-container px-1.5 text-[11px] font-bold leading-none text-on-secondary-fixed tabular">
+              {count}
+            </span>
+          )}
+        </button>
+        {sheet}
+      </>
+    );
+  }
+
+  if (count > 0) {
+    return (
+      <div role="group" aria-label={t("Quantité")} className="relative z-10 inline-grid h-11 grid-cols-[2.25rem_minmax(1.5rem,auto)_2.25rem] items-center rounded-full bg-primary-container p-1 text-on-primary">
+        <button type="button" aria-label={t("Diminuer la quantité")} onClick={() => (count <= 1 ? removeFromCart(key) : setCartQuantity(key, count - 1))} className={cn("grid size-9 place-items-center rounded-full transition-colors hover:bg-on-primary/15", ring)}>
+          <Icon name="remove" size={18} />
+        </button>
+        <output aria-live="polite" className="text-center text-label-lg font-bold tabular">{count}</output>
+        <button type="button" aria-label={t("Augmenter la quantité")} disabled={count >= MAX_QUANTITY} onClick={() => setCartQuantity(key, count + 1)} className={cn("grid size-9 place-items-center rounded-full transition-colors hover:bg-on-primary/15 disabled:opacity-40", ring)}>
+          <Icon name="add" size={18} />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <button type="button" aria-label={t("Ajouter {name} au panier", { name: product.name })} onClick={() => add(product, 1)} className={cn(round, "w-11 bg-primary-container text-on-primary hover:bg-on-surface", ring)}>
+      <Icon name="add" size={20} />
+    </button>
+  );
+}
 
 /** Adds to cart and confirms with a toast. */
 export function useAddToCart() {
@@ -36,7 +148,7 @@ export function useAddToCart() {
 }
 
 interface AddButtonProps {
-  product: DishRef;
+  product: ProductDTO;
   quantity?: number;
   className?: string;
   icon?: string;
@@ -54,10 +166,11 @@ const SIZE = {
   lg: "h-12 px-6 text-label-lg gap-2",
 };
 
-/** Add button. Dishes sold in several sizes open their page to pick one. */
+/** Compact add button (phones, tablets). Opens the options pop-up, the dish page or adds straight away, per the dish's pop-up mode. */
 export function AddToCartButton({ product, quantity = 1, className, icon = "add", label, size = "md", shape = "rounded", tone = "container" }: AddButtonProps) {
   const t = useT();
   const add = useAddToCart();
+  const { setOpen, sheet } = useOptionsPopup(product);
   const [added, setAdded] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
@@ -80,12 +193,37 @@ export function AddToCartButton({ product, quantity = 1, className, icon = "add"
     );
   }
 
-  if (product.sizes?.length) {
+  const route = cardRoute(product);
+  const sized = product.sizes.length > 0;
+
+  if (route === "page") {
     return (
-      <Link href={`/menu/${product.slug}`} aria-label={t("Choisir la taille de {name}", { name: product.name })} className={cn(base, filled)}>
+      <Link href={`/menu/${product.slug}`} aria-label={sized ? t("Choisir la taille de {name}", { name: product.name }) : t("Voir {name}", { name: product.name })} className={cn(base, filled)}>
         <Icon name={icon} size={iconSize} />
-        <span>{t("Choisir")}</span>
+        <span>{sized ? t("Choisir") : t("Voir")}</span>
       </Link>
+    );
+  }
+
+  if (route === "popup") {
+    return (
+      <>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={sized ? t("Choisir la taille de {name}", { name: product.name }) : t("Ajouter {name} au panier", { name: product.name })}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(true);
+          }}
+          className={cn(base, filled)}
+        >
+          <Icon name={icon} size={iconSize} />
+          <span>{sized ? t("Choisir") : (label ?? t("Ajouter"))}</span>
+        </button>
+        {sheet}
+      </>
     );
   }
 

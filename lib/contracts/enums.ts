@@ -26,6 +26,14 @@ export type Tone = (typeof TONES)[number];
 export const PRODUCT_AVAILABILITIES = ["available", "sold_out_today", "hidden"] as const;
 export type ProductAvailability = (typeof PRODUCT_AVAILABILITIES)[number];
 
+/**
+ * How a dish's card button behaves. `auto`: sized dishes open the options pop-up, single-price
+ * dishes add straight to the cart. `popup`: always open the pop-up (quantity for single-price
+ * dishes). `page`: the button sends the diner to the dish page (no pop-up, no direct add).
+ */
+export const PRODUCT_POPUP_MODES = ["auto", "popup", "page"] as const;
+export type ProductPopupMode = (typeof PRODUCT_POPUP_MODES)[number];
+
 
 export const ORDER_STATUSES = [
   "en_attente",

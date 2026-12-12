@@ -91,6 +91,7 @@ export function toProductDTO(row: ProductRow, labelIds: string[], soldUnits: num
     allergens: row.allergens,
     serves: row.serves,
     availability: effectiveAvailability(row.availability, row.soldOutOn, todayKey),
+    popupMode: row.popupMode,
   };
   // Optional fields are omitted (not null) when empty, like the mock `Product`.
   if (row.badge) dto.badge = row.badge;

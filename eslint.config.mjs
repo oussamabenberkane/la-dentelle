@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design reference for the product cards (not app code).
+    "la-dentelle-cards/**",
   ]),
 ]);
 

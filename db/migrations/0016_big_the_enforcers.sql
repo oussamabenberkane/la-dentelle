@@ -1,0 +1,2 @@
+ALTER TABLE "products" ADD COLUMN "popup_mode" text DEFAULT 'auto' NOT NULL;--> statement-breakpoint
+ALTER TABLE "products" ADD CONSTRAINT "products_popup_mode_check" CHECK ("products"."popup_mode" in ('auto', 'popup', 'page'));

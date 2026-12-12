@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PRODUCT_AVAILABILITIES, TONES, type ProductAvailability, type Tone } from "./enums";
+import { PRODUCT_AVAILABILITIES, PRODUCT_POPUP_MODES, TONES, type ProductAvailability, type ProductPopupMode, type Tone } from "./enums";
 import {
   dinarsSchema,
   iconNameSchema,
@@ -11,7 +11,7 @@ import {
   uuidSchema,
 } from "./primitives";
 
-export type { ProductAvailability, Tone };
+export type { ProductAvailability, ProductPopupMode, Tone };
 
 /** Categories and labels are editable now, so their ids are plain slugs (was a closed union). */
 export type CategoryId = string;
@@ -74,6 +74,8 @@ export interface ProductDTO {
    * (Algiers); otherwise the product reads `available`. Storefront lists exclude `hidden`.
    */
   availability: ProductAvailability;
+  /** What the card button does (see `PRODUCT_POPUP_MODES`). */
+  popupMode: ProductPopupMode;
 }
 
 export interface CategoryDTO {
@@ -152,6 +154,7 @@ export const ProductInputSchema = z.object({
   ingredients: stringList("Ingrédient", 80, 30).default([]),
   allergens: stringList("Allergène", 40, 20).default([]),
   serves: looseText("Portions", 60),
+  popupMode: z.enum(PRODUCT_POPUP_MODES).default("auto"),
 });
 export type ProductInput = z.input<typeof ProductInputSchema>;
 

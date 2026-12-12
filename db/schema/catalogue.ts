@@ -10,6 +10,7 @@ import {
   text,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ProductPopupMode } from "../../lib/contracts/enums";
 import { availabilityEnum, toneEnum } from "./enums";
 import { timestamps, tstz } from "./helpers";
 
@@ -120,6 +121,8 @@ export const products = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     serves: text("serves").notNull().default(""),
+    /** Card button behaviour: `auto` | `popup` | `page` (see `PRODUCT_POPUP_MODES`). */
+    popupMode: text("popup_mode").$type<ProductPopupMode>().notNull().default("auto"),
     availability: availabilityEnum("availability").notNull().default("available"),
     /** Algiers calendar date (YYYY-MM-DD) the product was marked sold out; see the table comment. */
     soldOutOn: date("sold_out_on", { mode: "string" }),
@@ -130,6 +133,7 @@ export const products = pgTable(
   (t) => [
     check("products_price_check", sql`${t.price} >= 0`),
     check("products_prep_check", sql`${t.prepMinutes} >= 0`),
+    check("products_popup_mode_check", sql`${t.popupMode} in ('auto', 'popup', 'page')`),
     index("products_category_sort_idx").on(t.categoryId, t.sort),
     index("products_availability_idx").on(t.availability),
     index("products_archived_idx").on(t.archivedAt),

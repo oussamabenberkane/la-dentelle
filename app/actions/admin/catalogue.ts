@@ -81,6 +81,7 @@ function comparableProduct(
     ingredients: string[];
     allergens: string[];
     serves: string;
+    popupMode: string;
   },
   labelIds: string[],
 ): Record<string, unknown> {
@@ -126,6 +127,7 @@ export async function upsertProduct(input: ProductInput): Promise<ActionResult<{
       ingredients: data.ingredients,
       allergens: data.allergens,
       serves: data.serves,
+      popupMode: data.popupMode,
     };
 
     try {

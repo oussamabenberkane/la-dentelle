@@ -103,3 +103,9 @@ Mobile-first, photo-led, little text.
 - One orchestrated moment: the route draws itself from the restaurant to the door. After that, motion only follows the courier (glide along the streets, soft pulse). Reduced motion skips all three.
 - Without a route (no `ORS_API_KEY`, timeout, error) the straight dashed line stays.
 - The camera is deliberately zoomed out (150 px top margin for the status card, max zoom 14.5) so the whole delivery reads with its neighbourhood.
+
+## Product cards and the options pop-up (2026-12-12)
+- **768 px and up:** framed card (`FramedCard` in `components/product/ProductCard.tsx`): 4:3 photo with badge, name, two-line description, ochre price tag ("dès" when sized) and a round action. Single-price dishes get a "+" that becomes a − n + stepper; dishes with sizes or a pop-up get a "Choisir" pill with the cart count.
+- **500–767 px:** compact card in a 3-column grid, photo at 4:3, so cards never stretch wide at a fixed height. **Below 500 px:** compact card, 2 columns.
+- **Pop-up** (`ProductOptionsSheet`): photo, badge, sizes with prices, quantity and one "Ajouter" button with a preview total (the server re-reads prices). Bottom sheet below 640 px, centred card 640–767 px, photo beside options from 768 px and on a phone turned sideways.
+- **Admin control:** product editor, "Fenêtre de choix" (`products.popup_mode`): `auto` (pop-up for sized dishes, direct add otherwise), `popup` (always a pop-up, quantity only for single-price dishes), `page` (the button opens the dish page).

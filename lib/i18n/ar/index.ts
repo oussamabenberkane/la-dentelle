@@ -1052,6 +1052,8 @@ export const ar: Dictionary = {
   "Villa": "فيلا",
   "Visible sur l'accueil.": "ظاهر في الصفحة الرئيسية.",
   "Visible uniquement en local. Comptes @dev.local de la base de démonstration, sans mot de passe.": "ظاهر محلياً فقط. حسابات @dev.local لقاعدة العرض، بدون كلمة سر.",
+  "Voir": "عرض",
+  "Voir {name}": "عرض {name}",
   "Voir ({count})": "عرض ({count})",
   "Voir 30 jours": "عرض 30 يوماً",
   "Voir la boutique": "عرض المتجر",
