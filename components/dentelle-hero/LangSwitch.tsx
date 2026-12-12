@@ -51,7 +51,7 @@ export function LangSwitch({ lang, onChange, label, className = '' }: Props) {
   const pick = (id: Lang) => {
     if (id === active) return;
     setShown(id);
-    window.setTimeout(() => onChange(id), LANG_SLIDE_MS);
+    onChange(id); // the switch itself waits LANG_SLIDE_MS (fade-out) before reloading
   };
   return (
     <div role="radiogroup" aria-label={label} dir="ltr" data-active={active} className={`ld-lang ${className}`}>

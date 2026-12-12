@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { FlagDz, FlagFr, LANG_SLIDE_MS } from "@/components/dentelle-hero/LangSwitch";
+import { FlagDz, FlagFr } from "@/components/dentelle-hero/LangSwitch";
 import { cn } from "@/lib/cn";
 import { useLocale } from "@/lib/i18n/client";
-import { LOCALE_COOKIE, type Locale } from "@/lib/i18n/config";
+import type { Locale } from "@/lib/i18n/config";
+import { switchLocale } from "@/lib/i18n/switch-locale";
 
 const OPTIONS: { id: Locale; short: string; Flag: typeof FlagFr; label: string }[] = [
   { id: "fr", short: "FR", Flag: FlagFr, label: "Passer en français" },
@@ -25,10 +26,7 @@ export function LangPill({ className }: { className?: string }) {
   const pick = (next: Locale) => {
     if (next === active) return;
     setShown(next);
-    window.setTimeout(() => {
-      document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
-      window.location.reload();
-    }, LANG_SLIDE_MS);
+    switchLocale(next);
   };
 
   const other = OPTIONS.find((o) => o.id !== active) ?? OPTIONS[0];
