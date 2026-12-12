@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --home-green-surface: #49766a;
+  --home-green-surface: linear-gradient(160deg, #426d62 0%, #365e55 48%, #294c44 100%);
 }
 
 .home-carousel-surface {

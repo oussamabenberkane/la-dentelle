@@ -288,7 +288,7 @@
   margin-top: clamp(12px, 1.6vw, 20px);
   border-radius: 28px;
   color: var(--cream);
-  background: var(--home-green-surface);
+  background: linear-gradient(180deg, #426d62 0%, #365e55 58%, #294c44 100%);
   display: grid;
   grid-template-columns: 1fr;
   gap: 18px;
@@ -379,8 +379,9 @@
     row-gap: clamp(24px, 2.6vw, 36px);
     column-gap: 24px;
     padding: clamp(36px, 4vw, 60px);
-    background: var(--home-green-surface);
+    background: linear-gradient(100deg, #294c44 0%, #365e55 40%, #426d62 72%);
   }
+  [dir='rtl'] .ld-bar { background: linear-gradient(260deg, #294c44 0%, #365e55 40%, #426d62 72%); }
   .ld-infowrap { grid-column: 1; grid-row: 1; }
   .ld-info { gap: 12px; }
   .ld-ctrl { grid-column: 1; grid-row: 2; justify-content: flex-start; }
