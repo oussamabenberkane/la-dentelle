@@ -350,8 +350,10 @@ export function OrderBoard({
         <>
          <div className={cn("grid items-start gap-4", orders.length > 0 && hasMatches && "lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_24rem] min-[90rem]:grid-cols-[minmax(0,1fr)_30rem]")}>
           <div className="min-w-0">
-          <div className="mb-3 grid gap-2.5 sm:mb-4 sm:gap-3" role="search">
-            <div className="-mx-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 pt-0.5 [scrollbar-width:none] sm:-mx-1 sm:px-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label={tr("Filtrer par statut")}>
+          {/* The bar answers to its own column, not the screen: from `lg` up the seven chips do not fit
+              (beside the side panel), they are a status select; one row when the column allows, two below 44rem. */}
+          <div className="@container mb-3 grid gap-2.5 sm:mb-4 sm:gap-3" role="search">
+            <div className="-mx-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 pt-0.5 [scrollbar-width:none] sm:-mx-1 sm:px-1 lg:hidden" role="group" aria-label={tr("Filtrer par statut")}>
               {([["all", "Toutes", orders.length], ...ACTIVE_STATUSES.map((s) => [s, ORDER_STATUS_SHORT[s], counts.get(s) ?? 0] as const)] as const).map(([value, label, n]) => (
                 <button
                   key={value}
@@ -385,8 +387,24 @@ export function OrderBoard({
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <SearchField value={query} onChange={setQuery} label={tr("Rechercher une commande")} placeholder={tr("Rechercher")} className="min-w-0! sm:max-w-80" />
+            <div className="flex items-center gap-2 lg:@max-[44rem]:grid lg:@max-[44rem]:grid-cols-[minmax(0,1fr)_auto]">
+              <Select
+                aria-label={tr("Filtrer par statut")}
+                value={filter}
+                onChange={(v) => setFilter(v as Filter)}
+                options={[
+                  { value: "all", label: `${tr("Toutes")} (${orders.length})` },
+                  ...ACTIVE_STATUSES.map((s) => ({ value: s, label: `${tr(ORDER_STATUS_SHORT[s])} (${counts.get(s) ?? 0})` })),
+                ]}
+                className="hidden w-48 shrink-0 lg:block lg:@max-[44rem]:order-1 lg:@max-[44rem]:w-full"
+              />
+              <SearchField
+                value={query}
+                onChange={setQuery}
+                label={tr("Rechercher une commande")}
+                placeholder={tr("Rechercher")}
+                className="min-w-0! sm:max-w-80 lg:@max-[44rem]:order-3 lg:@max-[44rem]:max-w-none [&_input]:min-h-11"
+              />
               <Select
                 aria-label={tr("Trier les commandes")}
                 value={sort}
@@ -395,8 +413,22 @@ export function OrderBoard({
                   { value: "recentes", label: tr("Récentes") },
                   { value: "anciennes", label: tr("Anciennes") },
                 ]}
-                className="w-32 shrink-0 sm:w-44"
+                className="w-32 shrink-0 sm:w-40 lg:@max-[44rem]:order-4"
               />
+              {canAssign && (
+                <button
+                  type="button"
+                  aria-pressed={noCourier}
+                  onClick={() => setNoCourier((v) => !v)}
+                  className={cn(
+                    "hidden h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-body-sm font-bold touch-manipulation transition-colors lg:inline-flex lg:@max-[44rem]:order-2 lg:@max-[44rem]:justify-center",
+                    noCourier ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low",
+                  )}
+                >
+                  {noCourier && <Icon name="check" size={18} />}
+                  {tr("Sans livreur")}
+                </button>
+              )}
             </div>
           </div>
 
