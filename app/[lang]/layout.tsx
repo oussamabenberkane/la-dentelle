@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Aref_Ruqaa, Bagel_Fat_One, Cairo, IBM_Plex_Sans_Arabic, Montserrat, Pinyon_Script, Plus_Jakarta_Sans } from "next/font/google";
 import localFont from "next/font/local";
+import { LangLoader } from "@/components/layout/LangLoader";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { NavDirection } from "@/components/layout/NavDirection";
 import { Toaster } from "@/components/ui/Toast";
@@ -61,9 +62,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-/** Runs before first paint: after a language change the new page starts transparent and fades in (see globals.css). */
-const LANG_ENTER_SCRIPT =
-  "try{if(sessionStorage.getItem('ld_lang_switched')){sessionStorage.removeItem('ld_lang_switched');var r=document.documentElement;r.classList.add('ld-lang-enter');setTimeout(function(){r.classList.remove('ld-lang-enter')},500)}}catch(e){}";
+/**
+ * Runs before first paint. After a language change it shows the lace loader (html.ld-lang-wait) until the
+ * document is parsed (at least 420 ms, at most 4 s), then fades the loader out and the page in (see globals.css).
+ * A bfcache restore clears leftover classes so the loader never sticks.
+ */
+const LANG_ENTER_SCRIPT = `try{var r=document.documentElement;addEventListener('pageshow',function(e){if(e.persisted)r.classList.remove('ld-lang-leave','ld-lang-wait')});if(sessionStorage.getItem('ld_lang_switched')){sessionStorage.removeItem('ld_lang_switched');r.classList.add('ld-lang-wait');var t0=Date.now(),d=0,end=function(){if(d)return;d=1;r.classList.remove('ld-lang-wait');r.classList.add('ld-lang-enter');setTimeout(function(){r.classList.remove('ld-lang-enter')},600)},ready=function(){setTimeout(end,Math.max(0,420-(Date.now()-t0)))};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready();setTimeout(end,4000)}}catch(e){}`;
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
@@ -76,6 +80,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <script dangerouslySetInnerHTML={{ __html: LANG_ENTER_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col">
+        <LangLoader />
         <I18nProvider locale={lang} dictionary={dictionaryOf(lang)}>
           <a
             href="#contenu"

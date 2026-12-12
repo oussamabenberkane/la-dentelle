@@ -513,12 +513,12 @@ html[data-nav-dir="back"]::view-transition-new(.page-in) {
   }
 }
 
-/* Language change: the page fades out while the switch chip slides, then fades back in after the reload. */
-html.ld-lang-leave body {
+/* Language change: page fades out, the lace loader covers the reload, the new page fades in (docs/design/lang-loader.md). */
+html.ld-lang-leave body > :not(#ld-loader) {
   opacity: 0;
   transition: opacity 220ms ease-in;
 }
-html.ld-lang-enter body {
+html.ld-lang-enter body > :not(#ld-loader) {
   animation: ld-lang-in 320ms ease-out;
 }
 @keyframes ld-lang-in {
@@ -526,11 +526,63 @@ html.ld-lang-enter body {
     opacity: 0;
   }
 }
+
+#ld-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 260ms ease-out,
+    visibility 0s linear 260ms;
+}
+html.ld-lang-leave #ld-loader {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 200ms ease-in;
+}
+html.ld-lang-wait #ld-loader {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+.ld-loader-mark {
+  width: min(28vw, 7rem);
+  height: auto;
+  aspect-ratio: 1;
+}
+.ld-loader-petal {
+  opacity: 0.25;
+  animation: ld-petal 1200ms ease-in-out infinite;
+}
+@keyframes ld-petal {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  html.ld-lang-leave body {
+  html.ld-lang-leave body > :not(#ld-loader) {
     transition: none;
   }
-  html.ld-lang-enter body {
+  html.ld-lang-enter body > :not(#ld-loader) {
     animation: none;
+  }
+  #ld-loader,
+  html.ld-lang-leave #ld-loader {
+    transition: none;
+  }
+  .ld-loader-petal {
+    animation: none;
+    opacity: 1;
   }
 }
