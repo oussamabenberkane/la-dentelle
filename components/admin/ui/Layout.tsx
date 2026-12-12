@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 
@@ -41,6 +41,7 @@ export function Panel({
   className,
   bodyClassName,
   id,
+  style,
 }: {
   title?: string;
   description?: ReactNode;
@@ -49,10 +50,11 @@ export function Panel({
   className?: string;
   bodyClassName?: string;
   id?: string;
+  style?: CSSProperties;
 }) {
   const tr = useT();
   return (
-    <section id={id} className={cn("rounded-xl border border-outline-variant/50 bg-surface-container-lowest", className)}>
+    <section id={id} style={style} className={cn("rounded-xl border border-outline-variant/50 bg-surface-container-lowest", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/40 px-4 py-3">
           <div className="min-w-0">

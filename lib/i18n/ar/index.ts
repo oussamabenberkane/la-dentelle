@@ -2,6 +2,12 @@ import type { Dictionary } from "../translate";
 
 /** Arabic, keyed by the French source string (see ../translate.ts). */
 export const ar: Dictionary = {
+  "+ {hidden} autres articles": "+ {hidden} أصناف أخرى",
+  "Remarque du client": "ملاحظة من الزبون",
+  "Client et livraison": "الزبون والتوصيل",
+  "Livraison prévue": "التوصيل المتوقع",
+  "Non assigné": "غير مُسنَد",
+  "Chargement…": "جارٍ التحميل…",
   "{name}: épuisé aujourd'hui": "{name}: نفد اليوم",
   "Aujourd'hui": "اليوم",
   "7 jours": "7 أيام",
@@ -1140,4 +1146,6 @@ export const ar: Dictionary = {
   "Étoile": "نجمة",
   "Étoiles": "نجوم",
   "épuisé aujourd'hui": "نفد اليوم",
+  "Réduire": "تقليص",
+  "Montant livré": "المبلغ المُسلَّم",
 };

@@ -122,3 +122,60 @@ dialog.adm-drawer[open] {
     transform: translateX(-100%);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Dashboard choreography (components/admin/views/DashboardParts.tsx).
+   Compositor-only (transform/opacity), plays once on load; the global
+   prefers-reduced-motion rule in app/globals.css collapses every duration.
+   --------------------------------------------------------------------------- */
+.dash-in {
+  animation: dash-in 460ms var(--ease-out) backwards;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+@keyframes dash-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Proportion bar: a full-width pill slid left by the unfilled share (no width animation, caps stay round). */
+.dash-bar {
+  transform: translateX(calc(var(--off, 0%) * -1));
+  transition: transform 700ms var(--ease-out);
+  animation: dash-slide-in 800ms var(--ease-out) backwards;
+  animation-delay: calc(var(--d, 200) * 1ms);
+}
+[dir="rtl"] .dash-bar {
+  transform: translateX(var(--off, 0%));
+}
+@keyframes dash-slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+[dir="rtl"] .dash-bar,
+[dir="rtl"] .dash-sweep {
+  animation-name: dash-slide-in-rtl;
+}
+@keyframes dash-slide-in-rtl {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* Stacked status bar: the whole run of segments sweeps in behind the clipped track. */
+.dash-sweep {
+  animation: dash-slide-in 900ms var(--ease-out) 250ms backwards;
+}
+
+/* Daily chart columns rise from the baseline (the wrapper clips them). */
+.dash-rise {
+  animation: dash-rise 640ms var(--ease-out) backwards;
+  animation-delay: calc(300ms + var(--i, 0) * 22ms);
+}
+@keyframes dash-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
