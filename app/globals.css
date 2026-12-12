@@ -18,7 +18,7 @@
 /* Section header (title, "Voir tout", rule) sits straight on the green: cream ink, whichever markup renders it. */
 .carousel-ink,
 .home-surface section > div:first-child h2,
-.home-surface section > div:first-child a { color: var(--home-cream); }
+.home-surface section > div:first-child a { color: #fff; }
 .carousel-rule,
 .home-surface section > div:first-child { border-color: color-mix(in srgb, var(--home-cream) 30%, transparent); }
 .carousel-track { background: color-mix(in srgb, var(--home-cream) 25%, transparent); }
@@ -512,7 +512,6 @@ html[data-nav-dir="back"]::view-transition-new(.page-in) {
     scroll-behavior: auto !important;
   }
 }
-}
 
 /* Language change: the page fades out while the switch chip slides, then fades back in after the reload. */
 html.ld-lang-leave body {
@@ -534,13 +533,4 @@ html.ld-lang-enter body {
   html.ld-lang-enter body {
     animation: none;
   }
-}
-}
-
-/* Hard loads (such as a language change) cross-fade between the old and new document where supported. */
-@view-transition {
-  navigation: auto;
-}
-::view-transition-group(root) {
-  animation-duration: 320ms;
 }
