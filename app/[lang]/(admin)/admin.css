@@ -12,6 +12,63 @@
   --adm-bottombar-h: 3.75rem;
   color-scheme: light;
 }
+/* Collapsible sidebar (components/admin/shell/ShellFrame.tsx). `data-nav` is "full", "compact" or "auto"
+   (compact between 1024 and 1279 px). Compact is expressed as variables so the rules are written once. */
+.adm-shell {
+  display: contents;
+}
+.adm-shell[data-nav="compact"] {
+  --adm-sidebar-w: 4.5rem;
+  --adm-f: none;
+  --adm-r: flex;
+  --adm-ovf: visible;
+  --adm-flip: -1;
+  --adm-just: center;
+  --adm-px: 0px;
+  --adm-tipd: block;
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .adm-shell[data-nav="auto"] {
+    --adm-sidebar-w: 4.5rem;
+    --adm-f: none;
+    --adm-r: flex;
+    --adm-ovf: visible;
+    --adm-flip: -1;
+    --adm-just: center;
+    --adm-px: 0px;
+    --adm-tipd: block;
+  }
+}
+.adm-full-block {
+  display: var(--adm-f, block);
+}
+.adm-full-flex {
+  display: var(--adm-f, flex);
+}
+.adm-rail-flex {
+  display: var(--adm-r, none);
+}
+.adm-scroll {
+  overflow-y: var(--adm-ovf, auto);
+}
+.adm-item {
+  justify-content: var(--adm-just, flex-start);
+  padding-inline: var(--adm-px, 0.75rem);
+}
+.adm-chev {
+  transform: scaleX(var(--adm-flip, 1));
+}
+[dir="rtl"] .adm-chev {
+  transform: scaleX(calc(var(--adm-flip, 1) * -1));
+}
+.adm-tip {
+  display: none;
+}
+.adm-has-tip:hover > .adm-tip,
+.adm-has-tip:focus-visible > .adm-tip {
+  display: var(--adm-tipd, none);
+}
+
 /* Touch (kitchen tablet, owner's phone): bigger targets. */
 @media (pointer: coarse) {
   .admin-root {

@@ -27,7 +27,7 @@ function describe(status: OrderingStatusDTO) {
  * The memorable element of the admin: the live state of the service, in the sidebar head and the mobile
  * top bar, with the pause switch one tap away for the roles allowed to use it.
  */
-export function ServiceStrip({ status, canPause, variant }: { status: OrderingStatusDTO; canPause: boolean; variant: "sidebar" | "topbar" }) {
+export function ServiceStrip({ status, canPause, variant }: { status: OrderingStatusDTO; canPause: boolean; variant: "sidebar" | "rail" | "topbar" }) {
   const tr = useT();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -102,6 +102,27 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
       <FormError message={action.formError} className="mt-3" />
     </Dialog>
   );
+
+  if (variant === "rail") {
+    const label = canPause ? (manualAction === true ? tr("Ouvrir les commandes") : manualAction === false ? tr("Fermer les commandes") : tr("{title}. Gérer la pause des commandes", { title: info.title })) : tr(info.title);
+    return (
+      <>
+        <button
+          type="button"
+          onClick={canPause ? openDialog : undefined}
+          disabled={!canPause}
+          aria-label={label}
+          className="adm-has-tip relative grid size-10 place-items-center rounded-xl bg-primary-container/70 text-inverse-primary hover:bg-primary-container"
+        >
+          <Icon name={info.icon} size={22} className={paused ? "text-secondary-container" : ""} />
+          <span role="tooltip" className="adm-tip absolute start-[calc(100%+0.5rem)] top-1/2 -translate-y-1/2 rounded-md bg-inverse-surface px-2 py-1 text-body-sm whitespace-nowrap text-inverse-on-surface shadow-float">
+            {tr(info.title)}
+          </span>
+        </button>
+        {canPause && dialog}
+      </>
+    );
+  }
 
   if (variant === "topbar") {
     return (
