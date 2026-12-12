@@ -39,12 +39,12 @@ export function Choice({ checked, onChange, name, children, hint }: { checked: b
   return (
     <label
       className={cn(
-        "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2 touch-manipulation transition-colors",
+        "flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-2 touch-manipulation transition-colors",
         checked ? "border-primary-container bg-primary-fixed" : "border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low",
       )}
     >
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="size-5 shrink-0 accent-primary-container" />
-      <span className="min-w-0 flex-1 text-label-lg font-bold text-on-surface">{children}</span>
+      <input type="radio" name={name} checked={checked} onChange={onChange} />
+      <span className="min-w-0 flex-1 text-label-lg font-semibold text-on-surface">{children}</span>
       {hint && <span className="shrink-0 text-body-sm text-on-surface-variant">{hint}</span>}
     </label>
   );

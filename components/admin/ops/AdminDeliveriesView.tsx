@@ -26,33 +26,53 @@ export function AdminDeliveriesView({ initial }: { initial: OrderBoardDTO | null
   })).filter((section) => section.orders.length > 0);
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <PageHeader title={tr("Livraisons")} description={tr("{length} en cours", { length: assigned.length })} />
       {status === "expired" ? (
         <ErrorState title={tr("Session expirée")} message={tr("Reconnectez-vous pour retrouver vos livraisons.")} />
       ) : status === "loading" && !board ? (
-        <div role="status" aria-busy="true" className="grid gap-3">
-          <Skeleton className="h-40 rounded-xl" />
-          <Skeleton className="h-40 rounded-xl" />
+        <div role="status" aria-busy="true" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="hidden h-32 rounded-2xl xl:block" />
         </div>
       ) : assigned.length === 0 ? (
         <EmptyState icon="two_wheeler" title={tr("Aucune livraison pour le moment")} />
       ) : (
-        <div className="grid gap-6">
+        <div className="grid gap-8">
           {grouped.map((section) => (
             <section key={section.key} className="grid gap-3" aria-label={`${tr(section.title)} : ${section.orders.length}`}>
-              <h2 className="text-label-lg font-bold text-on-surface">{tr(section.title)} ({section.orders.length})</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <h2 className="flex items-center gap-2 text-label-lg font-semibold text-on-surface">
+                {tr(section.title)}
+                <span className="tabular grid min-w-6 place-items-center rounded-full bg-(--adm-lime) px-1.5 text-label-md">{section.orders.length}</span>
+              </h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {section.orders.map((order: BoardOrderDTO) => (
-                  <Link key={order.id} href={`/admin/commandes/${encodeURIComponent(order.id)}`} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
+                  <Link
+                    key={order.id}
+                    href={`/admin/commandes/${encodeURIComponent(order.id)}`}
+                    className="adm-panel grid gap-3 p-4 transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-primary"
+                  >
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-headline-sm font-bold tabular text-on-surface">{order.id}</span>
+                      <span className="tabular text-headline-sm font-bold tracking-tight text-on-surface">{order.id}</span>
                       <StatusBadge status={order.status} />
                     </div>
-                    <p className="mt-2 text-body-md text-on-surface">{order.customerName} · {order.area}</p>
-                    <p className="mt-1 text-body-sm text-on-surface-variant">{tr("Livreur")} : {order.courier?.displayName}</p>
+                    <div className="grid gap-1.5 text-body-sm">
+                      <p className="flex min-w-0 items-center gap-2 text-on-surface">
+                        <Icon name="person" size={18} className="shrink-0 text-on-surface-variant" />
+                        <span className="min-w-0 truncate">{order.customerName}</span>
+                      </p>
+                      <p className="flex min-w-0 items-center gap-2 text-on-surface">
+                        <Icon name="location_on" size={18} className="shrink-0 text-on-surface-variant" />
+                        <span className="min-w-0 truncate">{order.area}</span>
+                      </p>
+                      <p className="flex min-w-0 items-center gap-2 text-on-surface-variant">
+                        <Icon name="two_wheeler" size={18} className="shrink-0" />
+                        <span className="min-w-0 truncate">{order.courier?.displayName}</span>
+                      </p>
+                    </div>
                     {order.deliveryIssue && (
-                      <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-error-container px-2.5 py-1.5 text-body-sm font-bold text-on-error-container">
+                      <p className="flex items-start gap-1.5 rounded-xl bg-error-container px-3 py-2 text-body-sm font-semibold text-on-error-container">
                         <Icon name="error" size={16} className="mt-0.5 shrink-0" />
                         {order.deliveryIssue.reason}
                       </p>

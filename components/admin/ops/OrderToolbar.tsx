@@ -8,8 +8,8 @@ import type { useOrderFeed } from "./use-order-feed";
 import type { useWakeLock } from "./use-wake-lock";
 
 const ICON_BTN =
-  "inline-flex size-(--adm-ctl-h) shrink-0 items-center justify-center rounded-lg border touch-manipulation transition-colors pointer-coarse:size-11";
-const IDLE = "border-transparent bg-transparent text-on-surface-variant hover:bg-surface-container-low";
+  "inline-flex size-(--adm-ctl-h) shrink-0 items-center justify-center rounded-full border touch-manipulation transition-colors pointer-coarse:size-11";
+const IDLE = "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface";
 const ACTIVE = "border-primary-fixed bg-primary-fixed text-on-primary-fixed";
 
 /** Sound, notifications and screen-on as three icon buttons. Each one names its state to screen readers. */
@@ -68,10 +68,10 @@ export function AlertControls({
 export function LiveStatus({ status, sinceOk }: { status: ReturnType<typeof useOrderFeed>["status"]; sinceOk: number | null }) {
   const tr = useT();
   return (
-    <span className="inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap px-1 text-body-sm font-bold text-on-surface-variant" role="status" aria-live="polite">
+    <span className="inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap px-1 text-body-sm font-semibold text-on-surface-variant" role="status" aria-live="polite">
       {status === "live" && (
         <>
-          <span className="size-2 rounded-full bg-primary-container" aria-hidden />
+          <span className="size-2 rounded-full bg-primary-container ring-4 ring-(--adm-lime)" aria-hidden />
           <span className="sr-only sm:not-sr-only">{tr("En direct")}</span>
           {sinceOk !== null && (
             <span className="tabular hidden font-normal sm:inline" suppressHydrationWarning>

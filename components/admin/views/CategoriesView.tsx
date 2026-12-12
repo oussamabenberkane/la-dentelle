@@ -45,7 +45,7 @@ export function CategoriesView({ categories, labels }: { categories: CategoryAdm
         <Panel
           title={tr("Catégories")}
           description={tr("Dans l'ordre d'affichage de la carte.")}
-          bodyClassName="p-0"
+          flush
           actions={
             <Btn size="sm" variant="primary" icon="add" onClick={() => setCatDialog({ mode: "new" })}>
               {tr("Ajouter une catégorie")}
@@ -80,7 +80,7 @@ export function CategoriesView({ categories, labels }: { categories: CategoryAdm
         <Panel
           title={tr("Labels")}
           description={tr("Un plat peut en porter plusieurs.")}
-          bodyClassName="p-0"
+          flush
           actions={
             <Btn size="sm" variant="primary" icon="add" onClick={() => setLabelDialog({ mode: "new" })}>
               {tr("Ajouter un label")}

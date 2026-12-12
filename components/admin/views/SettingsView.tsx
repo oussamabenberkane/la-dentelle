@@ -72,20 +72,20 @@ function useReportDirty(dirty: boolean, onDirty: (v: boolean) => void) {
 function Preview({ children }: { children: ReactNode }) {
   const tr = useT();
   return (
-    <div className="mb-5 flex items-start gap-2.5 rounded-lg bg-surface-container-low px-3 py-2.5">
-      <Icon name="visibility" size={18} className="mt-0.5 shrink-0 text-primary" />
+    <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-surface-container-low px-4 py-3">
+      <Icon name="visibility" size={18} className="mt-0.5 shrink-0 text-on-surface-variant" />
       <div className="min-w-0">
         <p className="text-body-sm text-on-surface-variant">{tr("Vu par les clients")}</p>
-        <div className="text-label-lg font-bold text-on-surface">{children}</div>
+        <div className="text-label-lg font-semibold text-on-surface">{children}</div>
       </div>
     </div>
   );
 }
 
-/** Dotted lace ring (the brand device) holding the state icon. */
+/** Round tile holding the state icon. */
 function Ring({ icon, tone }: { icon: string; tone: "ok" | "attention" }) {
   return (
-    <span aria-hidden className={cn("grid size-10 shrink-0 max-[419px]:hidden place-items-center rounded-full border-2 border-dotted", tone === "ok" ? "border-primary-container text-primary" : "border-secondary bg-secondary-container/50 text-secondary")}>
+    <span aria-hidden className={cn("grid size-10 shrink-0 max-[419px]:hidden place-items-center rounded-full", tone === "ok" ? "bg-primary-fixed text-on-primary-fixed" : "bg-secondary-container text-on-secondary-fixed")}>
       <Icon name={icon} size={20} />
     </span>
   );
@@ -100,11 +100,11 @@ function ServiceStrip({ paused, message, weekendOrdering, hasWeekendHours }: { p
   return (
     <Panel
       title="Service"
-      bodyClassName="p-0"
-      className={cn(paused && "border-secondary/50")}
+      flush
+      className={cn(paused && "border-secondary-fixed-dim")}
       actions={paused ? <Badge tone="attention" icon="pause_circle">{tr("En pause")}</Badge> : <Badge tone="success" icon="check_circle">{tr("Commandes ouvertes")}</Badge>}
     >
-      <div className={cn("grid grid-cols-1 divide-y divide-outline-variant/40 lg:grid-cols-2 lg:divide-x lg:divide-y-0", paused && "bg-secondary-container/20")}>
+      <div className={cn("grid grid-cols-1 divide-y divide-outline-variant lg:grid-cols-2 lg:divide-x lg:divide-y-0", paused && "bg-secondary-container/20")}>
         <PauseCell paused={paused} message={message} />
         <WeekendCell enabled={weekendOrdering} hasWeekendHours={hasWeekendHours} />
       </div>
@@ -118,7 +118,7 @@ function PauseCell({ paused, message }: { paused: boolean; message: string | nul
   const a = useAdminAction();
   const toggle = (next: boolean) => a.run(() => setOrderingPaused({ paused: next, message: next ? text.trim() || null : null }), { done: next ? "Commandes en pause" : "Commandes reprises" });
   return (
-    <div className="flex gap-3 p-4">
+    <div className="flex gap-3 p-4 sm:p-5">
       <Ring icon={paused ? "pause_circle" : "room_service"} tone={paused ? "attention" : "ok"} />
       <div className="min-w-0 flex-1">
         <Switch
@@ -129,7 +129,7 @@ function PauseCell({ paused, message }: { paused: boolean; message: string | nul
           description={paused ? "Les clients ne peuvent plus commander. Les commandes déjà reçues continuent." : "Activez en cas de rush ou d'imprévu : les nouvelles commandes s'arrêtent aussitôt."}
         />
         {paused ? (
-          <p className="mt-3 rounded-lg border border-secondary/30 bg-surface-container-lowest px-3 py-2 text-body-sm text-on-surface">
+          <p className="mt-3 rounded-xl border border-secondary-fixed-dim bg-surface-container-lowest px-3 py-2 text-body-sm text-on-surface">
             <span className="block text-on-surface-variant">{tr("Message affiché aux clients")}</span>
             {message ? message : <span className="text-on-surface-variant">{tr("Aucun message.")}</span>}
           </p>
@@ -159,7 +159,7 @@ function WeekendCell({ enabled, hasWeekendHours }: { enabled: boolean; hasWeeken
       ? "Les clients commandent le vendredi et le samedi, aux horaires d'ouverture."
       : "Aucun horaire le vendredi ni le samedi : ajoutez-en dans l'onglet Horaires pour recevoir des commandes.";
   return (
-    <div className="flex gap-3 p-4">
+    <div className="flex gap-3 p-4 sm:p-5">
       <Ring icon={enabled ? "calendar_month" : "event_busy"} tone={enabled ? "ok" : "attention"} />
       <div className="min-w-0 flex-1">
         <Switch checked={enabled} pending={a.pending} onChange={toggle} label={enabled ? "Week-end ouvert aux commandes" : "Week-end fermé aux commandes"} description={description} />
@@ -485,7 +485,7 @@ function DayRow({
                         aria-label={tr(d.label)}
                         onClick={() => setTargets((t) => (on ? t.filter((x) => x !== d.weekday) : [...t, d.weekday]))}
                         className={cn(
-                          "inline-flex min-h-(--adm-ctl-h-sm) min-w-12 items-center justify-center gap-1 rounded-lg border px-2.5 text-label-md font-bold touch-manipulation transition-colors",
+                          "inline-flex min-h-(--adm-ctl-h-sm) min-w-12 items-center justify-center gap-1 rounded-full border px-3 text-label-md font-semibold touch-manipulation transition-colors",
                           on ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant bg-surface-container-lowest text-on-surface hover:border-outline",
                         )}
                       >
@@ -573,8 +573,8 @@ function ClosuresPanel({ closures }: { closures: StorefrontSettingsDTO["closures
       </form>
       <FormError message={add.formError} className="mt-3" />
       {rows.length === 0 ? (
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-dashed border-outline-variant px-3 py-4">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-dotted border-outline-variant text-primary">
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-container-low px-4 py-4">
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-fixed text-on-primary-fixed">
             <Icon name="event_busy" size={18} />
           </span>
           <p className="text-body-sm text-on-surface-variant">{tr("Aucune fermeture prévue. Choisissez une date ci-dessus pour en ajouter une.")}</p>

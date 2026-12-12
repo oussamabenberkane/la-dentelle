@@ -14,6 +14,7 @@ import { ImageUploader } from "@/components/admin/ui/ImageUploader";
 import { PageHeader, Panel } from "@/components/admin/ui/Layout";
 import { IconPicker, TonePicker } from "@/components/admin/ui/Pickers";
 import { SaveBar } from "@/components/admin/ui/SaveBar";
+import { Tabs } from "@/components/admin/ui/Tabs";
 import { EmptyState } from "@/components/admin/ui/States";
 import { Badge } from "@/components/admin/ui/StatusBadge";
 import { Switch } from "@/components/admin/ui/Switch";
@@ -42,36 +43,7 @@ export function ContentView({ content, products }: { content: HomeContentDTO; pr
   return (
     <>
       <PageHeader title={tr("Contenu de l'accueil")} />
-      <div role="tablist" aria-label={tr("Blocs de l'accueil")} className="mb-4 flex gap-0.5 border-b border-outline-variant/60 sm:gap-1">
-        {tabs.map((t) => {
-          const on = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`tab-${t.id}`}
-              aria-selected={on}
-              aria-controls={`panel-${t.id}`}
-              onClick={() => setTab(t.id)}
-              className={cn(
-                "relative -mb-px flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-b-2 px-1 text-center text-label-md font-bold leading-tight touch-manipulation sm:min-h-11 sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-label-lg",
-                on ? "border-primary text-primary" : "border-transparent text-on-surface-variant hover:text-on-surface",
-              )}
-            >
-              <Icon name={t.icon} size={20} />
-              <span className="min-w-0 sm:whitespace-nowrap">{t.label}</span>
-              {t.count !== undefined && <span className="tabular hidden rounded-full bg-surface-container px-1.5 text-label-md text-on-surface-variant sm:inline">{t.count}</span>}
-              {dirty[t.id] && (
-                <>
-                  <span aria-hidden className="absolute end-1 top-1 size-2 rounded-full bg-secondary sm:static" />
-                  <span className="sr-only">{tr("Modifications non enregistrées")}</span>
-                </>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <Tabs label="Blocs de l'accueil" tabs={tabs.map((t) => ({ ...t, dirty: dirty[t.id] }))} value={tab} onChange={setTab} />
       <div id="panel-ribbon" role="tabpanel" aria-labelledby="tab-ribbon" hidden={tab !== "ribbon"}>
         <RibbonPanel ribbon={content.ribbon} onDirty={setTabDirty("ribbon")} />
       </div>
@@ -104,8 +76,8 @@ function RibbonPanel({ ribbon, onDirty }: { ribbon: HomeContentDTO["ribbon"]; on
       </div>
       <Switch className="mt-4 max-w-md" checked={f.active} onChange={(v) => setF({ ...f, active: v })} label={tr("Afficher le bandeau")} description={f.active ? tr("Visible sur l'accueil.") : tr("Masqué.")} />
       <div className="mt-5">
-        <p className="mb-1.5 text-label-md font-bold text-on-surface">{tr("Aperçu sur l'accueil")}</p>
-        <div className={cn("flex items-center justify-center gap-2 rounded-lg bg-secondary-container px-3 py-2 text-body-sm text-on-secondary-fixed", !f.active && "opacity-50")}>
+        <p className="mb-1.5 text-label-md font-semibold text-on-surface">{tr("Aperçu sur l'accueil")}</p>
+        <div className={cn("flex items-center justify-center gap-2 rounded-2xl bg-secondary-container px-4 py-2.5 text-body-sm text-on-secondary-fixed", !f.active && "opacity-50")}>
           {f.tag && <span className="rounded-full bg-secondary px-2 text-label-md font-bold text-on-secondary">{f.tag}</span>}
           <span className="font-bold">{f.text || tr("Votre texte apparaît ici.")}</span>
         </div>

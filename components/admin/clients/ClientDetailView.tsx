@@ -40,7 +40,7 @@ export function ClientDetailView({ c, canWrite, canOrders }: { c: CustomerDetail
           <Panel title="Suivi des contacts">
             <ContactLog key={`${c.id}:${c.contacts.length}`} userId={c.id} contacts={c.contacts} canWrite={canWrite} />
           </Panel>
-          <Panel title="Commandes" bodyClassName="p-0">
+          <Panel title="Commandes" flush>
             <div className="p-4 md:hidden">
               <OrderHistory orders={c.recentOrders} canOrders={canOrders} variant="list" />
             </div>

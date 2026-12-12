@@ -10,8 +10,7 @@ import type { CustomerDetailDTO, CustomerListDTO, CustomerListItemDTO, CustomerS
 import { Avatar } from "@/components/admin/ui/Avatar";
 import { BtnAnchor, BtnLink } from "@/components/admin/ui/Btn";
 import { ContactActions } from "@/components/admin/ui/ContactActions";
-import { DirectoryIntro } from "@/components/admin/ui/DirectoryIntro";
-import { Stat, Toolbar } from "@/components/admin/ui/Layout";
+import { PageHeader, Stat, Toolbar } from "@/components/admin/ui/Layout";
 import { PageLinks } from "@/components/admin/ui/Pagination";
 import { UrlSearch } from "@/components/admin/ui/Search";
 import { SegmentedLinks } from "@/components/admin/ui/SegmentedControl";
@@ -67,12 +66,10 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
 
   return (
     <div className="adm-directory">
-      <DirectoryIntro
+      <PageHeader
         title="Clients"
-        description="Retrouvez vos habitués, leurs commandes et les personnes à recontacter."
         count={summary.total}
-        countLabel="clients"
-        action={
+        actions={
           canExport && (
             <BtnAnchor href="/api/admin/exports/customers.csv" download icon="download">
               {tr("Exporter les clients")}
@@ -81,7 +78,7 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
         }
       />
 
-      <div className="adm-directory-stats mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-outline-variant/50 bg-outline-variant/50 lg:grid-cols-4 *:bg-surface-container-lowest">
+      <div className="adm-panel mb-5 grid grid-cols-2 overflow-hidden lg:grid-cols-4 *:border-outline-variant max-lg:*:nth-[-n+2]:border-b max-lg:*:odd:border-e lg:*:not-last:border-e">
         <Stat label="Nouveaux (30 j)" value={summary.newCount} />
         <Stat label="Ont commandé (30 j)" value={summary.activeCount} />
         <Stat label="Panier moyen" value={summary.avgBasket === null ? "—" : fmt.price(summary.avgBasket)} />
@@ -93,14 +90,14 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
             replace
             scroll={false}
             aria-current={lapsedOnly ? "true" : undefined}
-            className={cn("group block min-w-0 transition-colors hover:bg-surface-container-low", lapsedOnly && "bg-secondary-container/50 hover:bg-secondary-container/70")}
+            className={cn("group block min-w-0 transition-colors hover:bg-surface-container-low", lapsedOnly && "bg-secondary-container hover:bg-secondary-container/80")}
           >
             <Stat
               label="À relancer"
               value={summary.lapsedCount}
               className="bg-transparent"
               note={
-                <span className="inline-flex items-center gap-1 font-bold text-primary">
+                <span className="inline-flex items-center gap-1 font-semibold text-on-surface underline decoration-outline-variant underline-offset-4">
                   <Icon name={lapsedOnly ? "close" : "filter_list"} size={14} />
                   {lapsedOnly ? tr("Voir tous les clients") : tr("Voir la liste")}
                 </span>
@@ -111,7 +108,7 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
       </div>
 
       {top && top.length > 0 && (
-        <section aria-label={tr("Meilleurs clients")} className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-outline-variant/50 bg-surface-container-lowest px-4 py-3">
+        <section aria-label={tr("Meilleurs clients")} className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 adm-panel px-4 py-3">
           <h2 className="flex items-center gap-1.5 text-label-lg font-bold text-on-surface">
             <Icon name="workspace_premium" size={18} className="text-secondary" />
             {tr("Meilleurs clients")}
@@ -155,18 +152,18 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
         />
       ) : (
         <>
-          <div className="items-start gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="items-start gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="min-w-0">
-              <div className="adm-directory-table max-xl:hidden overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
+              <div className="adm-directory-table adm-panel max-xl:hidden overflow-hidden">
                 <table className="w-full text-start text-body-sm">
                   <caption className="sr-only">{tr("Clients")}</caption>
-                  <thead className="bg-surface-container-low text-on-surface-variant">
+                  <thead className="text-label-md text-on-surface-variant">
                     <tr>
-                      <th scope="col" className="h-10 px-3 text-start font-bold">{tr("Client")}</th>
-                      <th scope="col" className="px-3 text-end font-bold">{tr("Commandes")}</th>
-                      <th scope="col" className="px-3 text-end font-bold">{tr("Total livré")}</th>
-                      <th scope="col" className="px-3 text-end font-bold max-2xl:hidden">{tr("Panier moyen")}</th>
-                      <th scope="col" className="whitespace-nowrap px-3 text-start font-bold">{tr("Dernière commande")}</th>
+                      <th scope="col" className="h-11 px-4 text-start font-semibold">{tr("Client")}</th>
+                      <th scope="col" className="px-3 text-end font-semibold">{tr("Commandes")}</th>
+                      <th scope="col" className="px-3 text-end font-semibold">{tr("Total livré")}</th>
+                      <th scope="col" className="px-3 text-end font-semibold max-2xl:hidden">{tr("Panier moyen")}</th>
+                      <th scope="col" className="w-28 px-3 text-start font-semibold">{tr("Dernière commande")}</th>
                       <th scope="col" className="px-3"><span className="sr-only">{tr("Contacter")}</span></th>
                     </tr>
                   </thead>
@@ -174,14 +171,14 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
                     {customers.map((c) => {
                       const open = selected?.id === c.id;
                       return (
-                        <tr key={c.id} className={cn("relative h-(--adm-row-h) border-t border-outline-variant/40 transition-colors", open ? "bg-primary-fixed/40" : "hover:bg-surface-container-low/70")}>
-                          <th scope="row" className={cn("px-3 py-1.5 text-start", open && "shadow-[inset_3px_0_0_0_var(--color-primary)]")}>
+                        <tr key={c.id} className={cn("relative h-(--adm-row-h) border-t border-outline-variant/70 transition-colors", open ? "bg-primary-fixed/70" : "hover:bg-surface-container-low")}>
+                          <th scope="row" className="px-4 py-2 text-start">
                             <Link
                               href={href({ id: c.id })}
                               replace
                               scroll={false}
                               aria-current={open ? "true" : undefined}
-                              className="block rounded-md after:absolute after:inset-0 after:content-['']"
+                              className="block rounded-xl after:absolute after:inset-0 after:content-['']"
                             >
                               <Identity c={c} badge />
                             </Link>
@@ -204,8 +201,8 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
 
               <ul className="adm-directory-cards grid grid-cols-1 gap-2 xl:hidden" aria-label={tr("Clients")}>
                 {customers.map((c) => (
-                  <li key={c.id} className="relative rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-3 transition-colors hover:bg-surface-container-low/70">
-                    <Link href={`/admin/clients/${c.id}`} className="block rounded-md after:absolute after:inset-0 after:content-['']">
+                  <li key={c.id} className="adm-panel relative p-4 transition-colors hover:bg-surface-container-low">
+                    <Link href={`/admin/clients/${c.id}`} className="block rounded-xl after:absolute after:inset-0 after:content-['']">
                       <Identity c={c} badge />
                       <span className="tabular mt-2 block text-body-sm text-on-surface-variant">
                         {pluralize(c.orderCount, tr("commande"), tr("commandes"))}, {fmt.price(c.deliveredTotal)} {tr("livrés")}
@@ -222,7 +219,7 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
               <PageLinks page={list.page} pageSize={list.pageSize} total={list.total} basePath="/admin/clients" params={{ q, sort: sort === "recent" ? undefined : sort, segment: lapsedOnly ? "lapsed" : undefined }} />
             </div>
 
-            <aside aria-label={tr("Fiche du client")} className="adm-directory-panel sticky top-4 max-xl:hidden max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-card xl:flex">
+            <aside aria-label={tr("Fiche du client")} className="adm-panel sticky top-4 max-xl:hidden max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden xl:flex">
               {selected ? <ClientPanel c={selected} canWrite={canWrite} canOrders={canOrders} closeHref={href({ id: null })} /> : <PanelIdle />}
             </aside>
           </div>
@@ -246,7 +243,7 @@ function TopChip({ c, panelHref }: { c: CustomerListItemDTO; panelHref: string }
       </span>
     </>
   );
-  const cls = "flex min-h-(--adm-ctl-h) items-center gap-2.5 rounded-full border border-outline-variant/60 py-1 ps-2 pe-4 transition-colors hover:bg-surface-container-low";
+  const cls = "flex min-h-(--adm-ctl-h) items-center gap-2.5 rounded-full border border-outline-variant bg-surface-container-lowest py-1 ps-1.5 pe-4 transition-colors hover:bg-surface-container-low";
   return (
     <>
       <Link href={panelHref} replace scroll={false} className={cn(cls, "max-xl:hidden")}>
@@ -270,7 +267,7 @@ function PanelIdle() {
   const followed = tr("Contacté depuis moins de {n} jours.", { n: CONTACT_COOLDOWN_DAYS });
   return (
     <div className="space-y-4 px-5 py-8">
-      <span className="grid size-12 place-items-center rounded-full border-2 border-dotted border-outline-variant text-primary">
+      <span className="grid size-12 place-items-center rounded-full bg-primary-fixed text-on-primary-fixed">
         <Icon name="person" size={24} />
       </span>
       <p className="text-body-md font-bold text-on-surface">{tr("Choisissez un client pour voir sa fiche.")}</p>
@@ -302,7 +299,7 @@ function ClientPanel({ c, canWrite, canOrders, closeHref }: { c: CustomerDetailD
           <p className="mb-1 truncate text-body-sm text-on-surface-variant">{c.phone ? formatPhone(c.phone) : c.email}</p>
           <SegmentBadge segment={c.segment} followedUp={c.followedUp} />
         </div>
-        <Link href={closeHref} replace scroll={false} aria-label={tr("Fermer la fiche")} className="grid size-8 shrink-0 place-items-center rounded-lg text-on-surface-variant hover:bg-surface-container-high">
+        <Link href={closeHref} replace scroll={false} aria-label={tr("Fermer la fiche")} className="grid size-9 shrink-0 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">
           <Icon name="close" size={20} />
         </Link>
       </div>
@@ -332,7 +329,7 @@ function ClientPanel({ c, canWrite, canOrders, closeHref }: { c: CustomerDetailD
           <NoteEditor key={`${c.id}:${c.note?.updatedAt ?? 0}`} userId={c.id} note={c.note} canWrite={canWrite} />
         </section>
       </div>
-      <div className="border-t border-outline-variant/40 px-4 py-3">
+      <div className="border-t border-outline-variant px-4 py-3">
         <BtnLink href={`/admin/clients/${c.id}`} variant="secondary" icon="open_in_new" className="w-full">
           {tr("Ouvrir la fiche complète")}
         </BtnLink>

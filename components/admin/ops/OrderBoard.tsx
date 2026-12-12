@@ -65,7 +65,7 @@ function PauseSwitch({ paused: initial }: { paused: boolean }) {
             setOpen(true);
           }
         }}
-        className="min-w-0 flex-1 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-3 py-1 shadow-card sm:min-w-52 sm:flex-none"
+        className="adm-panel min-w-0 flex-1 px-4 py-1.5 sm:min-w-56 sm:flex-none"
       />
       <Dialog
         open={open}
@@ -160,7 +160,7 @@ function PanelHeading({
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-        {!bare && <h2 className="tabular text-headline-sm font-bold text-on-surface">{tr("Commande {id}", { id: order.id })}</h2>}
+        {!bare && <h2 className="tabular text-headline-sm font-bold tracking-tight text-on-surface">{tr("Commande {id}", { id: order.id })}</h2>}
         <StatusBadge status={order.status} long className="min-h-8 px-3 text-label-lg" />
         {alerting && (
           <Btn variant="secondary" size="sm" icon="visibility" className="pointer-coarse:min-h-11" onClick={onAcknowledge}>
@@ -173,7 +173,7 @@ function PanelHeading({
           type="button"
           aria-label={tr("Fermer le détail")}
           onClick={onClose}
-          className="-me-1.5 grid size-10 shrink-0 place-items-center rounded-lg text-on-surface hover:bg-surface-container-high pointer-coarse:size-11"
+          className="-me-1.5 grid size-10 shrink-0 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface pointer-coarse:size-11"
         >
           <Icon name="close" size={22} />
         </button>
@@ -292,9 +292,9 @@ export function OrderBoard({
     <div>
       {/* Phone: the title shares its row with the live dot and alert icons, the pause switch gets the full row below.
           From `sm` up everything sits on one wrapping row. */}
-      <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-3 sm:mb-5">
+      <header className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-3 sm:mb-6">
         <div className="me-auto flex min-w-0 items-center gap-1.5">
-          <h1 className="text-headline-sm font-bold text-on-surface sm:text-headline-md">{tr("Commandes")}</h1>
+          <h1 className="adm-page-title text-on-surface">{tr("Commandes")}</h1>
           {status !== "expired" && <LiveStatus status={status} sinceOk={sinceOk} />}
         </div>
         {status !== "expired" && <AlertControls alerts={alerts} wake={{ wakeLock, wanted: wakeWanted, set: setWake }} />}
@@ -311,7 +311,7 @@ export function OrderBoard({
       </header>
 
       {status === "reconnecting" && (
-        <p role="status" className="mb-3 flex items-start gap-2 rounded-xl bg-secondary-container px-3.5 py-2.5 text-body-sm text-on-secondary-fixed">
+        <p role="status" className="mb-3 flex items-start gap-2 rounded-2xl bg-secondary-container px-4 py-3 text-body-sm text-on-secondary-fixed">
           <Icon name="wifi_off" size={18} className="mt-0.5 shrink-0" />
           <span>
             <strong>{tr("Connexion perdue.")}</strong>{" "}{tr("Les commandes affichées peuvent ne plus être à jour. Nouvel essai automatique, vous n'avez rien à faire.")}
@@ -320,7 +320,7 @@ export function OrderBoard({
       )}
 
       {alerts.alertIds.length > 0 && (
-        <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-secondary-container px-4 py-3 text-on-secondary-fixed">
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary-container px-4 py-3 text-on-secondary-fixed">
           <p className="flex items-center gap-2 text-body-lg font-bold">
             <Icon name="notifications_active" size={24} />
             {alerts.alertIds.length > 1 ? tr("{length} nouvelles commandes", { length: alerts.alertIds.length }) : tr("Nouvelle commande")}
@@ -343,8 +343,8 @@ export function OrderBoard({
         />
       ) : status === "loading" && !board ? (
         <div role="status" aria-busy="true" aria-label={tr("Chargement des commandes")} className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
-          <Skeleton className="h-96 rounded-xl" />
-          <Skeleton className="hidden h-96 rounded-xl lg:block" />
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="hidden h-96 rounded-2xl lg:block" />
         </div>
       ) : (
         <>
@@ -353,7 +353,7 @@ export function OrderBoard({
           {/* The bar answers to its own column, not the screen: from `lg` up the seven chips do not fit
               (beside the side panel), they are a status select; one row when the column allows, two below 44rem. */}
           <div className="@container mb-3 grid gap-2.5 sm:mb-4 sm:gap-3" role="search">
-            <div className="-mx-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 pt-0.5 [scrollbar-width:none] sm:-mx-1 sm:px-1 lg:hidden" role="group" aria-label={tr("Filtrer par statut")}>
+            <div className="-mx-3.5 flex snap-x gap-2 overflow-x-auto scroll-px-3.5 px-3.5 pb-1 pt-0.5 [scrollbar-width:none] min-[400px]:-mx-4 min-[400px]:scroll-px-4 min-[400px]:px-4 sm:-mx-1 sm:px-1 lg:hidden" role="group" aria-label={tr("Filtrer par statut")}>
               {([["all", "Toutes", orders.length], ...ACTIVE_STATUSES.map((s) => [s, ORDER_STATUS_SHORT[s], counts.get(s) ?? 0] as const)] as const).map(([value, label, n]) => (
                 <button
                   key={value}
@@ -361,12 +361,12 @@ export function OrderBoard({
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value as Filter)}
                   className={cn(
-                    "inline-flex min-h-10 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full border py-1 ps-4 pe-1.5 text-body-md font-bold touch-manipulation transition-colors pointer-coarse:min-h-11 lg:ps-3 lg:text-body-sm",
-                    filter === value ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant/30 bg-surface-container-lowest text-on-surface shadow-card hover:bg-surface-container-low",
+                    "inline-flex min-h-10 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full border py-1 ps-4 pe-1.5 text-body-sm font-semibold touch-manipulation transition-colors pointer-coarse:min-h-11 lg:ps-3",
+                    filter === value ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low",
                   )}
                 >
                   {tr(label)}
-                  <span className={cn("tabular grid min-w-7 place-items-center rounded-full px-1.5 py-0.5 text-label-md", filter === value ? "bg-on-primary/20" : "bg-surface-container-high text-on-surface-variant")}>{n}</span>
+                  <span className={cn("tabular grid min-w-7 place-items-center rounded-full px-1.5 py-0.5 text-label-md", filter === value ? "bg-(--adm-lime) text-on-surface" : "bg-surface-container-high text-on-surface-variant")}>{n}</span>
                 </button>
               ))}
               {canAssign && (
@@ -377,8 +377,8 @@ export function OrderBoard({
                     aria-pressed={noCourier}
                     onClick={() => setNoCourier((v) => !v)}
                     className={cn(
-                      "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1 text-body-md font-bold touch-manipulation transition-colors pointer-coarse:min-h-11 lg:px-3 lg:text-body-sm",
-                      noCourier ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant/30 bg-surface-container-lowest text-on-surface shadow-card hover:bg-surface-container-low",
+                      "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1 text-body-sm font-semibold touch-manipulation transition-colors pointer-coarse:min-h-11 lg:px-3",
+                      noCourier ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low",
                     )}
                   >
                     {noCourier && <Icon name="check" size={18} />}
@@ -403,7 +403,7 @@ export function OrderBoard({
                 onChange={setQuery}
                 label={tr("Rechercher une commande")}
                 placeholder={tr("Rechercher")}
-                className="min-w-0! sm:max-w-80 lg:@max-[44rem]:order-3 lg:@max-[44rem]:max-w-none [&_input]:min-h-11"
+                className="min-w-0! sm:max-w-80 lg:@max-[44rem]:order-3 lg:@max-[44rem]:max-w-none"
               />
               <Select
                 aria-label={tr("Trier les commandes")}
@@ -421,7 +421,7 @@ export function OrderBoard({
                   aria-pressed={noCourier}
                   onClick={() => setNoCourier((v) => !v)}
                   className={cn(
-                    "hidden h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-body-sm font-bold touch-manipulation transition-colors lg:inline-flex lg:@max-[44rem]:order-2 lg:@max-[44rem]:justify-center",
+                    "hidden h-(--adm-ctl-h) shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-body-sm font-semibold touch-manipulation transition-colors lg:inline-flex lg:@max-[44rem]:order-2 lg:@max-[44rem]:justify-center",
                     noCourier ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low",
                   )}
                 >
@@ -472,15 +472,15 @@ export function OrderBoard({
             />
           ) : (
             <>
-                <div className="hidden rounded-xl bg-surface-container-lowest p-2 shadow-card lg:block">
+                <div className="adm-panel hidden overflow-hidden lg:block">
                   <table role="grid" aria-label={tr("Commandes en cours")} className="w-full border-separate border-spacing-0 text-start">
-                    <thead className="text-body-sm text-on-surface">
+                    <thead className="text-label-md text-on-surface-variant">
                       <tr>
-                        <th scope="col" className="px-2 py-3 ps-4 text-start font-bold">{tr("N°")}</th>
-                        <th scope="col" className="hidden px-2 py-3 text-start font-bold min-[90rem]:table-cell">{tr("Client")}</th>
-                        <th scope="col" className="hidden px-2 py-3 text-end font-bold xl:table-cell">{tr("Total")}</th>
-                        <th scope="col" className="px-2 py-3 ps-3 text-start font-bold">{tr("Statut")}</th>
-                        <th scope="col" className="px-2 py-3 pe-3 text-end font-bold">{tr("Délai")}</th>
+                        <th scope="col" className="border-b border-outline-variant px-3 py-3 ps-5 text-start font-semibold">{tr("N°")}</th>
+                        <th scope="col" className="hidden border-b border-outline-variant px-3 py-3 text-start font-semibold min-[90rem]:table-cell">{tr("Client")}</th>
+                        <th scope="col" className="hidden border-b border-outline-variant px-3 py-3 text-end font-semibold xl:table-cell">{tr("Total")}</th>
+                        <th scope="col" className="border-b border-outline-variant px-3 py-3 text-start font-semibold">{tr("Statut")}</th>
+                        <th scope="col" className="border-b border-outline-variant px-3 py-3 pe-4 text-end font-semibold">{tr("Délai")}</th>
                       </tr>
                     </thead>
                     <tbody ref={tbody}>
@@ -518,7 +518,7 @@ export function OrderBoard({
           </div>
 
               {wide && hasMatches && orders.length > 0 && (
-                <aside ref={panelRef} aria-label={tr("Détail de la commande")} className="sticky top-4 flex min-w-0 flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-card">
+                <aside ref={panelRef} aria-label={tr("Détail de la commande")} className="adm-panel sticky top-4 flex min-w-0 flex-col overflow-hidden">
                   {selected ? (
                     <>
                       <div className="px-4 pb-1 pt-4">
@@ -527,7 +527,7 @@ export function OrderBoard({
                       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
                         <OrderPanelBody order={selected} />
                       </div>
-                      <div className="border-t border-outline-variant/40 px-4 py-3">{actions}</div>
+                      <div className="border-t border-outline-variant px-4 py-3">{actions}</div>
                     </>
                   ) : (
                     <p className="px-4 py-10 text-center text-body-md text-on-surface-variant">{tr("Choisissez une commande pour voir son détail.")}</p>
@@ -549,9 +549,9 @@ export function OrderBoard({
           )}
 
           {viewer.permissions.includes("orders:read") && (
-            <p className="mt-6 text-body-sm text-on-surface-variant">
+            <p className="mt-6 text-body-sm leading-6 text-on-surface-variant">
               {tr("Une commande terminée ? Tapez son numéro dans la recherche pour l'ouvrir, ou")}{" "}
-              <Link href="/admin/clients" className="inline-flex min-h-11 items-center font-bold text-primary hover:underline">
+              <Link href="/admin/clients" className="font-semibold text-on-surface underline decoration-outline-variant underline-offset-4 hover:decoration-primary">
                 {tr("cherchez le client")}
               </Link>
               .

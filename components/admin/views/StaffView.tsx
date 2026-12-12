@@ -12,9 +12,8 @@ import { Avatar } from "@/components/admin/ui/Avatar";
 import { Btn } from "@/components/admin/ui/Btn";
 import { ContactActions } from "@/components/admin/ui/ContactActions";
 import { Dialog } from "@/components/admin/ui/Dialog";
-import { DirectoryIntro } from "@/components/admin/ui/DirectoryIntro";
 import { FormError, InputField, SelectField } from "@/components/admin/ui/Fields";
-import { Stat } from "@/components/admin/ui/Layout";
+import { PageHeader, Stat } from "@/components/admin/ui/Layout";
 import { SegmentedControl } from "@/components/admin/ui/SegmentedControl";
 import { EmptyState } from "@/components/admin/ui/States";
 import { Badge } from "@/components/admin/ui/StatusBadge";
@@ -85,19 +84,17 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
 
   return (
     <div className="adm-directory">
-      <DirectoryIntro
+      <PageHeader
         title="Équipe"
-        description="Gérez les accès, les rôles et les disponibilités de votre équipe."
         count={active.length}
-        countLabel="membres actifs"
-        action={
-          <Btn variant="secondary" icon="person_add" onClick={() => setInvite({ role: "courier" })}>
+        actions={
+          <Btn variant="primary" icon="person_add" onClick={() => setInvite({ role: "courier" })}>
             {tr("Ajouter un membre")}
           </Btn>
         }
       />
 
-      <div className="adm-directory-stats mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-outline-variant/50 bg-outline-variant/50 lg:grid-cols-4 *:bg-surface-container-lowest">
+      <div className="adm-panel mb-5 grid grid-cols-2 overflow-hidden lg:grid-cols-4 *:border-outline-variant max-lg:*:nth-[-n+2]:border-b max-lg:*:odd:border-e lg:*:not-last:border-e">
         <Stat label="Administrateurs" value={admins.length} />
         <Stat label="Livreurs" value={couriers.length} />
         <Stat label="En tournée" value={onRoad.length} note={couriers.length ? tr("sur {n} livreur(s)", { n: couriers.length }) : undefined} />
@@ -108,9 +105,9 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
         <section aria-label={tr("À vérifier")} className="mb-4">
           <ul className="grid grid-cols-1 gap-2">
             {notices.map((n) => (
-              <li key={n.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-secondary-container/50 px-3 py-2">
-                <Icon name="info" size={20} className="shrink-0 text-secondary" />
-                <p className="min-w-0 flex-1 text-body-sm font-bold text-on-surface">{n.text}</p>
+              <li key={n.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-secondary-container px-4 py-3">
+                <Icon name="info" size={20} className="shrink-0 text-on-secondary-fixed" />
+                <p className="min-w-0 flex-1 text-body-sm font-semibold text-on-secondary-fixed">{n.text}</p>
                 {n.action && (
                   <Btn size="sm" variant="secondary" icon="person_add" onClick={() => setInvite({ role: n.action!.role })}>
                     {n.action.label}
@@ -152,15 +149,15 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
                 />
               ) : (
                 <>
-                  <div className="adm-directory-table max-xl:hidden overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
+                  <div className="adm-directory-table adm-panel max-xl:hidden overflow-hidden">
                     <table className="w-full text-start text-body-sm">
                       <caption className="sr-only">{tr("Membres de l'équipe")}</caption>
-                      <thead className="bg-surface-container-low text-on-surface-variant">
+                      <thead className="text-label-md text-on-surface-variant">
                         <tr>
-                          <th scope="col" className="h-10 px-3 text-start font-bold">{tr("Membre")}</th>
-                          <th scope="col" className="whitespace-nowrap px-3 text-start font-bold">{tr("Rôle")}</th>
-                          <th scope="col" className="whitespace-nowrap px-3 text-start font-bold max-2xl:hidden">{tr("Livraisons")}</th>
-                          <th scope="col" className="whitespace-nowrap px-3 text-start font-bold">{tr("Accès")}</th>
+                          <th scope="col" className="h-11 px-4 text-start font-semibold">{tr("Membre")}</th>
+                          <th scope="col" className="whitespace-nowrap px-3 text-start font-semibold">{tr("Rôle")}</th>
+                          <th scope="col" className="whitespace-nowrap px-3 text-start font-semibold max-2xl:hidden">{tr("Livraisons")}</th>
+                          <th scope="col" className="whitespace-nowrap px-3 text-start font-semibold">{tr("Accès")}</th>
                           <th scope="col" className="px-3"><span className="sr-only">{tr("Contacter")}</span></th>
                         </tr>
                       </thead>
@@ -168,9 +165,9 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
                         {rows.map((s) => {
                           const open = selected?.id === s.id;
                           return (
-                            <tr key={s.id} className={cn("relative h-(--adm-row-h) border-t border-outline-variant/40 transition-colors", open ? "bg-primary-fixed/40" : "hover:bg-surface-container-low/70", !s.active && "text-on-surface-variant")}>
-                              <th scope="row" className={cn("px-3 py-1.5 text-start", open && "shadow-[inset_3px_0_0_0_var(--color-primary)]")}>
-                                <button type="button" onClick={() => pick(s.id)} aria-pressed={open} className="block w-full rounded-md text-start after:absolute after:inset-0 after:content-['']">
+                            <tr key={s.id} className={cn("relative h-(--adm-row-h) border-t border-outline-variant/70 transition-colors", open ? "bg-primary-fixed/70" : "hover:bg-surface-container-low", !s.active && "text-on-surface-variant")}>
+                              <th scope="row" className="px-4 py-2 text-start">
+                                <button type="button" onClick={() => pick(s.id)} aria-pressed={open} className="block w-full rounded-xl text-start after:absolute after:inset-0 after:content-['']">
                                   <Identity s={s} self={s.id === currentId} />
                                 </button>
                               </th>
@@ -189,8 +186,8 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
 
                   <ul className="adm-directory-cards grid grid-cols-1 gap-2 xl:hidden" aria-label={tr("Membres de l'équipe")}>
                     {rows.map((s) => (
-                      <li key={s.id} className="relative rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-3 transition-colors hover:bg-surface-container-low/70">
-                        <button type="button" onClick={() => pick(s.id)} className="block w-full rounded-md text-start after:absolute after:inset-0 after:content-['']">
+                      <li key={s.id} className="adm-panel relative p-4 transition-colors hover:bg-surface-container-low">
+                        <button type="button" onClick={() => pick(s.id)} className="block w-full rounded-xl text-start after:absolute after:inset-0 after:content-['']">
                           <Identity s={s} self={s.id === currentId} />
                           <span className="mt-2 flex flex-wrap items-center gap-1.5">
                             <RoleBadge role={s.role} />
@@ -207,7 +204,7 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
             </div>
 
             {wide && (
-              <aside aria-label={tr("Fiche du membre")} className="adm-directory-panel sticky top-4 flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-card">
+              <aside aria-label={tr("Fiche du membre")} className="adm-panel sticky top-4 flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden">
                 {selected ? (
                   <>
                     <div className="flex items-start gap-3 px-4 pb-3 pt-4">
@@ -220,7 +217,7 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
                           <AccessBadge member={selected} />
                         </span>
                       </div>
-                      <button type="button" onClick={() => setPickedId(null)} aria-label={tr("Fermer la fiche")} className="grid size-8 shrink-0 place-items-center rounded-lg text-on-surface-variant hover:bg-surface-container-high">
+                      <button type="button" onClick={() => setPickedId(null)} aria-label={tr("Fermer la fiche")} className="grid size-9 shrink-0 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">
                         <Icon name="close" size={20} />
                       </button>
                     </div>
@@ -284,7 +281,7 @@ function RolesGuide() {
   const tr = useT();
   return (
     <div className="space-y-4 px-5 py-8">
-      <span className="grid size-12 place-items-center rounded-full border-2 border-dotted border-outline-variant text-primary">
+      <span className="grid size-12 place-items-center rounded-full bg-primary-fixed text-on-primary-fixed">
         <Icon name="badge" size={24} />
       </span>
       <p className="text-body-md font-bold text-on-surface">{tr("Choisissez un membre pour voir sa fiche.")}</p>
