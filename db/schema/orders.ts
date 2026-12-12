@@ -62,6 +62,9 @@ export const orders = pgTable(
     // ---- workflow ----
     etaAt: tstz("eta_at"),
     courierStaffId: uuid("courier_staff_id").references(() => staffMembers.id, { onDelete: "set null" }),
+    /** Set by the courier when a handover failed (unreachable customer…); cleared on delivery or by a new report. */
+    deliveryIssue: text("delivery_issue"),
+    deliveryIssueAt: tstz("delivery_issue_at"),
     refusalReason: text("refusal_reason"),
     cancelReason: text("cancel_reason"),
     confirmedAt: tstz("confirmed_at"),

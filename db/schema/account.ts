@@ -2,7 +2,8 @@ import { sql } from "drizzle-orm";
 import { boolean, doublePrecision, index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { addressIconEnum } from "./enums";
-import { timestamps } from "./helpers";
+import { timestamps, tstz } from "./helpers";
+import { staffMembers } from "./staff";
 
 /**
  * Saved delivery addresses.
@@ -34,3 +35,16 @@ export const customerAddresses = pgTable(
     uniqueIndex("customer_addresses_default_uq").on(t.userId).where(sql`${t.isDefault}`),
   ],
 );
+
+/**
+ * Private staff note about a customer (e.g. "allergic to nuts, leave at the door"). One row per
+ * customer; an empty note deletes the row. Never shown to the customer. Written with `customers:write`.
+ */
+export const customerNotes = pgTable("customer_notes", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  updatedBy: uuid("updated_by").references(() => staffMembers.id, { onDelete: "set null" }),
+  updatedAt: tstz("updated_at").notNull().defaultNow(),
+});

@@ -22,6 +22,8 @@ export const staffMembers = pgTable(
     phone: text("phone"),
     /** Couriers: e.g. "Scooter Électrique #04". */
     vehicle: text("vehicle"),
+    /** Couriers: on duty and ready to take runs (the courier flips it from their own screen). */
+    available: boolean("available").notNull().default(true),
     invitedBy: uuid("invited_by").references((): AnyPgColumn => staffMembers.id, { onDelete: "set null" }),
     ...timestamps(),
   },
