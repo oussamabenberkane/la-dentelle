@@ -353,7 +353,7 @@ export function OrderBoard({
           {/* The bar answers to its own column, not the screen: from `lg` up the seven chips do not fit
               (beside the side panel), they are a status select; one row when the column allows, two below 44rem. */}
           <div className="@container mb-3 grid gap-2.5 sm:mb-4 sm:gap-3" role="search">
-            <div className="-mx-3.5 flex snap-x gap-2 overflow-x-auto scroll-px-3.5 px-3.5 pb-1 pt-0.5 [scrollbar-width:none] min-[400px]:-mx-4 min-[400px]:scroll-px-4 min-[400px]:px-4 sm:-mx-1 sm:px-1 lg:hidden" role="group" aria-label={tr("Filtrer par statut")}>
+            <div className="flex flex-wrap gap-2 lg:hidden" role="group" aria-label={tr("Filtrer par statut")}>
               {([["all", "Toutes", orders.length], ...ACTIVE_STATUSES.map((s) => [s, ORDER_STATUS_SHORT[s], counts.get(s) ?? 0] as const)] as const).map(([value, label, n]) => (
                 <button
                   key={value}
@@ -361,7 +361,7 @@ export function OrderBoard({
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value as Filter)}
                   className={cn(
-                    "inline-flex min-h-10 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full border py-1 ps-4 pe-1.5 text-body-sm font-semibold touch-manipulation transition-colors pointer-coarse:min-h-11 lg:ps-3",
+                    "inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full border py-1 ps-4 pe-1.5 text-body-sm font-semibold touch-manipulation transition-colors pointer-coarse:min-h-11 lg:ps-3",
                     filter === value ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low",
                   )}
                 >
@@ -371,13 +371,12 @@ export function OrderBoard({
               ))}
               {canAssign && (
                 <>
-                  <span aria-hidden className="my-2 w-px shrink-0 bg-outline-variant" />
                   <button
                     type="button"
                     aria-pressed={noCourier}
                     onClick={() => setNoCourier((v) => !v)}
                     className={cn(
-                      "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1 text-body-sm font-semibold touch-manipulation transition-colors pointer-coarse:min-h-11 lg:px-3",
+                      "inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1 text-body-sm font-semibold touch-manipulation transition-colors pointer-coarse:min-h-11 lg:px-3",
                       noCourier ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low",
                     )}
                   >

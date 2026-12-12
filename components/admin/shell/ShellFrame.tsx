@@ -6,6 +6,7 @@ import { usePath } from "@/lib/i18n/use-path";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { authClient } from "@/lib/auth-client";
@@ -406,40 +407,36 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
       </div>
 
       {/* Phone: the role's main screens, then "Plus" for everything else */}
-      <nav
-        aria-label={tr("Accès rapide")}
-        className="fixed inset-x-0 bottom-0 z-30 flex items-stretch gap-0.5 border-t border-outline-variant bg-surface-container-lowest/95 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
-      >
-        {bottom.map((item) => {
-          const active = isActive(pathname, item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-semibold tracking-[-0.01em] max-[359px]:text-[0.625rem] transition-colors",
-                active ? "text-on-surface" : "text-on-surface-variant hover:text-on-surface",
-              )}
+      {/* Same floating pill as the storefront tab bar: icon only, accessible names. */}
+      <nav aria-label={tr("Accès rapide")} className="pointer-events-none fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] md:hidden">
+        <div className="flex items-center justify-center px-margin pb-4">
+          <div className="pointer-events-auto flex h-16 w-full max-w-sm items-center justify-around rounded-full bg-surface-container-lowest/90 px-2 shadow-float backdrop-blur-xl">
+            {bottom.map((item) => {
+              const active = isActive(pathname, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-label={tr(SHORT_LABEL[item.label] ?? item.label)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn("relative grid size-12 place-items-center rounded-full transition-colors", active ? "text-on-primary" : "text-on-surface-variant hover:text-primary")}
+                >
+                  {active && <motion.span layoutId="adm-tab-active" className="absolute inset-0 rounded-full bg-primary shadow-md shadow-primary/20" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
+                  <Icon name={item.icon} fill={active} className="relative" />
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label={tr("Plus")}
+              aria-expanded={drawerOpen}
+              className="relative grid size-12 place-items-center rounded-full text-on-surface-variant transition-colors hover:text-primary"
             >
-              <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", active && "bg-(--adm-lime)")}>
-                <Icon name={item.icon} size={21} fill={active} />
-              </span>
-              <span className="max-w-full truncate">{tr(SHORT_LABEL[item.label] ?? item.label)}</span>
-            </Link>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-expanded={drawerOpen}
-          className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-semibold tracking-[-0.01em] max-[359px]:text-[0.625rem] text-on-surface-variant hover:text-on-surface"
-        >
-          <span className="grid h-7 w-12 place-items-center rounded-full">
-            <Icon name="menu" size={21} />
-          </span>
-          {tr("Plus")}
-        </button>
+              <Icon name="menu" className="relative" />
+            </button>
+          </div>
+        </div>
       </nav>
     </>
   );

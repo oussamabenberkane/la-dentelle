@@ -87,7 +87,7 @@ export function TicketView({ order }: { order: AdminOrderDetailDTO }) {
   const tr = useT();
   return (
     <div className="grid gap-4 lg:grid-cols-[auto_minmax(0,24rem)] lg:items-start">
-      <div className="overflow-x-auto rounded-(--adm-radius-panel) bg-surface-container-high p-5">
+      <div className="overflow-x-hidden rounded-(--adm-radius-panel) bg-surface-container-high p-2 min-[400px]:p-5">
         <div className="mx-auto w-fit">
           <Ticket order={order} />
         </div>

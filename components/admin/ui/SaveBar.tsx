@@ -49,13 +49,15 @@ export function SaveBar({
   }, [dirty]);
 
   return (
+    // A pill hugging the button (6 px of padding all round), so the white never outgrows the green.
     <div className={cn(
-        "sticky bottom-[calc(var(--adm-bottom-offset,0px)+0.5rem)] z-20 mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest/95 px-3 py-2.5 shadow-float backdrop-blur-md sm:px-4",
+        "sticky bottom-[calc(var(--adm-bottom-offset,0px)+0.5rem)] z-20 mt-6 border border-outline-variant bg-surface-container-lowest/95 p-1.5 shadow-float backdrop-blur-md",
+        error ? "rounded-3xl" : "rounded-full",
         inPanel && "mt-4",
       )}>
-      <FormError message={error} className="mb-2" />
-      <div className="flex items-center justify-end gap-2 sm:gap-3">
-        <p aria-live="polite" className={cn("me-auto flex min-w-0 items-center gap-1.5 text-body-sm", dirty ? "text-secondary" : "text-on-surface-variant")}>
+      <FormError message={error} className="mx-2.5 mt-1 mb-2" />
+      <div className="flex items-center justify-end gap-2">
+        <p aria-live="polite" className={cn("ms-3 me-auto flex min-w-0 items-center gap-1.5 text-body-sm", dirty ? "text-secondary" : "text-on-surface-variant")}>
           {dirty ? (
             <>
               <Icon name="edit" size={16} className="shrink-0" />

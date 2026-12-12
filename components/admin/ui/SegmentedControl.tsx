@@ -17,7 +17,7 @@ const item = (active: boolean) =>
     "inline-flex min-h-(--adm-ctl-h-sm) items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-label-md min-[400px]:px-3.5 font-semibold transition-colors touch-manipulation",
     active ? "bg-surface-container-lowest text-on-surface shadow-card" : "text-on-surface-variant hover:text-on-surface",
   );
-const track = "inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-surface-container-high p-1";
+const track = "inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-3xl bg-surface-container-high p-1";
 
 /** Single choice among a few options (radiogroup, arrow keys move the selection). */
 export function SegmentedControl<T extends string>({

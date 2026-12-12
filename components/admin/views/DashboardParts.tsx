@@ -104,7 +104,7 @@ export function DailyOrdersChart({ series }: { series: DashboardKpisDTO["series"
           <Icon name="expand_more" size={18} className="transition-transform group-open/values:rotate-180" />
           {tr("Voir les valeurs en tableau")}
         </summary>
-        <div className="mt-2 max-h-64 overflow-auto rounded-xl border border-outline-variant">
+        <div className="mt-2 max-h-64 overflow-y-auto overflow-x-hidden rounded-xl border border-outline-variant">
           <table className="w-full text-start">
             <caption className="sr-only">{tr("Commandes et chiffre d'affaires par jour")}</caption>
             <thead className="sticky top-0 bg-surface-container-low">
@@ -248,7 +248,7 @@ export function RankedTable({ caption, nameLabel, countLabel, amountLabel, rows,
   const shown = open ? rows : rows.slice(0, COLLAPSED);
   return (
     <div>
-      <div className={cn(open && "max-h-72 overflow-auto")}>
+      <div className={cn(open && "max-h-72 overflow-y-auto overflow-x-hidden")}>
         <table className="w-full text-body-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className={cn("text-label-md text-on-surface-variant", open && "sticky top-0 bg-surface-container-lowest")}>

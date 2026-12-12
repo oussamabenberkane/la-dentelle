@@ -298,7 +298,7 @@ function Detail({ rows, diff }: { rows: ReturnType<typeof auditRows>; diff: Reco
       )}
       <details>
         <summary className="inline-flex min-h-(--adm-ctl-h-sm) cursor-pointer items-center text-label-md font-bold text-primary">{tr("Données brutes")}</summary>
-        <pre className="mt-1 max-h-60 overflow-auto rounded-lg bg-surface-container-high/60 p-3 font-mono text-body-sm whitespace-pre-wrap break-words">{JSON.stringify(diff, null, 2)}</pre>
+        <pre className="mt-1 max-h-60 overflow-y-auto overflow-x-hidden rounded-lg bg-surface-container-high/60 p-3 font-mono text-body-sm whitespace-pre-wrap break-words">{JSON.stringify(diff, null, 2)}</pre>
       </details>
     </div>
   );
