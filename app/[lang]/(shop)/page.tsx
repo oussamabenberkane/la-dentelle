@@ -22,7 +22,7 @@ export default async function HomePage() {
   return (
     <PageTransition>
       <HomeHero />
-      <div className="home-carousel-surface">
+      <div className="home-surface">
         <div className={`${PRODUCT_CONTAINER} space-y-10 pb-20 pt-8 md:space-y-14 md:pt-10`}>
           {sections.map((s, si) => (
             <ProductCarousel
