@@ -123,32 +123,49 @@
 .ld-lang {
   display: inline-flex;
   align-items: center;
+  gap: 2px;
   flex: none;
-  height: 40px;
-  padding: 0 4px 0 12px;
+  height: 44px;
+  padding: 4px;
   border-radius: 999px;
-  border: 1px solid rgba(29, 53, 48, 0.16);
+  background: rgba(29, 53, 48, 0.05);
+  border: 1px solid var(--line);
   color: var(--ink);
 }
-.ld-lang-globe { width: 16px; height: 16px; margin-inline-end: 4px; opacity: 0.55; }
-.ld-lang-cell { display: inline-flex; align-items: center; height: 100%; }
-.ld-lang-sep { width: 1px; height: 14px; background: rgba(29, 53, 48, 0.18); }
 .ld-lang-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   height: 100%;
-  min-width: 34px;
-  padding: 0 8px;
+  padding: 0 12px 0 5px;
   border: 0;
+  border-radius: 999px;
   background: none;
-  color: rgba(29, 53, 48, 0.42);
-  font: 600 12.5px/1 var(--font-ld-sans), sans-serif;
+  color: rgba(29, 53, 48, 0.6);
+  font: 700 12.5px/1 var(--font-ld-sans), sans-serif;
   letter-spacing: 0.06em;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: background 0.25s, color 0.25s, box-shadow 0.25s;
 }
-.ld-lang-ar { font: 700 16px/1 var(--font-ld-cairo), sans-serif; letter-spacing: 0; padding-bottom: 5px; }
-.ld-lang-opt:hover { color: rgba(29, 53, 48, 0.75); }
-.ld-lang-opt[aria-checked='true'] { color: var(--ink); cursor: default; }
-.ld-nav .ld-lang { height: 44px; }
+.ld-lang-flag {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(29, 53, 48, 0.14);
+  filter: saturate(0.7);
+  opacity: 0.75;
+  transition: filter 0.25s, opacity 0.25s;
+}
+.ld-lang-ar { font: 700 14px/1 var(--font-ld-cairo), sans-serif; letter-spacing: 0; }
+.ld-lang-opt:hover { color: var(--ink); background: rgba(29, 53, 48, 0.07); }
+.ld-lang-opt[aria-checked='true'] {
+  background: var(--teal);
+  color: #fff;
+  cursor: default;
+  box-shadow: 0 4px 10px rgba(80, 134, 121, 0.35);
+}
+.ld-lang-opt[aria-checked='true'] .ld-lang-flag { filter: none; opacity: 1; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85); }
 
 /* ---------- headline ---------- */
 .ld-stage { position: relative; display: flex; flex: 1; flex-direction: column; margin-top: clamp(24px, 5vw, 64px); touch-action: pan-y; }
