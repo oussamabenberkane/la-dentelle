@@ -43,7 +43,8 @@ async function DesktopHome({ content, catalogue }: { content: HomeContentDTO; ca
             <ProductCarousel
               label={s.title}
               priority={si === 0}
-              products={s.products}
+              // TEMP (preview): each dish shown twice so the rows overflow and the arrows and dots appear. Remove once sections hold 5+ dishes.
+              products={[...s.products, ...s.products]}
               header={
               <div className="flex min-w-0 flex-1 items-end justify-between gap-8">
               <div className="max-w-2xl">

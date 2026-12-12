@@ -80,7 +80,7 @@ export function ProductCarousel({ products, label, header, priority }: { product
         className="no-scrollbar -mx-2 -my-3 flex snap-x snap-mandatory scroll-px-2 gap-6 overflow-x-auto overscroll-x-contain px-2 py-3"
       >
         {products.map((p, i) => (
-          <div key={p.slug} className="w-[calc((100%-3rem)/3)] shrink-0 snap-start lg:w-[calc((100%-4.5rem)/4)]">
+          <div key={`${p.slug}-${i}`} className="w-[calc((100%-3rem)/3)] shrink-0 snap-start lg:w-[calc((100%-4.5rem)/4)]">
             <FeatureCard product={p} priority={priority && i < 2} />
           </div>
         ))}
