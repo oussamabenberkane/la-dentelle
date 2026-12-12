@@ -42,7 +42,7 @@ export function ContentView({ content, products }: { content: HomeContentDTO; pr
   return (
     <>
       <PageHeader title={tr("Contenu de l'accueil")} />
-      <div role="tablist" aria-label={tr("Blocs de l'accueil")} className="mb-4 flex gap-1 overflow-x-auto border-b border-outline-variant/60">
+      <div role="tablist" aria-label={tr("Blocs de l'accueil")} className="mb-4 flex gap-0.5 border-b border-outline-variant/60 sm:gap-1">
         {tabs.map((t) => {
           const on = tab === t.id;
           return (
@@ -55,16 +55,16 @@ export function ContentView({ content, products }: { content: HomeContentDTO; pr
               aria-controls={`panel-${t.id}`}
               onClick={() => setTab(t.id)}
               className={cn(
-                "-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-label-lg font-bold touch-manipulation",
+                "relative -mb-px flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-b-2 px-1 text-center text-label-md font-bold leading-tight touch-manipulation sm:min-h-11 sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-label-lg",
                 on ? "border-primary text-primary" : "border-transparent text-on-surface-variant hover:text-on-surface",
               )}
             >
               <Icon name={t.icon} size={20} />
-              {t.label}
-              {t.count !== undefined && <span className="tabular rounded-full bg-surface-container px-1.5 text-label-md text-on-surface-variant">{t.count}</span>}
+              <span className="min-w-0 sm:whitespace-nowrap">{t.label}</span>
+              {t.count !== undefined && <span className="tabular hidden rounded-full bg-surface-container px-1.5 text-label-md text-on-surface-variant sm:inline">{t.count}</span>}
               {dirty[t.id] && (
                 <>
-                  <span aria-hidden className="size-2 rounded-full bg-secondary" />
+                  <span aria-hidden className="absolute end-1 top-1 size-2 rounded-full bg-secondary sm:static" />
                   <span className="sr-only">{tr("Modifications non enregistrées")}</span>
                 </>
               )}
