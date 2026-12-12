@@ -117,7 +117,9 @@ export function DentelleHero({
     const id = window.setTimeout(() => step(1), Math.max(left.current, 400));
     return () => {
       window.clearTimeout(id);
-      left.current -= Date.now() - started.current;
+      // A slide change already reset the clock in go(). Only retain elapsed time
+      // when this slide was paused or the component unmounted.
+      if (indexRef.current === index) left.current -= Date.now() - started.current;
     };
   }, [paused, index, step]);
 
@@ -166,8 +168,9 @@ export function DentelleHero({
       ti.style.fontSize = `${fs}px`;
       const th = ti.offsetTop + ti.offsetHeight;
       if (wide) {
-        const gap = 28;
-        const dw = Math.min(sw * 0.44, Math.max(window.innerHeight < 640 ? 280 : 400, window.innerHeight * 0.54), 640);
+        const gap = 20;
+        const available = window.innerHeight - st.getBoundingClientRect().top - th - gap - parseFloat(getComputedStyle(sec).paddingBottom);
+        const dw = Math.min(sw * 0.44, 640, Math.max(280, available / 1.02));
         br.style.marginTop = `${gap}px`;
         br.style.paddingTop = '';
         br.style.minHeight = `${dw * 1.02}px`;
@@ -246,9 +249,7 @@ export function DentelleHero({
       lang={lang}
       aria-roledescription="carousel"
       aria-label={t.heroLabel}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      onFocus={(e) => { if (e.target instanceof HTMLElement && e.target.matches(':focus-visible')) setPaused(true); }}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPaused(false); }}
       onKeyDown={onKeyDown}
       style={{ ['--t' as string]: `${autoplayMs}ms` }}

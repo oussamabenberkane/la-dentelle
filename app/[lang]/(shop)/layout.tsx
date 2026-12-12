@@ -25,11 +25,11 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   return (
     <StorefrontProvider value={value}>
       <Suspense fallback={null}>
-        <SiteNavbar />
-        <MobileTopBar />
+        <OrderingBanner />
       </Suspense>
       <Suspense fallback={null}>
-        <OrderingBanner />
+        <SiteNavbar />
+        <MobileTopBar />
       </Suspense>
       <Suspense fallback={null}>
         <SessionData />

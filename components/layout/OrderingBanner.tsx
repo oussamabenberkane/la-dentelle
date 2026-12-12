@@ -2,10 +2,10 @@ import { connection } from "next/server";
 import { getT } from "@/lib/i18n/server";
 import { getOrderingStatus } from "@/lib/server/settings/queries";
 import { requestNow } from "@/lib/storefront/clock";
-import { Icon } from "@/components/ui/Icon";
+import { DismissibleOrderingBanner } from "./DismissibleOrderingBanner";
 
 /**
- * Slim notice under the header when the restaurant is closed or ordering is paused. Request-time
+ * Dismissible notice at the top of the page when the restaurant is closed or ordering is paused. Request-time
  * (opening hours depend on "now"), so render it inside <Suspense fallback={null}>. Renders nothing
  * when open, so it takes no space. The cart can still be built; only the confirmation is blocked.
  */
@@ -19,12 +19,5 @@ export async function OrderingBanner() {
   }
   if (status.state === "open" || !status.message) return null;
   const t = await getT();
-  return (
-    <div role="status" className="border-b border-outline-variant/30 bg-surface-container-high">
-      <p className="mx-auto flex max-w-[1200px] items-start gap-2 px-4 py-2 text-body-sm font-semibold text-on-surface md:items-center md:justify-center md:px-6">
-        <Icon name={status.state === "paused" ? "pause_circle" : "schedule"} size={18} className="mt-0.5 shrink-0 text-secondary md:mt-0" />
-        {t(status.message)}
-      </p>
-    </div>
-  );
+  return <DismissibleOrderingBanner message={t(status.message)} icon={status.state === "paused" ? "pause_circle" : "schedule"} closeLabel={t("Fermer")} />;
 }
