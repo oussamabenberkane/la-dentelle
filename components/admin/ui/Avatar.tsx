@@ -35,7 +35,7 @@ export function Avatar({ name, id, size = "md", ring, className }: { name: strin
         "inline-grid shrink-0 place-items-center rounded-full font-bold select-none",
         SIZES[size],
         TINTS[hash(id) % TINTS.length],
-        ring && "outline-1 outline-offset-2 outline-dotted outline-primary/60",
+        ring && "outline-2 outline-offset-2 outline-(--adm-lime-deep)",
         className,
       )}
     >

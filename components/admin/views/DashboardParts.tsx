@@ -7,6 +7,7 @@ import { ORDER_STATUSES, ORDER_STATUS_SHORT, type OrderStatus } from "@/lib/cont
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { Icon } from "@/components/ui/Icon";
 
 /** `YYYY-MM-DD` → epoch ms at noon UTC (a safe instant inside that Algiers day). */
 const dayTs = (date: string) => Date.parse(`${date}T12:00:00Z`);
@@ -63,7 +64,7 @@ export function DailyOrdersChart({ series }: { series: DashboardKpisDTO["series"
                     {/* hit area spans the whole column height */}
                     <div className="absolute inset-0" />
                     <div className="flex h-full w-full max-w-6 items-end overflow-hidden">
-                      <div className="dash-rise w-full rounded-t-[4px] bg-primary-container group-hover:bg-primary" style={{ height: `${h}%`, minHeight: p.orders > 0 ? 2 : 0, "--i": i } as CSSProperties} />
+                      <div className="dash-rise w-full rounded-t-[5px] bg-(--adm-leaf) transition-colors group-hover:bg-(--adm-moss)" style={{ height: `${h}%`, minHeight: p.orders > 0 ? 2 : 0, "--i": i } as CSSProperties} />
                     </div>
                     {i === peakIndex && (
                       <span aria-hidden className="tabular absolute -translate-y-full pb-0.5 text-body-sm font-bold text-on-surface" style={{ bottom: `${h}%` }}>
@@ -98,9 +99,12 @@ export function DailyOrdersChart({ series }: { series: DashboardKpisDTO["series"
           </div>
         </div>
       </div>
-      <details className="mt-3 text-body-sm">
-        <summary className="inline-flex min-h-(--adm-ctl-h-sm) cursor-pointer items-center font-bold text-primary">{tr("Voir les valeurs en tableau")}</summary>
-        <div className="mt-2 max-h-64 overflow-auto rounded-lg border border-outline-variant/50">
+      <details className="group/values mt-4 text-body-sm">
+        <summary className="-ms-1 inline-flex min-h-(--adm-ctl-h-sm) cursor-pointer items-center gap-1 rounded-full ps-2 pe-3 font-semibold text-on-surface-variant transition-colors select-none hover:bg-surface-container-high hover:text-on-surface">
+          <Icon name="expand_more" size={18} className="transition-transform group-open/values:rotate-180" />
+          {tr("Voir les valeurs en tableau")}
+        </summary>
+        <div className="mt-2 max-h-64 overflow-auto rounded-xl border border-outline-variant">
           <table className="w-full text-start">
             <caption className="sr-only">{tr("Commandes et chiffre d'affaires par jour")}</caption>
             <thead className="sticky top-0 bg-surface-container-low">
@@ -131,7 +135,7 @@ export function ShareBar({ value, max, label, delay = 250 }: { value: number; ma
   const pct = max > 0 && value > 0 ? Math.max(3, Math.min(100, (value / max) * 100)) : 0;
   return (
     <div role="img" aria-label={label} className="h-2 w-full overflow-hidden rounded-full bg-surface-container-high">
-      <div className="dash-bar h-full w-full rounded-full bg-primary-container" style={{ "--off": `${100 - pct}%`, "--d": delay } as CSSProperties} />
+      <div className="dash-bar h-full w-full rounded-full bg-(--adm-leaf)" style={{ "--off": `${100 - pct}%`, "--d": delay } as CSSProperties} />
     </div>
   );
 }
@@ -238,7 +242,7 @@ export function RankedTable({ caption, nameLabel, countLabel, amountLabel, rows,
   const tr = useT();
   const fmt = useFormat();
   const [open, setOpen] = useState(false);
-  if (rows.length === 0) return <p className="p-4 text-body-sm text-on-surface-variant">{empty}</p>;
+  if (rows.length === 0) return <p className="px-4 pb-5 text-body-sm text-on-surface-variant sm:px-5">{empty}</p>;
   const max = rows[0].count;
   const sum = rows.reduce((s, r) => s + r.count, 0);
   const shown = open ? rows : rows.slice(0, COLLAPSED);
@@ -247,34 +251,35 @@ export function RankedTable({ caption, nameLabel, countLabel, amountLabel, rows,
       <div className={cn(open && "max-h-72 overflow-auto")}>
         <table className="w-full text-body-sm">
           <caption className="sr-only">{caption}</caption>
-          <thead className={cn("text-on-surface-variant", open && "sticky top-0 bg-surface-container-lowest")}>
+          <thead className={cn("text-label-md text-on-surface-variant", open && "sticky top-0 bg-surface-container-lowest")}>
             <tr>
-              <th scope="col" className="px-4 py-1.5 text-start font-bold">{nameLabel}</th>
-              <th scope="col" className="w-1/4 px-2 py-1.5 max-sm:hidden"><span className="sr-only">{tr("Part")}</span></th>
-              <th scope="col" className="px-2 py-1.5 text-end font-bold">{countLabel}</th>
-              <th scope="col" className="px-4 py-1.5 text-end font-bold">{amountLabel}</th>
+              <th scope="col" className="px-4 pb-2 text-start font-semibold sm:ps-5">{nameLabel}</th>
+              <th scope="col" className="w-1/4 px-2 pb-2 max-sm:hidden"><span className="sr-only">{tr("Part")}</span></th>
+              <th scope="col" className="px-2 pb-2 text-end font-semibold">{countLabel}</th>
+              <th scope="col" className="px-4 pb-2 text-end font-semibold sm:pe-5">{amountLabel}</th>
             </tr>
           </thead>
           <tbody>
             {shown.map((r, i) => (
-              <tr key={r.key} className="border-t border-outline-variant/40 hover:bg-surface-container-low">
-                <th scope="row" className="px-4 py-1.5 text-start font-bold text-on-surface">{r.name}</th>
-                <td className="px-2 py-1.5 max-sm:hidden"><ShareBar value={r.count} max={max} delay={350 + i * 60} label={tr("{n} sur {total}", { n: r.count, total: sum })} /></td>
-                <td className="tabular px-2 py-1.5 text-end">{formatNumber(r.count)}</td>
-                <td className="tabular whitespace-nowrap px-4 py-1.5 text-end">{fmt.price(r.amount)}</td>
+              <tr key={r.key} className="border-t border-outline-variant transition-colors hover:bg-surface-container-low">
+                <th scope="row" className="px-4 py-2.5 text-start font-semibold text-on-surface sm:ps-5">{r.name}</th>
+                <td className="px-2 py-2.5 max-sm:hidden"><ShareBar value={r.count} max={max} delay={350 + i * 60} label={tr("{n} sur {total}", { n: r.count, total: sum })} /></td>
+                <td className="tabular px-2 py-2.5 text-end">{formatNumber(r.count)}</td>
+                <td className="tabular whitespace-nowrap px-4 py-2.5 text-end sm:pe-5">{fmt.price(r.amount)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {rows.length > COLLAPSED && (
-        <div className="border-t border-outline-variant/40 px-2 py-1">
+        <div className="border-t border-outline-variant px-3 py-1.5">
           <button
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex min-h-(--adm-ctl-h-sm) items-center rounded-lg px-2 text-label-md font-bold text-primary hover:bg-surface-container-low"
+            className="inline-flex min-h-(--adm-ctl-h-sm) items-center gap-1 rounded-full ps-2 pe-3 text-label-md font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
           >
+            <Icon name={open ? "expand_less" : "expand_more"} size={18} />
             {open ? tr("Réduire") : `${tr("Voir tout")} (${rows.length})`}
           </button>
         </div>

@@ -103,8 +103,11 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
     </Dialog>
   );
 
+  const label = canPause ? (manualAction === true ? tr("Ouvrir les commandes") : manualAction === false ? tr("Fermer les commandes") : tr("{title}. Gérer la pause des commandes", { title: info.title })) : tr(info.title);
+  // The live dot: lime ring when taking orders, honey when paused, muted when closed. Always beside a word.
+  const dot = cn("relative inline-block size-2.5 shrink-0 rounded-full", status.state === "open" ? "bg-primary-container ring-4 ring-(--adm-lime)" : paused ? "bg-secondary ring-4 ring-secondary-container" : "bg-outline ring-4 ring-surface-container-high");
+
   if (variant === "rail") {
-    const label = canPause ? (manualAction === true ? tr("Ouvrir les commandes") : manualAction === false ? tr("Fermer les commandes") : tr("{title}. Gérer la pause des commandes", { title: info.title })) : tr(info.title);
     return (
       <>
         <button
@@ -112,10 +115,10 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
           onClick={canPause ? openDialog : undefined}
           disabled={!canPause}
           aria-label={label}
-          className="adm-has-tip relative grid size-10 place-items-center rounded-xl bg-primary-container/70 text-inverse-primary hover:bg-primary-container"
+          className="adm-has-tip relative grid size-11 place-items-center rounded-2xl bg-surface-container-lowest transition-colors enabled:hover:bg-surface-container-low"
         >
-          <Icon name={info.icon} size={22} className={paused ? "text-secondary-container" : ""} />
-          <span role="tooltip" className="adm-tip absolute start-[calc(100%+0.5rem)] top-1/2 -translate-y-1/2 rounded-md bg-inverse-surface px-2 py-1 text-body-sm whitespace-nowrap text-inverse-on-surface shadow-float">
+          <span aria-hidden className={dot} />
+          <span aria-hidden className="adm-tip">
             {tr(info.title)}
           </span>
         </button>
@@ -132,12 +135,12 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
           onClick={canPause ? openDialog : undefined}
           disabled={!canPause}
           className={cn(
-            "inline-flex min-h-(--adm-ctl-h-sm) max-w-full items-center gap-1.5 rounded-full border px-2.5 text-label-md font-bold",
-            paused ? "border-secondary bg-secondary-container text-on-secondary-fixed" : "border-outline-variant bg-surface-container-lowest text-on-surface",
+            "inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border ps-3 pe-3.5 text-label-md font-semibold transition-colors",
+            paused ? "border-secondary-fixed-dim bg-secondary-container text-on-secondary-fixed" : "border-outline-variant bg-surface-container-lowest text-on-surface enabled:hover:bg-surface-container-low",
           )}
-          aria-label={canPause ? manualAction === true ? tr("Ouvrir les commandes") : manualAction === false ? tr("Fermer les commandes") : tr("{title}. Gérer la pause des commandes", { title: info.title }) : tr(info.title)}
+          aria-label={label}
         >
-          <Icon name={info.icon} size={16} className={paused ? "" : "text-primary"} />
+          <span aria-hidden className={cn(dot, "size-2 ring-[3px]")} />
           <span className="truncate">{tr(info.title)}</span>
         </button>
         {canPause && dialog}
@@ -146,16 +149,16 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
   }
 
   return (
-    <div className="rounded-xl bg-primary-container/70 p-3">
-      <div className="flex items-start gap-2.5">
-        <Icon name={info.icon} size={22} className={paused ? "text-secondary-container" : "text-inverse-primary"} />
-        <div className="min-w-0 flex-1">
-          <p className="text-label-lg font-bold text-on-primary">{tr(info.title)}</p>
-          {info.detail && <p className="text-body-sm text-on-primary-container">{tr(info.detail)}</p>}
+    <div className="rounded-2xl bg-surface-container-lowest p-3 shadow-card">
+      <div className="flex items-center gap-3 px-0.5">
+        <span aria-hidden className={dot} />
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate text-label-lg font-semibold text-on-surface">{tr(info.title)}</p>
+          {info.detail && <p className="mt-0.5 line-clamp-2 text-body-sm text-on-surface-variant">{tr(info.detail)}</p>}
         </div>
       </div>
       {canPause && (
-        <Btn size="sm" variant="secondary" icon={manualAction === true ? "play_arrow" : manualAction === false ? "block" : paused ? "play_arrow" : "pause"} onClick={openDialog} className="mt-2.5 w-full">
+        <Btn size="sm" variant="secondary" icon={manualAction === true ? "play_arrow" : manualAction === false ? "block" : paused ? "play_arrow" : "pause"} onClick={openDialog} className="mt-3 w-full">
           {manualAction === true ? tr("Ouvrir") : manualAction === false ? tr("Fermer") : paused ? tr("Reprendre les commandes") : tr("Mettre en pause")}
         </Btn>
       )}

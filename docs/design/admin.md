@@ -1,5 +1,29 @@
 # Admin panel — design decisions (ADMIN_UI)
 
+## 0. 2026-12-12 redesign: "Sage" (supersedes §2 tone and the shared-token rule below)
+
+Owner decision: the admin gets its own visual direction, separate from the storefront. Reference: Forest
+Admin (sage and lime greens on olive ink) and Alma (sage on cream).
+
+- **Tokens:** all in `app/[lang]/(admin)/admin.css`, scoped to `.admin-root` (`--adm-*`). The shared Tailwind
+  names (`bg-primary`, `surface-container-*`, …) are remapped to the Sage palette inside `.admin-root` only;
+  the storefront never sees them. `.adm-storefront` restores the shop's colours for previews.
+- **Palette:** meadow canvas `#f1f3ea`, paper panels `#fbfcf7`, pale sage chrome `#e3e9d3`, lime `#d4ec8c`
+  for "you are here" and the revenue ledger, moss `#46591c` for primary actions, olive ink `#22281a` for text.
+  Honey, clay and red stay for order states (always with an icon and a word).
+- **Type:** Plus Jakarta Sans only (no serif, owner decision 2026-12-12). Titles and big figures are set heavy
+  and tight (`.adm-page-title`, `.adm-figure`).
+- **Shape:** pills for buttons, nav items, chips and segmented controls; 18 px panels (`.adm-panel`); bottom
+  sheets on phones. No left accent bars, no dotted rings: urgency and state use a word, an icon and a fill.
+- **Native controls:** checkbox, radio, select popup, scrollbars and menus are drawn in `admin.css`.
+- **Sidebar order (most used first):** Service, Carte, Clients et équipe, Boutique. The nav scrolls; brand,
+  service state and account stay pinned. Rail between 1024 and 1279 px (or by choice, key `[`).
+- **Rail:** below 1280 px (or by choice, key `[`) the sidebar is icons only. Its list scrolls on its own and
+  tooltips are `position: fixed` (placed by `ShellFrame#placeTip`) so nothing clips them.
+- **Status:** every admin screen is on the Sage kit: dashboard, orders (board + detail), deliveries, menu
+  and dish editor, categories, content, settings, clients, team, journal and sign-in. The 80 mm ticket
+  (`ticket.css`) is unchanged.
+
 Skills applied before any code: `ui-ux-pro-max` (accessibility, touch, forms, navigation, data tables) and
 `frontend-design` (plan → review against the generic-default list → build → critique). `dataviz` is applied
 to the dashboard charts (see §9). Everything below reuses the storefront tokens (`app/globals.css`) and

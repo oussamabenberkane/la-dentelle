@@ -15,7 +15,7 @@ export function TonePicker({ value, onChange, label = "Couleur" }: { value: Tone
   const tr = useT();
   return (
     <div>
-      <p id={id} className="mb-1.5 text-label-md font-bold text-on-surface">
+      <p id={id} className="mb-1.5 text-label-md font-semibold text-on-surface">
         {label}
       </p>
       <div role="radiogroup" aria-labelledby={id} className="flex flex-wrap gap-1.5">
@@ -29,8 +29,8 @@ export function TonePicker({ value, onChange, label = "Couleur" }: { value: Tone
               aria-checked={active}
               onClick={() => onChange(tone)}
               className={cn(
-                "inline-flex min-h-(--adm-ctl-h-sm) items-center gap-1.5 rounded-lg border px-2.5 text-label-md font-bold touch-manipulation",
-                active ? "border-primary-container bg-primary-fixed/50 text-on-surface ring-1 ring-primary-container" : "border-outline-variant text-on-surface-variant hover:bg-surface-container-low",
+                "inline-flex min-h-(--adm-ctl-h-sm) items-center gap-1.5 rounded-full border px-3 text-label-md font-semibold touch-manipulation transition-colors",
+                active ? "border-primary-container bg-primary-fixed text-on-primary-fixed" : "border-outline-variant text-on-surface-variant hover:bg-surface-container-low",
               )}
             >
               <span className={cn("size-3 rounded-full", TONE_STYLE[tone].dot)} aria-hidden />
@@ -98,7 +98,7 @@ export function IconPicker({
   const id = useId();
   return (
     <div>
-      <p id={id} className="mb-1.5 text-label-md font-bold text-on-surface">
+      <p id={id} className="mb-1.5 text-label-md font-semibold text-on-surface">
         {label}
       </p>
       <div role="radiogroup" aria-labelledby={id} className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1">
@@ -110,7 +110,7 @@ export function IconPicker({
             aria-label={tr("Aucune icône")}
             title={tr("Aucune icône")}
             onClick={() => onChange(null)}
-            className={cn("grid min-h-10 place-items-center rounded-lg border text-body-sm font-bold", !value ? "border-primary-container bg-primary-fixed/50 ring-1 ring-primary-container" : "border-outline-variant hover:bg-surface-container-low")}
+            className={cn("col-span-2 grid min-h-10 place-items-center rounded-xl border px-2 text-body-sm font-semibold", !value ? "border-primary-container bg-primary-fixed text-on-primary-fixed" : "border-outline-variant hover:bg-surface-container-low")}
           >
             {tr("Aucune")}
           </button>
@@ -127,8 +127,8 @@ export function IconPicker({
               title={tr(icon.label)}
               onClick={() => onChange(icon.name)}
               className={cn(
-                "grid min-h-10 place-items-center rounded-lg border touch-manipulation",
-                active ? "border-primary-container bg-primary-fixed/50 text-primary ring-1 ring-primary-container" : "border-outline-variant text-on-surface-variant hover:bg-surface-container-low",
+                "grid min-h-10 place-items-center rounded-xl border touch-manipulation transition-colors",
+                active ? "border-primary-container bg-primary-fixed text-on-primary-fixed" : "border-outline-variant text-on-surface-variant hover:bg-surface-container-low",
               )}
             >
               <Icon name={icon.name} size={22} />
@@ -177,7 +177,7 @@ export function TagInput({
   };
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-label-md font-bold text-on-surface">
+      <label htmlFor={id} className="mb-1.5 block text-label-md font-semibold text-on-surface">
         {label}
       </label>
       {values.length > 0 && (

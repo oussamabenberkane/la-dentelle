@@ -6,7 +6,7 @@ import { usePath } from "@/lib/i18n/use-path";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
@@ -15,7 +15,6 @@ import type { Permission } from "@/lib/contracts/permissions";
 import type { OrderingStatusDTO } from "@/lib/contracts/settings";
 import { STAFF_ROLE_LABEL } from "@/lib/contracts/staff";
 import { useOnHide } from "@/lib/use-on-hide";
-import { IconBtn } from "@/components/admin/ui/Btn";
 import { Avatar } from "@/components/admin/ui/Avatar";
 import { BOTTOM_BAR_PRIORITY, NAV_GROUPS, isActive, navFor, type NavItem } from "./nav";
 import { ServiceStrip } from "./ServiceStrip";
@@ -26,7 +25,6 @@ export interface ShellViewer {
   permissions: Permission[];
 }
 
-/** Dotted ring = the "dentelle" lace device, drawn with a border (no image asset). */
 function BrandMark({ className }: { className?: string }) {
   return <Image src="/images/logo.png" alt="" width={36} height={36} className={cn("size-9 shrink-0 rounded-full", className)} />;
 }
@@ -69,17 +67,34 @@ function subscribeWide(cb: () => void) {
   return () => m.removeEventListener("change", cb);
 }
 
+/**
+ * Rail tooltips are `position: fixed` (a scrolling nav would clip absolute ones): when an item is hovered or
+ * focused, store where its end edge and centre are, and the CSS places the tip from those two variables.
+ */
+function placeTip(e: React.SyntheticEvent) {
+  const host = (e.target as HTMLElement).closest<HTMLElement>(".adm-has-tip");
+  if (!host) return;
+  const r = host.getBoundingClientRect();
+  const rtl = getComputedStyle(host).direction === "rtl";
+  host.style.setProperty("--tip-x", `${rtl ? r.left : r.right}px`);
+  host.style.setProperty("--tip-y", `${r.top + r.height / 2}px`);
+}
+
+/** Short labels for the phone's bottom bar (five slots at 320 px). */
+const SHORT_LABEL: Record<string, string> = { "Tableau de bord": "Accueil", "Disponibilité des plats": "Plats" };
+
 function NavList({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
   const tr = useT();
   const groups = (Object.keys(NAV_GROUPS) as NavItem["group"][])
     .map((group) => ({ group, items: items.filter((i) => i.group === group) }))
     .filter((g) => g.items.length > 0);
   return (
-    <nav aria-label={tr("Navigation de l'espace équipe")} className="space-y-3">
+    <nav aria-label={tr("Navigation de l'espace équipe")} className="space-y-5">
       {groups.map(({ group, items }, index) => (
         <div key={group}>
-          <p className="adm-full-block mb-1 px-3 text-body-sm font-semibold text-inverse-primary/60">{tr(NAV_GROUPS[group])}</p>
-          {index > 0 && <div aria-hidden className="adm-rail-flex mx-3 mb-2 h-px bg-primary-container" />}
+          {/* Group names only when there is more than one group (the courier sees a single list). */}
+          {groups.length > 1 && <p className="adm-full-block mb-1.5 px-3 text-label-md font-semibold text-on-surface-variant">{tr(NAV_GROUPS[group])}</p>}
+          {index > 0 && <div aria-hidden className="adm-rail-flex mx-auto mb-3 h-px w-8 bg-outline-variant" />}
           <ul className="space-y-0.5">
             {items.map((item) => {
               const active = isActive(pathname, item.href);
@@ -88,17 +103,12 @@ function NavList({ items, pathname, onNavigate }: { items: NavItem[]; pathname: 
                   <Link
                     href={item.href}
                     onClick={onNavigate}
-                    aria-label={tr(item.label)}
                     aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "adm-item adm-has-tip relative flex min-h-(--adm-ctl-h) items-center gap-2.5 rounded-lg text-label-lg font-bold transition-colors",
-                      active ? "bg-primary-container/70 text-on-primary" : "text-inverse-primary hover:bg-primary-container/40 hover:text-on-primary",
-                    )}
+                    className="adm-item adm-nav-link adm-has-tip relative flex min-h-10 items-center gap-3 rounded-full text-label-lg font-semibold"
                   >
-                    {active && <span aria-hidden className="absolute inset-y-2 start-0 w-1 rounded-e-full bg-secondary-container" />}
-                    <Icon name={item.icon} size={20} fill={active} />
+                    <Icon name={item.icon} size={20} fill={active} className="shrink-0" />
                     <span className="adm-full-block min-w-0 truncate">{tr(item.label)}</span>
-                    <span aria-hidden className="adm-tip absolute start-[calc(100%+0.5rem)] top-1/2 -translate-y-1/2 rounded-md bg-inverse-surface px-2 py-1 text-body-sm font-semibold whitespace-nowrap text-inverse-on-surface shadow-float">
+                    <span aria-hidden className="adm-tip">
                       {tr(item.label)}
                     </span>
                   </Link>
@@ -112,43 +122,101 @@ function NavList({ items, pathname, onNavigate }: { items: NavItem[]; pathname: 
   );
 }
 
-function UserBlock({ viewer, onSignOut }: { viewer: ShellViewer; onSignOut: () => void }) {
+/**
+ * Account button: who is signed in, and a small menu (shop, sign out). The menu rises above the button in
+ * the full sidebar and opens to the side of the rail. Escape, an outside click or navigating closes it.
+ */
+function AccountMenu({ viewer, onSignOut, rail }: { viewer: ShellViewer; onSignOut: () => void; rail?: boolean }) {
   const tr = useT();
-  const action = "adm-item adm-has-tip relative flex min-h-(--adm-ctl-h) w-full items-center gap-2.5 rounded-lg text-start text-label-lg font-bold text-inverse-primary transition-colors hover:bg-primary-container/40 hover:text-on-primary";
-  const tip = "adm-tip absolute start-[calc(100%+0.5rem)] top-1/2 -translate-y-1/2 rounded-md bg-inverse-surface px-2 py-1 text-body-sm font-semibold whitespace-nowrap text-inverse-on-surface shadow-float";
+  const pathname = usePath();
+  const menuId = useId();
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const open = openFor === pathname;
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useOnHide(() => setOpenFor(null));
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (root.current && !root.current.contains(e.target as Node)) setOpenFor(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpenFor(null);
+      trigger.current?.focus();
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    // Focus the first entry so keyboard users land inside the menu.
+    root.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const moveFocus = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const entries = Array.from(root.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? []);
+    const i = entries.indexOf(document.activeElement as HTMLElement);
+    entries[(i + (e.key === "ArrowDown" ? 1 : -1) + entries.length) % entries.length]?.focus();
+  };
+
+  const entry = "flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-start text-label-lg font-semibold text-on-surface outline-none hover:bg-surface-container focus-visible:bg-surface-container";
   return (
-    <div className="space-y-0.5 border-t border-primary-container pt-3">
-      <div className="adm-item adm-has-tip relative flex items-center gap-2.5 py-1.5">
+    <div ref={root} className="relative">
+      <button
+        ref={trigger}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={tr("Compte de {name}", { name: viewer.displayName })}
+        onClick={() => setOpenFor(open ? null : pathname)}
+        className={cn(
+          "adm-item adm-has-tip relative flex min-h-12 w-full items-center gap-3 rounded-2xl text-start transition-colors",
+          open ? "bg-(--adm-sage-hover)" : "hover:bg-(--adm-sage-hover)",
+        )}
+      >
         <Avatar name={viewer.displayName} id={viewer.displayName} size="sm" />
-        <span className="adm-full-block min-w-0 leading-tight">
-          <span className="block truncate text-label-lg font-bold text-on-primary">{viewer.displayName}</span>
-          <span className="block text-body-sm text-inverse-primary">{tr(STAFF_ROLE_LABEL[viewer.role])}</span>
+        <span className="adm-full-block min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-label-lg font-semibold text-on-surface">{viewer.displayName}</span>
+          <span className="block truncate text-body-sm text-on-surface-variant">{tr(STAFF_ROLE_LABEL[viewer.role])}</span>
         </span>
-        <span aria-hidden className={tip}>
+        <Icon name="unfold_more" size={18} className="adm-full-block shrink-0 text-on-surface-variant" />
+        <span aria-hidden className="adm-tip">
           {viewer.displayName}
         </span>
-      </div>
-      <Link href="/" aria-label={tr("Voir la boutique")} className={action}>
-        <Icon name="storefront" size={20} />
-        <span className="adm-full-block">{tr("Voir la boutique")}</span>
-        <span aria-hidden className={tip}>
-          {tr("Voir la boutique")}
-        </span>
-      </Link>
-      <button type="button" onClick={onSignOut} aria-label={tr("Se déconnecter")} className={action}>
-        <Icon name="logout" size={20} />
-        <span className="adm-full-block">{tr("Se déconnecter")}</span>
-        <span aria-hidden className={tip}>
-          {tr("Se déconnecter")}
-        </span>
       </button>
+      {open && (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label={tr("Compte")}
+          onKeyDown={moveFocus}
+          className={cn("adm-popover absolute z-50 w-56 p-1.5", rail ? "start-[calc(100%+0.75rem)] bottom-0" : "inset-x-0 bottom-[calc(100%+0.5rem)] w-auto")}
+        >
+          <Link href="/" role="menuitem" className={entry} onClick={() => setOpenFor(null)}>
+            <Icon name="storefront" size={20} className="text-on-surface-variant" />
+            {tr("Voir la boutique")}
+          </Link>
+          <div aria-hidden className="mx-2 my-1 h-px bg-outline-variant" />
+          <button type="button" role="menuitem" onClick={onSignOut} className={cn(entry, "text-error")}>
+            <Icon name="logout" size={20} />
+            {tr("Se déconnecter")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
 /**
- * Admin chrome: fixed sidebar ≥ 1024 px; top bar + drawer below; bottom bar of the role's main screens on
- * phones. The sign-in page (`/admin/connexion`) renders without any of it. Role-aware via `viewer.permissions`.
+ * Admin chrome. ≥ 1024 px: a pale sage sidebar (full, or an icon rail on request and from 1024 to 1279 px).
+ * Below: a top bar with a drawer, plus a bottom bar of the role's main screens on phones. The sign-in page
+ * (`/admin/connexion`) renders without any of it. Role-aware via `viewer.permissions`.
  */
 export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer | null; status: OrderingStatusDTO | null; children: ReactNode }) {
   const tr = useT();
@@ -183,7 +251,7 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
     return () => window.removeEventListener("keydown", onKey);
   }, [compact]);
 
-  // The service strip is computed on the server: re-read it every 5 minutes while the tab is visible.
+  // The service state is computed on the server: re-read it every 5 minutes while the tab is visible.
   const showStrip = Boolean(viewer && status);
   useEffect(() => {
     if (!showStrip) return;
@@ -210,61 +278,74 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
     <>
       {/* Desktop and landscape tablet */}
       <div className="adm-shell" data-nav={pref}>
-      <aside id="adm-sidebar" className="adm-sidebar fixed inset-y-0 start-0 z-30 w-(--adm-sidebar-w) bg-primary max-lg:hidden">
-        <div className="adm-scroll flex h-full flex-col gap-4 px-3 py-4">
-          <div className="adm-sidebar-head relative flex min-h-9 items-center">
-            <Link href="/admin" aria-label={tr("La Dentelle, tableau de bord")} className="adm-brand absolute inset-y-0 start-0 end-11 flex min-w-0 items-center gap-2.5 rounded-lg py-0.5">
+        <aside id="adm-sidebar" aria-label={tr("Menu de l'espace équipe")} className="adm-sidebar fixed inset-y-0 start-0 z-30 w-(--adm-sidebar-w) max-lg:hidden" onPointerOver={placeTip} onFocus={placeTip}>
+          <div className="flex h-full flex-col gap-4 px-3 pt-4 pb-3">
+            <Link href="/admin" aria-label={tr("La Dentelle, tableau de bord")} className="adm-item flex min-h-11 items-center gap-2.5 rounded-2xl">
               <BrandMark />
-              <span className="adm-full-block min-w-0 leading-tight">
-                <span className="block truncate text-label-lg font-bold text-on-primary">{tr("La Dentelle")}</span>
-                <span className="block truncate text-body-sm text-inverse-primary">{tr("Espace équipe")}</span>
+              <span className="adm-full-block min-w-0 leading-none">
+                <span className="adm-display block truncate text-[1.1875rem] font-semibold text-on-surface">{tr("La Dentelle")}</span>
+                <span className="mt-1 block truncate text-body-sm text-on-surface-variant">{tr("Espace équipe")}</span>
               </span>
             </Link>
-            <button
-              type="button"
-              onClick={toggleNav}
-              aria-label={compact ? tr("Développer le menu") : tr("Réduire le menu")}
-              aria-expanded={!compact}
-              aria-controls="adm-sidebar"
-              aria-keyshortcuts="["
-              className="adm-has-tip relative grid size-9 shrink-0 place-items-center rounded-lg text-inverse-primary transition-colors hover:bg-primary-container/40 hover:text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
-            >
-              <Icon name="left_panel_close" size={22} className="adm-full-flex adm-mirror" />
-              <Icon name="left_panel_open" size={22} className="adm-rail-flex adm-mirror" />
-              <span aria-hidden className="adm-tip absolute start-[calc(100%+0.5rem)] top-1/2 -translate-y-1/2 rounded-md bg-inverse-surface px-2 py-1 text-body-sm font-semibold whitespace-nowrap text-inverse-on-surface shadow-float">
-                {compact ? tr("Développer le menu") : tr("Réduire le menu")}
-              </span>
-            </button>
-          </div>
-          {status && (
-            <>
-              <div className="adm-full-block">
-                <ServiceStrip status={status} canPause={canPause} variant="sidebar" />
+
+            {status && (
+              <>
+                <div className="adm-full-block">
+                  <ServiceStrip status={status} canPause={canPause} variant="sidebar" />
+                </div>
+                <div className="adm-rail-flex justify-center">
+                  <ServiceStrip status={status} canPause={canPause} variant="rail" />
+                </div>
+              </>
+            )}
+
+            {/* Only the list scrolls on short screens; brand, service and account stay in place. */}
+            <div className="adm-scroll -mx-3 min-h-0 flex-1 px-3 py-1">
+              <NavList items={items} pathname={pathname} />
+            </div>
+
+            <div className="shrink-0 space-y-2">
+              <LangPill />
+              <button
+                type="button"
+                onClick={toggleNav}
+                aria-label={compact ? tr("Développer le menu") : tr("Réduire le menu")}
+                aria-expanded={!compact}
+                aria-controls="adm-sidebar"
+                aria-keyshortcuts="["
+                className="adm-item adm-nav-link adm-has-tip relative flex min-h-10 w-full items-center gap-3 rounded-full text-label-lg font-semibold"
+              >
+                <Icon name="left_panel_close" size={20} className="adm-full-flex adm-mirror shrink-0" />
+                <Icon name="left_panel_open" size={20} className="adm-rail-flex adm-mirror shrink-0" />
+                <span className="adm-full-block">{tr("Réduire le menu")}</span>
+                <span aria-hidden className="adm-tip">
+                  {compact ? tr("Développer le menu") : tr("Réduire le menu")}
+                </span>
+              </button>
+              <div className="border-t border-outline-variant pt-2">
+                <AccountMenu viewer={viewer} onSignOut={signOut} rail={compact} />
               </div>
-              <div className="adm-rail-flex justify-center">
-                <ServiceStrip status={status} canPause={canPause} variant="rail" />
-              </div>
-            </>
-          )}
-          <div className="flex-1">
-            <NavList items={items} pathname={pathname} />
+            </div>
           </div>
-          <div>
-            <LangPill />
-          </div>
-          <UserBlock viewer={viewer} onSignOut={signOut} />
-        </div>
-      </aside>
+        </aside>
       </div>
 
       {/* Portrait tablet and phone */}
-      <header className="sticky top-0 z-30 flex h-(--adm-topbar-h) items-center gap-2 border-b border-outline-variant/60 bg-surface/95 px-3 backdrop-blur-sm lg:hidden">
-        <IconBtn icon="menu" label={tr("Ouvrir le menu")} onClick={() => setDrawerOpen(true)} className="text-on-surface" />
-        <Link href="/admin" className="flex min-w-0 items-center gap-2">
+      <header className="sticky top-0 z-30 flex h-(--adm-topbar-h) items-center gap-1.5 border-b border-outline-variant bg-surface/90 ps-1.5 pe-3 backdrop-blur-md lg:hidden">
+        <button
+          type="button"
+          aria-label={tr("Ouvrir le menu")}
+          aria-expanded={drawerOpen}
+          onClick={() => setDrawerOpen(true)}
+          className="grid size-11 shrink-0 place-items-center rounded-full text-on-surface transition-colors hover:bg-surface-container-high"
+        >
+          <Icon name="menu" size={22} />
+        </button>
+        <Link href="/admin" className="flex min-w-0 items-center gap-2 rounded-full pe-1">
           <BrandMark className="size-8" />
-          <span className="truncate text-label-lg font-bold text-on-surface">{tr("La Dentelle")}</span>
+          <span className="adm-display truncate text-[1.0625rem] font-semibold text-on-surface max-[359px]:sr-only">{tr("La Dentelle")}</span>
         </Link>
-        <div className="ms-auto min-w-0">{status && <ServiceStrip status={status} canPause={canPause} variant="topbar" />}</div>
+        <div className="ms-auto flex min-w-0 justify-end">{status && <ServiceStrip status={status} canPause={canPause} variant="topbar" />}</div>
       </header>
 
       <dialog
@@ -277,35 +358,58 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
         }}
       >
         {drawerOpen && (
-          <div className="flex h-full flex-col gap-4 overflow-y-auto px-3 py-4">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2.5 px-1">
+          // The list scrolls and the footer stays visible; on very short screens (landscape phone) the
+          // list keeps a minimum height and the whole drawer scrolls instead.
+          <div className="flex h-full flex-col gap-4 overflow-y-auto px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="flex shrink-0 items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-2.5 ps-1">
                 <BrandMark />
-                <span className="text-label-lg font-bold text-on-primary">{tr("La Dentelle")}</span>
+                <span className="adm-display truncate text-[1.1875rem] font-semibold">{tr("La Dentelle")}</span>
               </span>
-              <button type="button" aria-label={tr("Fermer le menu")} onClick={() => setDrawerOpen(false)} className="grid min-h-(--adm-ctl-h) min-w-(--adm-ctl-h) place-items-center rounded-lg text-inverse-primary hover:bg-primary-container/50">
+              <button
+                type="button"
+                aria-label={tr("Fermer le menu")}
+                onClick={() => setDrawerOpen(false)}
+                className="grid size-11 shrink-0 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-(--adm-sage-hover) hover:text-on-surface"
+              >
                 <Icon name="close" size={22} />
               </button>
             </div>
-            <div className="flex-1">
+            {status && (
+              <div className="shrink-0">
+                <ServiceStrip status={status} canPause={canPause} variant="sidebar" />
+              </div>
+            )}
+            <div className="-mx-3 min-h-40 flex-1 overflow-y-auto px-3 py-1">
               <NavList items={items} pathname={pathname} onNavigate={() => setDrawerOpen(false)} />
             </div>
-            <LangPill />
-            <UserBlock viewer={viewer} onSignOut={signOut} />
+            <div className="shrink-0 space-y-2">
+              <LangPill />
+              <div className="border-t border-outline-variant pt-2">
+                <AccountMenu viewer={viewer} onSignOut={signOut} />
+              </div>
+            </div>
           </div>
         )}
       </dialog>
 
       <div className="adm-shell" data-nav={pref}>
         <div className="adm-main-shell flex min-w-0 flex-1 flex-col lg:ps-(--adm-sidebar-w)">
-          <main id="contenu" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-5 pb-[calc(var(--adm-bottombar-h)+1.5rem)] outline-none md:px-6 md:pb-10">
+          <main
+            id="contenu"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-[1320px] flex-1 px-3.5 pt-5 pb-[calc(var(--adm-bottombar-h)+1.5rem+env(safe-area-inset-bottom))] outline-none min-[400px]:px-4 sm:px-6 md:pb-10 lg:px-8 lg:pt-8"
+          >
             {children}
           </main>
         </div>
       </div>
 
       {/* Phone: the role's main screens, then "Plus" for everything else */}
-      <nav aria-label={tr("Accès rapide")} className="fixed inset-x-0 bottom-0 z-30 flex h-(--adm-bottombar-h) items-stretch border-t border-outline-variant/60 bg-surface-container-lowest pb-safe md:hidden">
+      <nav
+        aria-label={tr("Accès rapide")}
+        className="fixed inset-x-0 bottom-0 z-30 flex items-stretch gap-0.5 border-t border-outline-variant bg-surface-container-lowest/95 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
+      >
         {bottom.map((item) => {
           const active = isActive(pathname, item.href);
           return (
@@ -313,18 +417,26 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={cn("flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-label-md font-bold", active ? "text-primary" : "text-on-surface-variant")}
+              className={cn(
+                "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-semibold tracking-[-0.01em] max-[359px]:text-[0.625rem] transition-colors",
+                active ? "text-on-surface" : "text-on-surface-variant hover:text-on-surface",
+              )}
             >
-              <span className={cn("grid h-7 w-14 place-items-center rounded-full", active && "bg-primary-fixed")}>
-                <Icon name={item.icon} size={22} fill={active} />
+              <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", active && "bg-(--adm-lime)")}>
+                <Icon name={item.icon} size={21} fill={active} />
               </span>
-              <span className="max-w-full truncate">{tr(item.label === "Tableau de bord" ? "Accueil" : item.label === "Disponibilité des plats" ? "Plats" : item.label)}</span>
+              <span className="max-w-full truncate">{tr(SHORT_LABEL[item.label] ?? item.label)}</span>
             </Link>
           );
         })}
-        <button type="button" onClick={() => setDrawerOpen(true)} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-label-md font-bold text-on-surface-variant">
-          <span className="grid h-7 w-14 place-items-center rounded-full">
-            <Icon name="menu" size={22} />
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-expanded={drawerOpen}
+          className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-semibold tracking-[-0.01em] max-[359px]:text-[0.625rem] text-on-surface-variant hover:text-on-surface"
+        >
+          <span className="grid h-7 w-12 place-items-center rounded-full">
+            <Icon name="menu" size={21} />
           </span>
           {tr("Plus")}
         </button>

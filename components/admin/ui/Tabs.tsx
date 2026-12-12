@@ -9,6 +9,8 @@ export interface TabItem<Id extends string> {
   id: Id;
   label: string;
   icon: string;
+  /** Small count shown after the label (from `sm`). */
+  count?: number;
   /** Unsaved edits in this tab: shows a dot and an accessible note. */
   dirty?: boolean;
 }
@@ -32,7 +34,7 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, classNam
     refs.current[id]?.focus();
   };
   return (
-    <div role="tablist" aria-label={tr(label)} className={cn("mb-4 flex gap-0.5 border-b border-outline-variant/60 sm:gap-1", className)}>
+    <div role="tablist" aria-label={tr(label)} className={cn("mb-5 flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-surface-container-high p-1 sm:inline-flex", className)}>
       {tabs.map((t, i) => {
         const on = value === t.id;
         return (
@@ -50,12 +52,13 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, classNam
             onClick={() => onChange(t.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              "relative -mb-px flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-b-2 px-1 text-center text-label-md font-bold leading-tight touch-manipulation sm:min-h-11 sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-label-lg",
-              on ? "border-primary text-primary" : "border-transparent text-on-surface-variant hover:text-on-surface",
+              "relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-label-md font-semibold leading-tight transition-colors touch-manipulation sm:min-h-10 sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-label-lg",
+              on ? "bg-surface-container-lowest text-on-surface shadow-card" : "text-on-surface-variant hover:text-on-surface",
             )}
           >
             <Icon name={t.icon} size={20} />
             <span className="min-w-0 sm:whitespace-nowrap">{tr(t.label)}</span>
+            {t.count !== undefined && <span className="tabular hidden rounded-full bg-surface-container px-1.5 text-label-md text-on-surface-variant sm:inline">{t.count}</span>}
             {t.dirty && (
               <>
                 <span aria-hidden className="absolute end-1 top-1 size-2 rounded-full bg-secondary sm:static" />

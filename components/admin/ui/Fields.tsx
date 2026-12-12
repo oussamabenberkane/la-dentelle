@@ -171,7 +171,7 @@ export function CheckField({ label, hint, checked, onChange, disabled }: { label
           checked={checked}
           disabled={disabled}
           onChange={(e) => onChange(e.target.checked)}
-          
+          className="adm-check"
         />
         <span className="text-body-sm text-on-surface">{label}</span>
       </label>
@@ -197,7 +197,7 @@ export function FieldGroup({ legend, hint, children, className }: { legend: stri
   const tr = useT();
   return (
     <fieldset className={cn("min-w-0", className)}>
-      <legend className="mb-2 text-label-lg font-bold text-on-surface">{tr(legend)}</legend>
+      <legend className="mb-2 text-label-lg font-semibold text-on-surface">{tr(legend)}</legend>
       {hint && <p className="-mt-1 mb-2 text-body-sm text-on-surface-variant">{hint}</p>}
       {children}
     </fieldset>

@@ -38,12 +38,12 @@ export function LangPill({ className }: { className?: string }) {
         role="radiogroup"
         dir="ltr"
         aria-label="Langue / اللغة"
-        className={cn("relative grid h-9 grid-cols-2 rounded-full bg-primary-container/40 p-0.5", className)}
+        className={cn("relative grid h-10 grid-cols-2 rounded-full bg-(--adm-sage-hover) p-1", className)}
       >
         <span
           aria-hidden
           className={cn(
-            "absolute inset-y-0.5 start-0.5 w-[calc(50%-0.125rem)] rounded-full bg-on-primary shadow-card transition-transform duration-200 ease-out motion-reduce:transition-none",
+            "absolute inset-y-1 start-1 w-[calc(50%-0.25rem)] rounded-full bg-surface-container-lowest shadow-card transition-transform duration-200 ease-out motion-reduce:transition-none",
             active === "ar" && "translate-x-full",
           )}
         />
@@ -57,8 +57,8 @@ export function LangPill({ className }: { className?: string }) {
             lang={id}
             onClick={() => pick(id)}
             className={cn(
-              "relative flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-label-md font-bold transition-colors duration-200",
-              active === id ? "cursor-default text-primary" : "text-inverse-primary hover:text-on-primary",
+              "relative flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-label-md font-semibold transition-colors duration-200",
+              active === id ? "cursor-default text-on-surface" : "text-on-surface-variant hover:text-on-surface",
             )}
           >
             <Flag className={cn(flag, active !== id && "opacity-70")} />
@@ -72,7 +72,7 @@ export function LangPill({ className }: { className?: string }) {
         lang={other.id}
         aria-label={other.label}
         onClick={() => pick(other.id)}
-        className="adm-rail-flex mx-auto size-9 items-center justify-center rounded-full text-inverse-primary hover:bg-primary-container/40"
+        className="adm-rail-flex mx-auto size-10 items-center justify-center rounded-full transition-colors hover:bg-(--adm-sage-hover)"
       >
         <other.Flag className={flag} />
       </button>

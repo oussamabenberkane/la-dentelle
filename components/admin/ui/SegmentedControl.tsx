@@ -14,10 +14,10 @@ export interface Segment<T extends string> {
 
 const item = (active: boolean) =>
   cn(
-    "inline-flex min-h-(--adm-ctl-h-sm) items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-label-md font-bold transition-colors touch-manipulation",
-    active ? "bg-primary-container text-on-primary" : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
+    "inline-flex min-h-(--adm-ctl-h-sm) items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-label-md min-[400px]:px-3.5 font-semibold transition-colors touch-manipulation",
+    active ? "bg-surface-container-lowest text-on-surface shadow-card" : "text-on-surface-variant hover:text-on-surface",
   );
-const track = "inline-flex items-center gap-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest p-0.5";
+const track = "inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-surface-container-high p-1";
 
 /** Single choice among a few options (radiogroup, arrow keys move the selection). */
 export function SegmentedControl<T extends string>({
@@ -62,7 +62,7 @@ export function SegmentedControl<T extends string>({
             className={item(active)}
           >
             {tr(o.label)}
-            {o.badge !== undefined && <span className={cn("tabular rounded-full px-1.5 text-label-md", active ? "bg-on-primary/20" : "bg-surface-container-high")}>{o.badge}</span>}
+            {o.badge !== undefined && <span className={cn("tabular rounded-full px-1.5 text-label-md", active ? "bg-(--adm-lime)" : "bg-surface-container-lowest/70")}>{o.badge}</span>}
           </button>
         );
       })}

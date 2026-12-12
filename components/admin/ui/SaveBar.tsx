@@ -50,8 +50,8 @@ export function SaveBar({
 
   return (
     <div className={cn(
-        "sticky bottom-(--adm-bottom-offset,0px) z-20 mt-6 border-t border-outline-variant/60 bg-surface/95 py-3 backdrop-blur-sm supports-[backdrop-filter]:bg-surface/85",
-        inPanel ? "-mx-4 -mb-4 rounded-b-xl px-4" : "-mx-4 px-4 md:-mx-6 md:px-6",
+        "sticky bottom-[calc(var(--adm-bottom-offset,0px)+0.5rem)] z-20 mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest/95 px-3 py-2.5 shadow-float backdrop-blur-md sm:px-4",
+        inPanel && "mt-4",
       )}>
       <FormError message={error} className="mb-2" />
       <div className="flex items-center justify-end gap-2 sm:gap-3">

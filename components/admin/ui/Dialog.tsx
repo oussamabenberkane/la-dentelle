@@ -76,18 +76,19 @@ export function Dialog({
       }}
     >
       {open && (
-        <div className={cn("flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-surface-container-lowest shadow-float md:max-h-[88dvh] md:w-[calc(100vw-3rem)] md:rounded-2xl", WIDTH[size])}>
-          <div className="flex items-start justify-between gap-3 border-b border-outline-variant/50 px-5 py-3.5">
-            <div className="min-w-0">
-              <h2 id={titleId} className="text-headline-sm font-bold text-on-surface">
+        <div className={cn("flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface-container-lowest shadow-float md:max-h-[88dvh] md:w-[calc(100vw-3rem)] md:rounded-3xl", WIDTH[size])}>
+          <span aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-outline-variant md:hidden" />
+          <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-2 md:pt-5">
+            <div className="min-w-0 pt-1">
+              <h2 id={titleId} className="adm-display text-headline-sm text-on-surface">
                 {tr(title)}
               </h2>
               {description && <div className="mt-0.5 text-body-sm text-on-surface-variant">{description}</div>}
             </div>
             <IconBtn icon="close" label={tr("Fermer")} onClick={requestClose} disabled={busy} />
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant/50 px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">{footer}</div>}
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">{children}</div>
+          {footer && <div className="flex flex-wrap items-center justify-end gap-2 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] max-sm:*:flex-1">{footer}</div>}
         </div>
       )}
     </dialog>

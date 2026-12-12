@@ -99,14 +99,14 @@ export function DataTable<T>({
   const primary = columns.find((c) => c.primary) ?? columns[0];
 
   return (
-    <div className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
+    <div className="adm-panel overflow-hidden">
       {/* Tablet and desktop: real table */}
       <div className="max-md:hidden">
         <table className="w-full border-separate border-spacing-0 text-start text-body-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
-              {columns.map((c, i) => {
+              {columns.map((c) => {
                 const active = sort?.key === c.key;
                 return (
                   <th
@@ -114,10 +114,8 @@ export function DataTable<T>({
                     scope="col"
                     aria-sort={c.sortValue ? (active ? (sort!.dir === "asc" ? "ascending" : "descending") : "none") : undefined}
                     className={cn(
-                      "sticky top-(--adm-sticky-top,0px) z-10 h-10 border-b border-outline-variant/60 bg-surface-container-low px-3 text-label-md font-bold text-on-surface-variant",
-                      i === 0 && "rounded-tl-xl",
-                      !actions && i === columns.length - 1 && "rounded-tr-xl",
-                      c.align === "right" && "text-end",
+                      "sticky top-(--adm-sticky-top,0px) z-10 h-11 border-b border-outline-variant bg-surface-container-lowest px-4 text-label-md font-semibold text-on-surface-variant",
+                      c.align === "right" ? "text-end" : "text-start",
                       c.width,
                       c.hideBelow && HIDE[c.hideBelow],
                     )}
@@ -126,7 +124,7 @@ export function DataTable<T>({
                       <button
                         type="button"
                         onClick={() => toggle(c.key)}
-                        className={cn("-mx-1.5 inline-flex min-h-(--adm-ctl-h-sm) items-center gap-1 rounded-md px-1.5 hover:bg-surface-container-high", c.align === "right" && "flex-row-reverse")}
+                        className={cn("-mx-2 inline-flex min-h-(--adm-ctl-h-sm) items-center gap-1 rounded-full px-2 hover:bg-surface-container-high", c.align === "right" && "flex-row-reverse")}
                       >
                         {tr(c.header)}
                         <Icon name={active ? (sort!.dir === "asc" ? "arrow_upward" : "arrow_downward") : "unfold_more"} size={16} className={active ? "text-primary" : "text-outline"} />
@@ -138,7 +136,7 @@ export function DataTable<T>({
                 );
               })}
               {actions && (
-                <th scope="col" className="sticky top-(--adm-sticky-top,0px) z-10 h-10 rounded-tr-xl border-b border-outline-variant/60 bg-surface-container-low px-3">
+                <th scope="col" className="sticky top-(--adm-sticky-top,0px) z-10 h-11 border-b border-outline-variant bg-surface-container-lowest px-3">
                   <span className="sr-only">{tr("Actions")}</span>
                 </th>
               )}
@@ -146,13 +144,13 @@ export function DataTable<T>({
           </thead>
           <tbody>
             {visible.map((row) => (
-              <tr key={getRowId(row)} className={cn("group h-(--adm-row-h) hover:bg-surface-container-low/70", rowClassName?.(row))}>
+              <tr key={getRowId(row)} className={cn("group h-(--adm-row-h) transition-colors hover:bg-surface-container-low", rowClassName?.(row))}>
                 {columns.map((c) => (
-                  <td key={c.key} className={cn("border-b border-outline-variant/40 px-3 py-1.5 align-middle", c.align === "right" && "text-end tabular", c.hideBelow && HIDE[c.hideBelow])}>
+                  <td key={c.key} className={cn("border-b border-outline-variant/70 px-4 py-2.5 align-middle group-last:border-b-0", c.align === "right" && "text-end tabular", c.hideBelow && HIDE[c.hideBelow])}>
                     {c.cell(row)}
                   </td>
                 ))}
-                {actions && <td className="border-b border-outline-variant/40 px-2 py-1 text-end align-middle whitespace-nowrap">{actions(row)}</td>}
+                {actions && <td className="border-b border-outline-variant/70 px-3 py-1 text-end align-middle whitespace-nowrap group-last:border-b-0">{actions(row)}</td>}
               </tr>
             ))}
           </tbody>
@@ -160,11 +158,11 @@ export function DataTable<T>({
       </div>
 
       {/* Phone: one labelled card per row */}
-      <ul className="divide-y divide-outline-variant/40 md:hidden" aria-label={tr(caption)}>
+      <ul className="divide-y divide-outline-variant/70 md:hidden" aria-label={tr(caption)}>
         {visible.map((row) => (
-          <li key={getRowId(row)} className={cn("space-y-1.5 px-3 py-3", rowClassName?.(row))}>
+          <li key={getRowId(row)} className={cn("space-y-2 px-4 py-3.5", rowClassName?.(row))}>
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 text-body-md font-bold text-on-surface">{primary.cell(row)}</div>
+              <div className="min-w-0 text-body-md font-semibold text-on-surface">{primary.cell(row)}</div>
               {actions && <div className="shrink-0">{actions(row)}</div>}
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-body-sm">
@@ -182,7 +180,7 @@ export function DataTable<T>({
       </ul>
 
       {(pages > 1 || footer) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant/50 px-3 py-2 text-body-sm text-on-surface-variant">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant px-4 py-2.5 text-body-sm text-on-surface-variant">
           <span className="tabular">{footer ?? `${sorted.length} éléments`}</span>
           {pages > 1 && <PaginationControls page={current} pages={pages} onPage={setPage} />}
         </div>

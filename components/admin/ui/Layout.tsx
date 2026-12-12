@@ -4,14 +4,17 @@ import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 
-/** Page title row: title (+ count/hint) on the left, primary actions on the right (wraps on phones). */
+/** Page title row: the title in the soft serif on the start side, actions on the end side (they wrap under it on phones). */
 export function PageHeader({
   title,
   actions,
   back,
+  count,
   className,
 }: {
   title: string;
+  /** Total shown beside the title (a people directory). */
+  count?: number;
   /** Accepted for callers, not shown: screens carry no subtitles. */
   description?: ReactNode;
   actions?: ReactNode;
@@ -21,19 +24,20 @@ export function PageHeader({
 }) {
   const tr = useT();
   return (
-    <header className={cn("mb-5", className)}>
-      {back && <div className="-ms-1 mb-1">{back}</div>}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <h1 className="text-headline-sm font-bold text-on-surface">{tr(title)}</h1>
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    <header className={cn("mb-6", className)}>
+      {back && <div className="-ms-1 mb-2">{back}</div>}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <h1 className="adm-page-title flex min-w-0 items-center gap-3 text-on-surface">
+          {tr(title)}
+          {count !== undefined && <span className="tabular rounded-full bg-(--adm-lime) px-2.5 py-0.5 text-label-lg font-semibold tracking-normal">{count}</span>}
+        </h1>
+        {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </header>
   );
 }
 
-/** White panel. `title` is a real heading (`h2`) so the page has a navigable outline. */
+/** Paper panel on the canvas. `title` is a real heading (`h2`) so the page has a navigable outline. */
 export function Panel({
   title,
   actions,
@@ -42,6 +46,7 @@ export function Panel({
   bodyClassName,
   id,
   style,
+  flush,
 }: {
   title?: string;
   description?: ReactNode;
@@ -51,19 +56,20 @@ export function Panel({
   bodyClassName?: string;
   id?: string;
   style?: CSSProperties;
+  /** Body without padding (tables that run edge to edge). */
+  flush?: boolean;
 }) {
   const tr = useT();
+  const head = Boolean(title || actions);
   return (
-    <section id={id} style={style} className={cn("rounded-xl border border-outline-variant/50 bg-surface-container-lowest", className)}>
-      {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/40 px-4 py-3">
-          <div className="min-w-0">
-            {title && <h2 className="text-label-lg font-bold text-on-surface">{tr(title)}</h2>}
-          </div>
+    <section id={id} style={style} className={cn("adm-panel min-w-0", className)}>
+      {head && (
+        <div className={cn("flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5", flush ? "pb-3" : "pb-1")}>
+          <div className="min-w-0">{title && <h2 className="text-label-lg font-semibold text-on-surface">{tr(title)}</h2>}</div>
           {actions}
         </div>
       )}
-      <div className={cn("p-4", bodyClassName)}>{children}</div>
+      <div className={cn(!flush && (head ? "px-4 pt-3 pb-4 sm:px-5 sm:pb-5" : "p-4 sm:p-5"), bodyClassName)}>{children}</div>
     </section>
   );
 }
@@ -73,19 +79,19 @@ export function Toolbar({ children, end, className }: { children?: ReactNode; en
   return (
     <div className={cn("mb-3 flex flex-wrap items-center gap-2", className)} role="search">
       {children}
-      {end && <div className="ms-auto flex flex-wrap items-center gap-2">{end}</div>}
+      {end && <div className="ms-auto flex max-w-full min-w-0 flex-wrap items-center gap-2">{end}</div>}
     </div>
   );
 }
 
-/** One figure of a dashboard strip: label, value, optional note. Values are tabular. */
+/** One figure: label, value in the serif, optional note. Values are tabular. */
 export function Stat({ label, value, note, emphasis, className }: { label: string; value: ReactNode; note?: ReactNode; emphasis?: boolean; className?: string }) {
   const tr = useT();
   return (
-    <div className={cn("min-w-0 px-4 py-3", className)}>
+    <div className={cn("min-w-0 p-4 sm:p-5", className)}>
       <p className="text-body-sm text-on-surface-variant">{tr(label)}</p>
-      <p className={cn("tabular mt-0.5 whitespace-nowrap font-bold text-on-surface", emphasis ? "text-headline-md text-primary" : "text-headline-sm")}>{value}</p>
-      {note && <p className="mt-0.5 text-body-sm text-on-surface-variant">{note}</p>}
+      <p className={cn("adm-figure mt-1.5 whitespace-nowrap text-on-surface", emphasis ? "text-[2rem]" : "text-[clamp(1.25rem,5.5vw,1.625rem)]")}>{value}</p>
+      {note && <p className="mt-1.5 text-body-sm text-on-surface-variant">{note}</p>}
     </div>
   );
 }

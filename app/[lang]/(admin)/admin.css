@@ -1,144 +1,330 @@
 /* ---------------------------------------------------------------------------
-   Admin-scoped tokens and helpers (docs/design/admin.md).
-   Colours, type and shadows come from app/globals.css; this file only adds
-   density tokens and the few rules Tailwind utilities cannot express.
+   Admin design system: "Sage" (docs/design/admin.md, 2026-12-12 redesign).
+   Every admin token lives here, scoped to `.admin-root`, so the storefront never sees it.
+   The shared Tailwind names (bg-primary, surface-container-*, …) are remapped to the
+   admin palette inside `.admin-root`, so every admin screen speaks one vocabulary.
    --------------------------------------------------------------------------- */
 .admin-root {
+  /* Palette: meadow canvas, paper panels, pale sage chrome, lime for "you are here". */
+  --adm-canvas: #f1f3ea;
+  --adm-paper: #fbfcf7;
+  --adm-sage: #e3e9d3;
+  --adm-sage-hover: #d7dfc2;
+  --adm-lime: #d4ec8c;
+  --adm-lime-deep: #bcd866;
+  --adm-leaf: #8fae55;
+  --adm-moss: #46591c;
+  --adm-moss-deep: #34440f;
+  --adm-ink: #22281a;
+  --adm-ink-soft: #565e48;
+  --adm-line: #dce1cd;
+  --adm-line-strong: #c4cbb0;
+  --adm-honey: #f3e2b1;
+  --adm-honey-ink: #6a4807;
+  --adm-clay: #f5ddd2;
+  --adm-clay-ink: #8a3a1f;
+  --adm-red: #b3261e;
+  --adm-red-soft: #f9dcd7;
+
+  /* Density and chrome sizes. */
   --adm-ctl-h: 2.25rem; /* 36 px: inputs, selects, buttons */
   --adm-ctl-h-sm: 2rem; /* 32 px: table-row buttons, chips */
   --adm-row-h: 2.75rem; /* 44 px: table rows */
-  --adm-sidebar-w: 15rem;
+  --adm-sidebar-w: 15.5rem;
   --adm-topbar-h: 3.5rem;
-  --adm-bottombar-h: 3.75rem;
+  --adm-bottombar-h: 4rem;
+  --adm-radius-panel: 1.125rem;
+
+  /* Bridge: the shared Tailwind tokens, re-pointed at the Sage palette for admin screens only. */
+  --color-surface: var(--adm-canvas);
+  --color-background: var(--adm-canvas);
+  --color-surface-bright: var(--adm-canvas);
+  --color-surface-dim: #d6dbc8;
+  --color-surface-container-lowest: var(--adm-paper);
+  --color-surface-container-low: #f5f7ee;
+  --color-surface-container: #eceee3;
+  --color-surface-container-high: #e4e8d8;
+  --color-surface-container-highest: #dbe0cc;
+  --color-surface-variant: #e4e8d8;
+  --color-on-surface: var(--adm-ink);
+  --color-on-background: var(--adm-ink);
+  --color-on-surface-variant: var(--adm-ink-soft);
+  --color-inverse-surface: #262c1b;
+  --color-inverse-on-surface: #eef2e2;
+  --color-outline: #7c836d;
+  --color-outline-variant: var(--adm-line);
+  --color-surface-tint: var(--adm-leaf);
+
+  --color-primary: var(--adm-moss-deep);
+  --color-on-primary: #f8fbec;
+  --color-primary-container: var(--adm-moss);
+  --color-on-primary-container: var(--adm-lime);
+  --color-inverse-primary: #c9e07f;
+  --color-primary-fixed: #e4f2b8;
+  --color-primary-fixed-dim: var(--adm-lime-deep);
+  --color-on-primary-fixed: #22300a;
+  --color-on-primary-fixed-variant: var(--adm-moss);
+  --color-primary-deep: #26300b;
+
+  --color-secondary: #7a5410;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: var(--adm-honey);
+  --color-on-secondary-container: var(--adm-honey-ink);
+  --color-secondary-fixed: #f8eccb;
+  --color-secondary-fixed-dim: #e4c672;
+  --color-on-secondary-fixed: #3a2804;
+  --color-on-secondary-fixed-variant: #5c3f07;
+
+  --color-tertiary: var(--adm-clay-ink);
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #a9502f;
+  --color-on-tertiary-container: #fbd8cb;
+  --color-tertiary-fixed: var(--adm-clay);
+  --color-tertiary-fixed-dim: #e7b39f;
+
+  --color-error: var(--adm-red);
+  --color-on-error: #ffffff;
+  --color-error-container: var(--adm-red-soft);
+  --color-on-error-container: #7d1712;
+
+  --shadow-card: 0 1px 2px rgba(34, 40, 26, 0.05);
+  --shadow-soft: 0 6px 18px -8px rgba(34, 40, 26, 0.14);
+  --shadow-float: 0 18px 44px -14px rgba(34, 40, 26, 0.28), 0 4px 10px -4px rgba(34, 40, 26, 0.1);
+
   color-scheme: light;
+  background: var(--adm-canvas);
+  color: var(--adm-ink);
 }
 
-/* People directories: one clear identity, then a compact working surface. */
-.adm-directory-intro {
-  position: relative;
-  display: flex;
-  min-height: 10.75rem;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.5rem;
-  overflow: hidden;
-  border-radius: 1rem;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  padding: clamp(1.25rem, 2vw, 2rem);
+/* Storefront previews inside the admin (label tones, hero badges) keep the shop's own colours. */
+.adm-frame {
+  --sf-primary: var(--color-primary);
+  --sf-primary-fixed: var(--color-primary-fixed);
+  --sf-primary-fixed-dim: var(--color-primary-fixed-dim);
+  --sf-on-primary-fixed: var(--color-on-primary-fixed);
+  --sf-surface-tint: var(--color-surface-tint);
+  --sf-secondary: var(--color-secondary);
+  --sf-secondary-container: var(--color-secondary-container);
+  --sf-secondary-fixed: var(--color-secondary-fixed);
+  --sf-secondary-fixed-dim: var(--color-secondary-fixed-dim);
+  --sf-on-secondary-fixed: var(--color-on-secondary-fixed);
+  --sf-tertiary: var(--color-tertiary);
+  --sf-tertiary-container: var(--color-tertiary-container);
+  --sf-tertiary-fixed: var(--color-tertiary-fixed);
 }
-.adm-directory-intro::after {
+.admin-root .adm-storefront {
+  --color-primary: var(--sf-primary);
+  --color-primary-fixed: var(--sf-primary-fixed);
+  --color-primary-fixed-dim: var(--sf-primary-fixed-dim);
+  --color-on-primary-fixed: var(--sf-on-primary-fixed);
+  --color-surface-tint: var(--sf-surface-tint);
+  --color-secondary: var(--sf-secondary);
+  --color-secondary-container: var(--sf-secondary-container);
+  --color-secondary-fixed: var(--sf-secondary-fixed);
+  --color-secondary-fixed-dim: var(--sf-secondary-fixed-dim);
+  --color-on-secondary-fixed: var(--sf-on-secondary-fixed);
+  --color-tertiary: var(--sf-tertiary);
+  --color-tertiary-container: var(--sf-tertiary-container);
+  --color-tertiary-fixed: var(--sf-tertiary-fixed);
+}
+
+/* Touch (kitchen tablet, owner's phone): bigger targets. */
+@media (pointer: coarse) {
+  .admin-root {
+    --adm-ctl-h: 2.75rem; /* 44 px */
+    --adm-ctl-h-sm: 2.5rem; /* 40 px */
+    --adm-row-h: 3.5rem; /* 56 px */
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Base: no browser defaults leak into the admin.
+   --------------------------------------------------------------------------- */
+.admin-root ::selection {
+  background: var(--adm-lime);
+  color: var(--adm-ink);
+}
+.admin-root :focus-visible {
+  outline: 2px solid var(--adm-moss);
+  outline-offset: 2px;
+}
+.admin-root * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--adm-line-strong) transparent;
+}
+.admin-root summary {
+  list-style: none;
+}
+.admin-root summary::-webkit-details-marker {
+  display: none;
+}
+.admin-root summary::marker {
   content: "";
-  position: absolute;
-  inset-block-start: -6.5rem;
-  inset-inline-end: 7rem;
-  width: 17rem;
-  aspect-ratio: 1;
-  border: 1px dotted color-mix(in srgb, var(--color-on-primary) 35%, transparent);
-  border-radius: 50%;
-  pointer-events: none;
 }
-.adm-directory-intro-copy,
-.adm-directory-intro-count {
-  position: relative;
-  z-index: 1;
-}
-.adm-directory-intro h1 {
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-}
-.adm-directory-intro p {
-  max-width: 36rem;
-  margin-top: .6rem;
-  color: color-mix(in srgb, var(--color-on-primary) 80%, transparent);
-  line-height: 1.5;
-}
-.adm-directory-intro-action { margin-top: 1.25rem; }
-.adm-directory-intro-action > * { min-height: 2.5rem; }
-.adm-directory-intro-count {
-  display: grid;
+
+/* Checkbox and radio: drawn here, never the browser's. */
+.admin-root input[type="checkbox"],
+.admin-root input[type="radio"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
   flex: none;
-  justify-items: end;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border: 1.5px solid var(--adm-line-strong);
+  border-radius: 0.4rem;
+  background: var(--adm-paper);
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out);
+}
+.admin-root input[type="radio"] {
+  border-radius: 999px;
+}
+.admin-root input[type="checkbox"]:hover:not(:disabled),
+.admin-root input[type="radio"]:hover:not(:disabled) {
+  border-color: var(--adm-moss);
+}
+.admin-root input[type="checkbox"]:checked,
+.admin-root input[type="radio"]:checked {
+  border-color: var(--adm-moss);
+  background: var(--adm-moss);
+}
+.admin-root input[type="checkbox"]::after {
+  content: "";
+  width: 0.3rem;
+  height: 0.6rem;
+  margin-top: -0.12rem;
+  border: solid var(--adm-lime);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 120ms var(--ease-out);
+}
+.admin-root input[type="checkbox"]:checked::after {
+  transform: rotate(45deg) scale(1);
+}
+.admin-root input[type="radio"]::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--adm-lime);
+  transform: scale(0);
+  transition: transform 120ms var(--ease-out);
+}
+.admin-root input[type="radio"]:checked::after {
+  transform: scale(1);
+}
+.admin-root input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+/* Time and date inputs are not used; number spinners are hidden anyway. */
+.admin-root input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+/* The shared Select (components/ui/Select) takes the admin's control size, radius and popup look. */
+.admin-root button[role="combobox"] {
+  height: var(--adm-ctl-h);
+  border-radius: 0.75rem;
+  padding-inline: 0.875rem 0.625rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+.admin-root button[role="combobox"]:focus-visible {
+  border-color: var(--adm-moss);
+  outline: 2px solid var(--adm-lime);
+  outline-offset: 0;
+}
+.admin-root [role="listbox"] {
+  border-radius: 0.875rem;
+  border-color: var(--adm-line);
+  padding: 0.375rem;
+  box-shadow: var(--shadow-float);
+}
+.admin-root [role="option"] {
+  min-height: 2.25rem;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+}
+.admin-root [role="option"][aria-selected="true"] {
+  color: var(--adm-moss-deep);
+  background: color-mix(in srgb, var(--adm-lime) 55%, transparent);
+}
+@media (pointer: coarse) {
+  .admin-root [role="option"] {
+    min-height: 2.75rem;
+  }
+}
+
+/* Titles and figures: the same sans as the rest, set heavy and tight. */
+.adm-display {
+  letter-spacing: -0.02em;
+}
+.adm-page-title {
+  font-size: clamp(1.5rem, 1.15rem + 1.3vw, 2rem);
+  line-height: 1.15;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.adm-figure {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 750;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
-.adm-directory-intro-count strong {
-  font-size: clamp(3.5rem, 7vw, 6rem);
-  font-weight: 600;
-  letter-spacing: -.075em;
+[dir="rtl"] .adm-page-title,
+[dir="rtl"] .adm-display,
+[dir="rtl"] .adm-figure {
+  letter-spacing: 0;
 }
-.adm-directory-intro-count span {
-  margin-top: .35rem;
-  font-size: .875rem;
-  font-weight: 600;
+
+/* Panels: paper on the meadow canvas, one radius for panels, smaller ones for controls. */
+.adm-panel {
+  border-radius: var(--adm-radius-panel);
+  border: 1px solid var(--adm-line);
+  background: var(--adm-paper);
 }
-.adm-directory-stats > :first-child { box-shadow: inset 0 3px var(--color-primary-fixed-dim); }
-.adm-directory-table thead { border-bottom: 1px solid var(--color-outline-variant); }
-.adm-directory-table thead th { height: 3rem; }
-.adm-directory-table tbody tr { height: 3.75rem; }
-.adm-directory-table tbody tr:focus-within { background: var(--color-surface-container-low); }
-.adm-directory-table tbody tr > :first-child { padding-inline-start: 1rem; }
-.adm-directory-panel { border: 1px solid var(--color-outline-variant); box-shadow: none; }
-.adm-directory-panel > :first-child { border-bottom: 1px solid var(--color-outline-variant); }
-.adm-directory-cards > li { border-inline-start: 3px solid var(--color-primary-fixed-dim); }
-@media (max-width: 639px) {
-  .adm-directory-intro { min-height: 0; align-items: flex-start; flex-direction: column-reverse; gap: 1.25rem; }
-  .adm-directory-intro-count { justify-items: start; }
-  .adm-directory-intro-count strong { font-size: 3.5rem; }
-  .adm-directory-intro::after { inset-inline-end: -4rem; }
-}
-/* Collapsible sidebar (components/admin/shell/ShellFrame.tsx). `data-nav` is "full", "compact" or "auto"
-   (compact between 1024 and 1279 px). Compact is expressed as variables so the rules are written once. */
+
+/* ---------------------------------------------------------------------------
+   Shell: sidebar (full or rail), top bar, drawer, bottom bar.
+   `data-nav` on .adm-shell is "full", "compact" or "auto" (rail between 1024 and 1279 px).
+   Rail mode is a set of variables so each rule is written once.
+   --------------------------------------------------------------------------- */
 .adm-shell {
   display: contents;
 }
 .adm-shell[data-nav="compact"] {
-  --adm-sidebar-w: 4.5rem;
-  --adm-head-justify: center;
-  --adm-brand-opacity: 0;
-  --adm-brand-offset: 6px;
-  --adm-brand-visibility: hidden;
-  --adm-brand-delay: 0ms;
+  --adm-sidebar-w: 4.75rem;
   --adm-f: none;
   --adm-r: flex;
-  --adm-ovf: visible;
   --adm-just: center;
   --adm-px: 0px;
   --adm-tipd: block;
 }
 @media (min-width: 1024px) and (max-width: 1279px) {
   .adm-shell[data-nav="auto"] {
-    --adm-sidebar-w: 4.5rem;
-    --adm-head-justify: center;
-    --adm-brand-opacity: 0;
-    --adm-brand-offset: 6px;
-    --adm-brand-visibility: hidden;
-    --adm-brand-delay: 0ms;
+    --adm-sidebar-w: 4.75rem;
     --adm-f: none;
     --adm-r: flex;
-    --adm-ovf: visible;
     --adm-just: center;
     --adm-px: 0px;
     --adm-tipd: block;
-  }
+    }
 }
 .adm-sidebar {
-  transition: width 260ms var(--ease-out);
+  background: var(--adm-sage);
+  transition: width 240ms var(--ease-out);
 }
 .adm-main-shell {
-  transition: padding-inline-start 260ms var(--ease-out);
+  transition: padding-inline-start 240ms var(--ease-out);
 }
-.adm-sidebar-head {
-  justify-content: var(--adm-head-justify, flex-end);
-}
-.adm-brand {
-  opacity: var(--adm-brand-opacity, 1);
-  visibility: var(--adm-brand-visibility, visible);
-  transform: translateY(var(--adm-brand-offset, 0px));
-  transition: opacity 180ms var(--ease-out) var(--adm-brand-delay, 90ms),
-    transform 260ms var(--ease-out) var(--adm-brand-delay, 90ms),
-    visibility 0s linear var(--adm-brand-delay, 90ms);
+@media (prefers-reduced-motion: reduce) {
+  .adm-sidebar,
+  .adm-main-shell {
+    transition: none;
+  }
 }
 .adm-full-block {
   display: var(--adm-f, block);
@@ -150,7 +336,34 @@
   display: var(--adm-r, none);
 }
 .adm-scroll {
-  overflow-y: var(--adm-ovf, auto);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+/* Styled scrollbar: a slim sage thumb that only shows while hovering or scrolling the list. */
+.adm-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.adm-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.adm-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+.adm-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: var(--adm-line-strong);
+}
+.adm-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--adm-leaf);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .adm-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--adm-line-strong) transparent;
+  }
 }
 .adm-item {
   justify-content: var(--adm-just, flex-start);
@@ -159,20 +372,106 @@
 [dir="rtl"] .adm-mirror {
   transform: scaleX(-1);
 }
+
+/* Nav item: a pill. Hover tints it sage, the current page fills it lime. */
+.adm-nav-link {
+  color: var(--adm-ink-soft);
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.adm-nav-link:hover {
+  background: var(--adm-sage-hover);
+  color: var(--adm-ink);
+}
+.adm-nav-link[aria-current="page"] {
+  background: var(--adm-lime);
+  color: var(--adm-ink);
+}
+
+/* Rail tooltips (only shown when the sidebar is collapsed). */
 .adm-tip {
   display: none;
+  /* Fixed, positioned by ShellFrame from the hovered item, so the scrolling nav never clips it. */
+  position: fixed;
+  left: calc(var(--tip-x, 0px) + 0.625rem);
+  top: var(--tip-y, 0px);
+  transform: translateY(-50%);
+  z-index: 60;
+  white-space: nowrap;
+  border-radius: 0.5rem;
+  background: var(--color-inverse-surface);
+  color: var(--color-inverse-on-surface);
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-float);
+  pointer-events: none;
+}
+[dir="rtl"] .adm-tip {
+  left: auto;
+  right: calc(100vw - var(--tip-x, 0px) + 0.625rem);
 }
 .adm-has-tip:hover > .adm-tip,
 .adm-has-tip:focus-visible > .adm-tip {
   display: var(--adm-tipd, none);
 }
 
-/* Touch (kitchen tablet, owner's phone): bigger targets. */
-@media (pointer: coarse) {
-  .admin-root {
-    --adm-ctl-h: 2.75rem; /* 44 px */
-    --adm-ctl-h-sm: 2.5rem; /* 40 px */
-    --adm-row-h: 3.5rem; /* 56 px */
+/* Popover menus (account menu): a small paper sheet that rises from its trigger. */
+.adm-popover {
+  border-radius: 0.875rem;
+  border: 1px solid var(--adm-line);
+  background: var(--adm-paper);
+  box-shadow: var(--shadow-float);
+  animation: adm-pop-in 160ms var(--ease-out) both;
+  transform-origin: bottom left;
+}
+[dir="rtl"] .adm-popover {
+  transform-origin: bottom right;
+}
+@keyframes adm-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+/* Navigation drawer (below 1024 px): native <dialog> pinned to the start edge. */
+dialog.adm-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(18.5rem, 86vw);
+  background: var(--adm-sage);
+  color: var(--adm-ink);
+  border-start-end-radius: 1.25rem;
+  border-end-end-radius: 1.25rem;
+}
+[dir="rtl"] dialog.adm-drawer {
+  inset: 0 0 0 auto;
+}
+dialog.adm-drawer::backdrop {
+  background: rgba(34, 40, 26, 0.42);
+}
+dialog.adm-drawer[open] {
+  animation: adm-drawer-in 220ms var(--ease-out) both;
+}
+dialog.adm-drawer[open]::backdrop {
+  animation: adm-fade-in 220ms linear both;
+}
+[dir="rtl"] dialog.adm-drawer[open] {
+  animation-name: adm-drawer-in-rtl;
+}
+@keyframes adm-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes adm-drawer-in-rtl {
+  from {
+    transform: translateX(100%);
   }
 }
 
@@ -190,7 +489,7 @@ dialog.adm-dialog {
   overflow: visible;
 }
 dialog.adm-dialog::backdrop {
-  background: color-mix(in srgb, var(--color-on-surface) 45%, transparent);
+  background: rgba(34, 40, 26, 0.42);
 }
 dialog.adm-dialog[open] {
   animation: adm-dialog-in 180ms var(--ease-out) both;
@@ -224,19 +523,6 @@ dialog.adm-dialog[open]::backdrop {
   }
 }
 
-/* Switch thumb: transform only. */
-.adm-switch[aria-checked="true"] .adm-switch-thumb {
-  transform: translateX(1.125rem);
-}
-[dir="rtl"] .adm-switch[aria-checked="true"] .adm-switch-thumb {
-  transform: translateX(-1.125rem);
-}
-
-/* Drag-reorder affordance while a row is being dragged. */
-.adm-dragging {
-  opacity: 0.55;
-}
-
 /* Sticky offsets: table headers and the save bar sit below the top bar / above the phone bottom bar. */
 .admin-root {
   --adm-sticky-top: var(--adm-topbar-h);
@@ -253,48 +539,36 @@ dialog.adm-dialog[open]::backdrop {
   }
 }
 
-/* Navigation drawer (below 1024 px): native <dialog> pinned to the left edge. */
-dialog.adm-drawer {
-  position: fixed;
-  inset: 0 auto 0 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  height: 100dvh;
-  max-height: 100dvh;
-  width: min(20rem, 86vw);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+/* ---------------------------------------------------------------------------
+   Controls shared by every screen.
+   --------------------------------------------------------------------------- */
+/* Switch thumb: transform only. */
+.adm-switch[aria-checked="true"] .adm-switch-thumb {
+  transform: translateX(1.125rem);
 }
-dialog.adm-drawer::backdrop {
-  background: color-mix(in srgb, var(--color-on-surface) 45%, transparent);
+[dir="rtl"] .adm-switch[aria-checked="true"] .adm-switch-thumb {
+  transform: translateX(-1.125rem);
 }
-dialog.adm-drawer[open] {
-  animation: adm-drawer-in 200ms var(--ease-out) both;
-}
-@keyframes adm-drawer-in {
-  from {
-    transform: translateX(-100%);
-  }
+/* Drag-reorder affordance while a row is being dragged. */
+.adm-dragging {
+  opacity: 0.55;
 }
 
 /* ---------------------------------------------------------------------------
-   Dashboard choreography (components/admin/views/DashboardParts.tsx).
-   Compositor-only (transform/opacity), plays once on load; the global
-   prefers-reduced-motion rule in app/globals.css collapses every duration.
+   Dashboard (components/admin/views/DashboardParts.tsx). One load choreography,
+   compositor-only; the global reduced-motion rule collapses every duration.
    --------------------------------------------------------------------------- */
 .dash-in {
-  animation: dash-in 460ms var(--ease-out) backwards;
+  animation: dash-in 420ms var(--ease-out) backwards;
   animation-delay: calc(var(--d, 0) * 1ms);
 }
 @keyframes dash-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
 }
-
-/* Proportion bar: a full-width pill slid left by the unfilled share (no width animation, caps stay round). */
+/* Proportion bar: a full-width pill slid back by the unfilled share (no width animation). */
 .dash-bar {
   transform: translateX(calc(var(--off, 0%) * -1));
   transition: transform 700ms var(--ease-out);
@@ -318,13 +592,9 @@ dialog.adm-drawer[open] {
     transform: translateX(100%);
   }
 }
-
-/* Stacked status bar: the whole run of segments sweeps in behind the clipped track. */
 .dash-sweep {
   animation: dash-slide-in 900ms var(--ease-out) 250ms backwards;
 }
-
-/* Daily chart columns rise from the baseline (the wrapper clips them). */
 .dash-rise {
   animation: dash-rise 640ms var(--ease-out) backwards;
   animation-delay: calc(300ms + var(--i, 0) * 22ms);
@@ -333,4 +603,19 @@ dialog.adm-drawer[open] {
   from {
     transform: translateY(100%);
   }
+}
+
+/* People directories (ClientsView, StaffView). */
+.adm-directory-table tbody tr {
+  height: 4rem;
+}
+.adm-directory-table tbody tr:focus-within {
+  background: var(--color-surface-container-low);
+}
+.adm-directory-table thead th {
+  height: 2.75rem;
+  border-bottom: 1px solid var(--adm-line);
+}
+.adm-directory-table tbody tr > :first-child {
+  padding-inline-start: 1rem;
 }

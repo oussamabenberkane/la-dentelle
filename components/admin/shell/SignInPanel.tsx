@@ -60,23 +60,23 @@ export function SignInPanel({ next, errorMessage, devLogin, signedInAsCustomer }
 
   return (
     <div className="flex w-full flex-1 flex-col lg:flex-row">
-      {/* Brand side: emerald, the dotted lace ring as the one decorative form */}
-      <div className="flex items-center gap-4 bg-primary px-6 py-6 text-on-primary lg:w-[42%] lg:flex-col lg:items-start lg:justify-between lg:p-12">
-        <Image src="/images/logo.png" alt="" width={96} height={96} className="size-12 shrink-0 rounded-full lg:size-24" />
+      {/* Brand side: the sage of the sidebar, logo and name */}
+      <div className="adm-sidebar flex items-center gap-4 px-6 py-5 text-on-surface lg:w-[42%] lg:flex-col lg:items-start lg:justify-between lg:p-12">
+        <Image src="/images/logo.png" alt="" width={96} height={96} className="size-11 shrink-0 rounded-full lg:size-24" />
         <div>
-          <p className="text-headline-sm font-bold lg:text-display-mobile">{tr("La Dentelle")}</p>
-          <p className="text-body-md text-inverse-primary">{tr("Espace équipe")}</p>
+          <p className="text-headline-sm font-bold tracking-tight lg:text-display-mobile">{tr("La Dentelle")}</p>
+          <p className="text-body-md text-on-surface-variant">{tr("Espace équipe")}</p>
         </div>
       </div>
 
       <div className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm">
-          <h1 className="text-headline-md font-bold text-on-surface">{tr("Connexion")}</h1>
+          <h1 className="adm-page-title text-on-surface">{tr("Connexion")}</h1>
 
           <div className="mt-6 space-y-3">
             <FormError message={error} />
             {signedInAsCustomer && (
-              <div className="rounded-lg bg-secondary-container/50 px-3 py-2 text-body-sm text-on-secondary-fixed">
+              <div className="rounded-2xl bg-secondary-container px-4 py-3 text-body-sm text-on-secondary-fixed">
                 <p>{tr("Votre session n'a pas accès à l'espace équipe. Utilisez le compte Google autorisé par le restaurant.")}</p>
                 <Btn size="sm" variant="secondary" className="mt-2" loading={pending === "out"} disabled={pending !== null && pending !== "out"} onClick={switchAccount}>
                   {tr("Changer de compte")}
@@ -89,8 +89,8 @@ export function SignInPanel({ next, errorMessage, devLogin, signedInAsCustomer }
           </div>
 
           {devLogin && (
-            <section aria-labelledby="dev-login" className="mt-8 rounded-xl border border-dashed border-outline-variant p-4">
-              <h2 id="dev-login" className="flex items-center gap-1.5 text-label-lg font-bold text-on-surface">
+            <section aria-labelledby="dev-login" className="mt-8 rounded-2xl bg-surface-container-low p-4">
+              <h2 id="dev-login" className="flex items-center gap-1.5 text-label-lg font-semibold text-on-surface">
                 <Icon name="terminal" size={18} />
                 {tr("Connexion de développement")}
               </h2>

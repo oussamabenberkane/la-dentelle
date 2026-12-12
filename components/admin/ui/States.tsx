@@ -14,11 +14,11 @@ export { Skeleton };
 export function EmptyState({ icon, title, action, className }: { icon: string; title: string; description?: ReactNode; action?: ReactNode; className?: string }) {
   const tr = useT();
   return (
-    <div className={cn("flex flex-col items-center rounded-xl border border-dashed border-outline-variant bg-surface-container-lowest px-6 py-10 text-center", className)}>
-      <span className="mb-3 grid size-12 place-items-center rounded-full border-2 border-dotted border-outline-variant text-primary">
+    <div className={cn("flex flex-col items-center rounded-(--adm-radius-panel) border border-dashed border-(--adm-line-strong) bg-surface-container-lowest px-5 py-12 text-center", className)}>
+      <span className="mb-4 grid size-14 place-items-center rounded-full bg-primary-fixed text-on-primary-fixed">
         <Icon name={icon} size={24} />
       </span>
-      <h2 className="text-label-lg font-bold text-on-surface">{tr(title)}</h2>
+      <h2 className="adm-display max-w-sm text-headline-sm text-on-surface">{tr(title)}</h2>
       {action && <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );
@@ -28,11 +28,11 @@ export function EmptyState({ icon, title, action, className }: { icon: string; t
 export function ErrorState({ title = "Impossible d'afficher cette page", message, action, className }: { title?: string; message?: ReactNode; action?: ReactNode; className?: string }) {
   const tr = useT();
   return (
-    <div role="alert" className={cn("flex flex-col items-center rounded-xl border border-error/30 bg-error-container/40 px-6 py-10 text-center", className)}>
-      <span className="mb-3 grid size-12 place-items-center rounded-full bg-error-container text-error">
+    <div role="alert" className={cn("flex flex-col items-center rounded-(--adm-radius-panel) border border-error/25 bg-error-container/40 px-5 py-12 text-center", className)}>
+      <span className="mb-4 grid size-14 place-items-center rounded-full bg-error-container text-error">
         <Icon name="error" size={24} />
       </span>
-      <h2 className="text-label-lg font-bold text-on-surface">{tr(title)}</h2>
+      <h2 className="adm-display max-w-sm text-headline-sm text-on-surface">{tr(title)}</h2>
       {message && <p className="mt-1 max-w-md text-body-sm text-on-surface-variant">{typeof message === "string" ? tr(message) : message}</p>}
       {action && <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
@@ -57,7 +57,7 @@ export function AccessDenied({ homeHref = "/admin", homeLabel = "Retour à l'acc
 
 export function PanelSkeleton({ rows = 4, className }: { rows?: number; className?: string }) {
   return (
-    <div aria-hidden className={cn("space-y-3 rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-4", className)}>
+    <div aria-hidden className={cn("adm-panel space-y-3 p-4 sm:p-5", className)}>
       <Skeleton className="h-4 w-40" />
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-9 w-full" />
@@ -69,8 +69,8 @@ export function PanelSkeleton({ rows = 4, className }: { rows?: number; classNam
 /** Back link used at the top of edit screens. */
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex min-h-(--adm-ctl-h-sm) items-center gap-1 rounded-md pe-2 text-label-md font-bold text-primary hover:underline">
-      <Icon name="arrow_back" size={18} />
+    <Link href={href} className="inline-flex min-h-(--adm-ctl-h-sm) items-center gap-1.5 rounded-full ps-1 pe-3 text-label-md font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">
+      <Icon name="arrow_back" size={18} className="adm-mirror" />
       {children}
     </Link>
   );

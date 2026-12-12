@@ -8,15 +8,15 @@ export type BtnSize = "md" | "sm";
 
 const VARIANTS: Record<BtnVariant, string> = {
   primary: "bg-primary-container text-on-primary hover:bg-primary",
-  secondary: "border border-outline-variant bg-surface-container-lowest text-primary hover:bg-surface-container-low hover:border-outline",
-  ghost: "text-primary hover:bg-primary-container/8",
+  secondary: "border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low hover:border-(--adm-line-strong)",
+  ghost: "text-on-surface hover:bg-surface-container-high",
   danger: "border border-error/40 bg-surface-container-lowest text-error hover:bg-error-container/60",
   "danger-solid": "bg-error text-on-error hover:bg-on-error-container",
 };
 
 const SIZES: Record<BtnSize, string> = {
-  md: "min-h-(--adm-ctl-h) px-3.5 gap-1.5 text-label-lg",
-  sm: "min-h-(--adm-ctl-h-sm) px-2.5 gap-1 text-label-md",
+  md: "min-h-(--adm-ctl-h) px-4 gap-1.5 text-label-lg",
+  sm: "min-h-(--adm-ctl-h-sm) px-3 gap-1 text-label-md",
 };
 
 interface Common {
@@ -30,7 +30,7 @@ interface Common {
 
 export function btnClasses({ variant = "secondary", size = "md", className }: Pick<Common, "variant" | "size" | "className">) {
   return cn(
-    "inline-flex items-center justify-center rounded-lg font-bold whitespace-nowrap select-none touch-manipulation",
+    "inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap select-none touch-manipulation",
     "transition-[background-color,border-color,transform] duration-150 active:scale-[0.98]",
     "disabled:opacity-50 disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:pointer-events-none",
     VARIANTS[variant],
@@ -88,7 +88,7 @@ export function IconBtn({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-grid min-h-(--adm-ctl-h-sm) min-w-(--adm-ctl-h-sm) place-items-center rounded-lg touch-manipulation transition-colors",
+        "inline-grid min-h-(--adm-ctl-h-sm) min-w-(--adm-ctl-h-sm) place-items-center rounded-full touch-manipulation transition-colors",
         "disabled:opacity-40 disabled:pointer-events-none",
         variant === "danger" ? "text-error hover:bg-error-container/60" : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
         className,
