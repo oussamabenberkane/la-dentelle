@@ -48,6 +48,9 @@ export function SaveBar({
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
 
+  // Nothing to save: no bar at all (a failed attempt keeps it, so the error stays visible).
+  if (!dirty && !error) return null;
+
   return (
     // A pill hugging the button (6 px of padding all round), so the white never outgrows the green.
     <div className={cn(
