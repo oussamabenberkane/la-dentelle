@@ -3,7 +3,7 @@
 import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { setOrderingPaused } from "@/app/actions/admin/settings";
+import { setManualOrderingOpen, setOrderingPaused } from "@/app/actions/admin/settings";
 import { cn } from "@/lib/cn";
 import type { OrderingStatusDTO } from "@/lib/contracts/settings";
 import { formatTime } from "@/lib/format";
@@ -34,11 +34,19 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
   const action = useAdminAction();
   const info = describe(status);
   const paused = status.state === "paused";
-  const canManagePause = canPause && status.state !== "closed";
+  const closed = status.state === "closed";
+  const manuallyOpen = status.orderingOverride === "open" && !paused;
+  const manualAction = closed ? true : manuallyOpen ? false : null;
 
   const submit = (nextPaused: boolean) =>
     action.run(() => setOrderingPaused({ paused: nextPaused, message: nextPaused ? message.trim() || null : null }), {
       done: nextPaused ? "Commandes mises en pause" : "Commandes reprises",
+      onSuccess: () => setOpen(false),
+    });
+
+  const submitManual = (nextOpen: boolean) =>
+    action.run(() => setManualOrderingOpen(nextOpen), {
+      done: nextOpen ? "Commandes ouvertes" : "Commandes fermées",
       onSuccess: () => setOpen(false),
     });
 
@@ -53,17 +61,21 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
       open={open}
       onClose={() => setOpen(false)}
       busy={action.pending}
-      title={paused ? tr("Reprendre les commandes ?") : tr("Mettre les commandes en pause ?")}
+      title={manualAction === true ? tr("Ouvrir les commandes ?") : manualAction === false ? tr("Fermer les commandes ?") : paused ? tr("Reprendre les commandes ?") : tr("Mettre les commandes en pause ?")}
       description={
-        paused ? tr("Les clients pourront de nouveau commander dans les horaires d'ouverture.") : tr("Les clients ne peuvent plus commander tant que la pause est active. Les commandes déjà reçues continuent.")
+        manualAction === true
+          ? tr("Les clients pourront commander immédiatement, jusqu'à la prochaine fermeture prévue ou jusqu'à ce que vous fermiez les commandes.")
+          : manualAction === false
+            ? tr("Les clients ne pourront plus commander jusqu'à la prochaine ouverture prévue ou jusqu'à ce que vous rouvriez.")
+            : paused ? tr("Les clients pourront de nouveau commander dans les horaires d'ouverture.") : tr("Les clients ne peuvent plus commander tant que la pause est active. Les commandes déjà reçues continuent.")
       }
       footer={
         <>
           <Btn variant="secondary" onClick={() => setOpen(false)} disabled={action.pending}>
             {tr("Annuler")}
           </Btn>
-          <Btn variant="primary" icon={paused ? "play_arrow" : "pause"} loading={action.pending} onClick={() => submit(!paused)} data-autofocus={paused ? "" : undefined}>
-            {paused ? tr("Reprendre les commandes") : tr("Mettre en pause")}
+          <Btn variant="primary" icon={manualAction === true ? "play_arrow" : manualAction === false ? "block" : paused ? "play_arrow" : "pause"} loading={action.pending} onClick={() => manualAction === null ? submit(!paused) : submitManual(manualAction)} data-autofocus={paused || manualAction !== null ? "" : undefined}>
+            {manualAction === true ? tr("Ouvrir") : manualAction === false ? tr("Fermer") : paused ? tr("Reprendre les commandes") : tr("Mettre en pause")}
           </Btn>
         </>
       }
@@ -75,7 +87,7 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
           {info.detail && <p className="text-on-surface-variant">{tr(info.detail)}</p>}
         </div>
       </div>
-      {!paused && (
+      {manualAction === null && !paused && (
         <InputField
           label={tr("Message affiché aux clients")}
           value={message}
@@ -96,18 +108,18 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
       <>
         <button
           type="button"
-          onClick={canManagePause ? openDialog : undefined}
-          disabled={!canManagePause}
+          onClick={canPause ? openDialog : undefined}
+          disabled={!canPause}
           className={cn(
             "inline-flex min-h-(--adm-ctl-h-sm) max-w-full items-center gap-1.5 rounded-full border px-2.5 text-label-md font-bold",
             paused ? "border-secondary bg-secondary-container text-on-secondary-fixed" : "border-outline-variant bg-surface-container-lowest text-on-surface",
           )}
-          aria-label={canManagePause ? tr("{title}. Gérer la pause des commandes", { title: info.title }) : tr(info.title)}
+          aria-label={canPause ? manualAction === true ? tr("Ouvrir les commandes") : manualAction === false ? tr("Fermer les commandes") : tr("{title}. Gérer la pause des commandes", { title: info.title }) : tr(info.title)}
         >
           <Icon name={info.icon} size={16} className={paused ? "" : "text-primary"} />
           <span className="truncate">{tr(info.title)}</span>
         </button>
-        {canManagePause && dialog}
+        {canPause && dialog}
       </>
     );
   }
@@ -121,12 +133,12 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
           {info.detail && <p className="text-body-sm text-on-primary-container">{tr(info.detail)}</p>}
         </div>
       </div>
-      {canManagePause && (
-        <Btn size="sm" variant="secondary" icon={paused ? "play_arrow" : "pause"} onClick={openDialog} className="mt-2.5 w-full">
-          {paused ? tr("Reprendre les commandes") : tr("Mettre en pause")}
+      {canPause && (
+        <Btn size="sm" variant="secondary" icon={manualAction === true ? "play_arrow" : manualAction === false ? "block" : paused ? "play_arrow" : "pause"} onClick={openDialog} className="mt-2.5 w-full">
+          {manualAction === true ? tr("Ouvrir") : manualAction === false ? tr("Fermer") : paused ? tr("Reprendre les commandes") : tr("Mettre en pause")}
         </Btn>
       )}
-      {canManagePause && dialog}
+      {canPause && dialog}
     </div>
   );
 }

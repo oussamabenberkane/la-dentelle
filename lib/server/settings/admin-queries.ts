@@ -30,6 +30,8 @@ export async function getAdminSettings(): Promise<StorefrontSettingsDTO> {
     closures,
     paused: row.orderingPaused,
     pauseMessage: row.pauseMessage,
+    orderingOverride: row.orderingOverride,
+    orderingOverrideUntil: row.orderingOverrideUntil?.getTime() ?? null,
     weekendOrdering: row.weekendOrdering,
   };
 }

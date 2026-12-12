@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, doublePrecision, index, integer, pgTable, smallint, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, doublePrecision, index, integer, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { timestamps } from "./helpers";
 
 /** Singleton row (id = 1): restaurant info, ordering switches. */
@@ -25,6 +25,8 @@ export const settings = pgTable(
     deliveryEtaMax: integer("delivery_eta_max").notNull().default(45),
     orderingPaused: boolean("ordering_paused").notNull().default(false),
     pauseMessage: text("pause_message"),
+    orderingOverride: text("ordering_override").$type<"open" | "closed" | null>(),
+    orderingOverrideUntil: timestamp("ordering_override_until", { withTimezone: true }),
     /** Off: no orders on Friday and Saturday, whatever the weekly hours say. */
     weekendOrdering: boolean("weekend_ordering").notNull().default(true),
     ...timestamps(),
@@ -34,6 +36,7 @@ export const settings = pgTable(
     check("settings_threshold_check", sql`${t.freeDeliveryThreshold} >= 0`),
     check("settings_delivery_fee_check", sql`${t.deliveryFee} >= 0`),
     check("settings_delivery_eta_check", sql`${t.deliveryEtaMin} > 0 and ${t.deliveryEtaMax} >= ${t.deliveryEtaMin}`),
+    check("settings_ordering_override_check", sql`${t.orderingOverride} in ('open', 'closed') or ${t.orderingOverride} is null`),
   ],
 );
 

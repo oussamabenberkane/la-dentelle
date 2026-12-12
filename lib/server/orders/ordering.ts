@@ -18,6 +18,8 @@ export interface OrderingContext {
   eta: { min: number; max: number };
   paused: boolean;
   pauseMessage: string | null;
+  orderingOverride: "open" | "closed" | null;
+  orderingOverrideUntil: number | null;
   restaurant: { name: string; lat: number; lng: number };
   hours: { weekday: number; opens: string; closes: string }[];
   closures: { date: string }[];
@@ -36,6 +38,8 @@ export async function readOrderingContext(db: Db | Tx): Promise<OrderingContext 
     eta: { min: row.deliveryEtaMin, max: row.deliveryEtaMax },
     paused: row.orderingPaused,
     pauseMessage: row.pauseMessage,
+    orderingOverride: row.orderingOverride,
+    orderingOverrideUntil: row.orderingOverrideUntil?.getTime() ?? null,
     restaurant: { name: row.restaurantName, lat: row.lat, lng: row.lng },
     hours: bookableHours(hours, row.weekendOrdering),
     closures: closureRows,
@@ -54,19 +58,25 @@ function reopeningMessage(nextOpeningAt: number | null, now: number): string {
 
 export function computeOrderingStatus(ctx: OrderingContext | null, now: number): OrderingStatusDTO {
   if (!ctx) {
-    return { state: "closed", message: "Les commandes sont momentanément indisponibles.", closesAt: null, nextOpeningAt: null };
+    return { state: "closed", orderingOverride: null, message: "Les commandes sont momentanément indisponibles.", closesAt: null, nextOpeningAt: null };
   }
   const s = getOpeningState(ctx.hours, ctx.closures, ctx.paused, now);
+  const orderingOverride = ctx.orderingOverrideUntil === null || ctx.orderingOverrideUntil > now ? ctx.orderingOverride : null;
+  if (orderingOverride === "closed") {
+    return { state: "closed", orderingOverride, message: "Le restaurant est fermé pour le moment.", closesAt: null, nextOpeningAt: ctx.orderingOverrideUntil };
+  }
   if (ctx.paused) {
     return {
       state: "paused",
+      orderingOverride,
       message: ctx.pauseMessage?.trim() || "Les commandes sont momentanément suspendues. Réessayez dans quelques instants.",
       closesAt: s.closesAt,
       nextOpeningAt: s.nextOpeningAt,
     };
   }
-  if (s.open) return { state: "open", message: null, closesAt: s.closesAt, nextOpeningAt: s.nextOpeningAt };
-  return { state: "closed", message: reopeningMessage(s.nextOpeningAt, now), closesAt: null, nextOpeningAt: s.nextOpeningAt };
+  if (orderingOverride === "open") return { state: "open", orderingOverride, message: null, closesAt: ctx.orderingOverrideUntil, nextOpeningAt: s.nextOpeningAt };
+  if (s.open) return { state: "open", orderingOverride: null, message: null, closesAt: s.closesAt, nextOpeningAt: s.nextOpeningAt };
+  return { state: "closed", orderingOverride: null, message: reopeningMessage(s.nextOpeningAt, now), closesAt: null, nextOpeningAt: s.nextOpeningAt };
 }
 
 /** Algiers calendar date (`YYYY-MM-DD`) of `now`. */

@@ -21,6 +21,8 @@ export interface OrderingSettings {
   closures: readonly ClosureDay[];
   paused: boolean;
   pauseMessage: string | null;
+  orderingOverride: "open" | "closed" | null;
+  orderingOverrideUntil: number | null;
   weekendOrdering: boolean;
 }
 
@@ -37,25 +39,33 @@ function whenLabel(nextAt: number, nowMs: number): string {
 export function computeOrderingStatus(settings: OrderingSettings, nowMs: number): OrderingStatusDTO {
   const hours = bookableHours(settings.hours, settings.weekendOrdering);
   const opening = getOpeningState(hours, settings.closures, settings.paused, nowMs);
+  const orderingOverride = settings.orderingOverrideUntil === null || settings.orderingOverrideUntil > nowMs ? settings.orderingOverride : null;
+  if (orderingOverride === "closed") {
+    return { state: "closed", orderingOverride, message: "Nous sommes fermés pour le moment.", closesAt: null, nextOpeningAt: settings.orderingOverrideUntil };
+  }
   if (settings.paused) {
     return {
       state: "paused",
+      orderingOverride,
       message: settings.pauseMessage?.trim() || DEFAULT_PAUSE_MESSAGE,
       closesAt: opening.closesAt,
       nextOpeningAt: opening.nextOpeningAt,
     };
   }
+  if (orderingOverride === "open") {
+    return { state: "open", orderingOverride, message: null, closesAt: settings.orderingOverrideUntil, nextOpeningAt: opening.nextOpeningAt };
+  }
   if (opening.open) {
-    return { state: "open", message: null, closesAt: opening.closesAt, nextOpeningAt: opening.nextOpeningAt };
+    return { state: "open", orderingOverride: null, message: null, closesAt: opening.closesAt, nextOpeningAt: opening.nextOpeningAt };
   }
   const message =
     opening.nextOpeningAt === null
       ? "Nous sommes fermés pour le moment."
       : `Nous sommes fermés pour le moment. Réouverture ${whenLabel(opening.nextOpeningAt, nowMs)}.`;
-  return { state: "closed", message, closesAt: null, nextOpeningAt: opening.nextOpeningAt };
+  return { state: "closed", orderingOverride: null, message, closesAt: null, nextOpeningAt: opening.nextOpeningAt };
 }
 
 /** True when orders are accepted at `nowMs` (in hours, not closed that day, not paused). */
 export function isOrderingOpen(settings: OrderingSettings, nowMs: number): boolean {
-  return getOpeningState(bookableHours(settings.hours, settings.weekendOrdering), settings.closures, settings.paused, nowMs).open;
+  return computeOrderingStatus(settings, nowMs).state === "open";
 }

@@ -68,6 +68,8 @@ export async function buildStorefrontSettings(nowMs: number): Promise<Storefront
     closures: upcoming,
     paused: row.orderingPaused,
     pauseMessage: row.pauseMessage,
+    orderingOverride: row.orderingOverride,
+    orderingOverrideUntil: row.orderingOverrideUntil?.getTime() ?? null,
     weekendOrdering: row.weekendOrdering,
   };
 }

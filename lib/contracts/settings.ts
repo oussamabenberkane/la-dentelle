@@ -47,6 +47,10 @@ export interface StorefrontSettingsDTO {
   closures: ClosureDTO[];
   paused: boolean;
   pauseMessage: string | null;
+  /** Temporary manual state; null follows the weekly schedule. */
+  orderingOverride: "open" | "closed" | null;
+  /** Epoch ms when the temporary state ends; null means manual action is needed. */
+  orderingOverrideUntil: number | null;
   /** False: no orders on Friday and Saturday (apply with `bookableHours`). */
   weekendOrdering: boolean;
 }
@@ -54,9 +58,10 @@ export interface StorefrontSettingsDTO {
 /** Request-time ordering state (never cached). Timestamps are epoch ms. */
 export interface OrderingStatusDTO {
   state: "open" | "closed" | "paused";
+  orderingOverride: "open" | "closed" | null;
   /** French message to show when not open (pause message, or "Réouverture à 18:00"). */
   message: string | null;
-  /** End of the current opening interval while open. */
+  /** End of the current opening interval or manual opening while open. */
   closesAt: number | null;
   nextOpeningAt: number | null;
 }

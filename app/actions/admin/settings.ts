@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { closures, openingHours, settings } from "@/db/schema";
 import { CACHE_TAGS } from "@/lib/contracts/cache-tags";
-import { algiersDateKey } from "@/lib/contracts/opening-hours";
+import { algiersDateKey, bookableHours, getOpeningState } from "@/lib/contracts/opening-hours";
 import { fail, failValidation, ok, type ActionResult } from "@/lib/contracts/result";
 import {
   ClosureInputSchema,
@@ -191,6 +191,47 @@ export async function setOrderingPaused(
 
     invalidate([CACHE_TAGS.settings]);
     return ok({ paused: row.orderingPaused, pauseMessage: row.pauseMessage });
+  });
+}
+
+/** Opens immediately until the next scheduled closing, or closes until the next scheduled opening. */
+export async function setManualOrderingOpen(open: boolean): Promise<ActionResult<{ open: boolean }>> {
+  return guard(async () => {
+    const actor = await requireAnyStaff("settings:write", "orders:accept");
+    if (typeof open !== "boolean") return fail("VALIDATION", "Action invalide.");
+    const now = Date.now();
+    await getDb().transaction(async (tx) => {
+      const [before] = await tx.select().from(settings).where(eq(settings.id, 1)).for("update");
+      if (!before) throw new Error(MISSING_SETTINGS);
+      const [hours, closureRows] = await Promise.all([
+        tx.select({ weekday: openingHours.weekday, opens: openingHours.opens, closes: openingHours.closes }).from(openingHours),
+        tx.select({ date: closures.date }).from(closures),
+      ]);
+      const schedule = bookableHours(hours, before.weekendOrdering);
+      const nextOpeningAt = getOpeningState(schedule, closureRows, false, now).nextOpeningAt;
+      // Manual opening may override a closure or the weekend switch, but still ends at the
+      // next closing time in the weekly hours.
+      const regularHours = getOpeningState(hours, [], false, now);
+      const nextClosingAt = regularHours.closesAt ?? (regularHours.nextOpeningAt === null
+        ? null
+        : getOpeningState(hours, [], false, regularHours.nextOpeningAt).closesAt);
+      const until = open ? nextClosingAt : nextOpeningAt;
+      await tx.update(settings).set({
+        orderingOverride: open ? "open" : "closed",
+        orderingOverrideUntil: until === null ? null : new Date(until),
+        orderingPaused: false,
+        pauseMessage: null,
+      }).where(eq(settings.id, 1));
+      await writeAudit({
+        actor,
+        action: open ? "settings.open" : "settings.close",
+        entity: "settings",
+        diff: { from: before.orderingOverride, to: open ? "open" : "closed", until },
+        tx,
+      });
+    });
+    invalidate([CACHE_TAGS.settings]);
+    return ok({ open });
   });
 }
 
