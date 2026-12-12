@@ -1,4 +1,4 @@
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { pageGate } from "@/components/admin/guard";
 import { StaffView } from "@/components/admin/views/StaffView";
@@ -9,6 +9,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function StaffPage() {
+  // Reading the locale first makes the route dynamic before the session is read (as these pages did before).
+  await getLocale();
   const gate = await pageGate("staff:manage", "/admin/equipe");
   if (!gate.ok) return gate.element;
   return <StaffView staff={await listStaff()} currentId={gate.viewer.staff.id} />;

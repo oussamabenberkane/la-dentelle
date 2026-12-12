@@ -7,10 +7,12 @@ import { fail, failValidation, ok, type ActionResult } from "@/lib/contracts/res
 import {
   InviteStaffInputSchema,
   SetStaffActiveInputSchema,
+  UpdateStaffProfileInputSchema,
   UpdateStaffRoleInputSchema,
   type InviteStaffInput,
   type SetStaffActiveInput,
   type StaffMemberDTO,
+  type UpdateStaffProfileInput,
   type UpdateStaffRoleInput,
 } from "@/lib/contracts/staff";
 import { toStaffDTO } from "@/lib/server/account/staff-queries";
@@ -166,5 +168,34 @@ export async function setStaffActive(input: SetStaffActiveInput): Promise<Action
     if (outcome.failure) return outcome.failure;
     refresh();
     return ok(toStaffDTO(outcome.row));
+  });
+}
+
+/** Name, phone and vehicle. The audit entry lists which fields changed, never their values. */
+export async function updateStaffProfile(input: UpdateStaffProfileInput): Promise<ActionResult<StaffMemberDTO>> {
+  return guard(async () => {
+    const actor = await requireStaff("staff:manage");
+    const parsed = UpdateStaffProfileInputSchema.safeParse(input);
+    if (!parsed.success) return failValidation(parsed.error);
+    const { id, displayName, phone, vehicle } = parsed.data;
+
+    const row = await getDb().transaction(async (tx) => {
+      const [target] = await tx.select().from(staffMembers).where(eq(staffMembers.id, id)).limit(1);
+      if (!target) return null;
+      const nextVehicle = target.role === "courier" ? vehicle : null;
+      const changed = [
+        displayName !== target.displayName && "displayName",
+        phone !== target.phone && "phone",
+        nextVehicle !== target.vehicle && "vehicle",
+      ].filter(Boolean);
+      if (changed.length === 0) return target;
+      const [updated] = await tx.update(staffMembers).set({ displayName, phone, vehicle: nextVehicle }).where(eq(staffMembers.id, id)).returning();
+      await writeAudit({ actor, action: "staff.profile", entity: "staff_member", entityId: id, diff: { fields: changed }, tx });
+      return updated;
+    });
+
+    if (!row) return fail("NOT_FOUND", "Membre introuvable.");
+    refresh();
+    return ok(toStaffDTO(row));
   });
 }
