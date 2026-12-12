@@ -164,7 +164,7 @@ export function DentelleHero({
         w = Math.max(w, b.right - a.left);
       }
       let fs = (100 * sw * (phone ? 0.96 : 0.985)) / (w || 1);
-      if (wide) fs = Math.min(fs, Math.max((window.innerHeight * 0.31) / 1.68, window.innerHeight < 640 ? 60 : 110));
+      if (wide) fs = Math.min(fs, Math.max(64, Math.min(116, window.innerHeight * 0.14)));
       ti.style.fontSize = `${fs}px`;
       const th = ti.offsetTop + ti.offsetHeight;
       if (wide) {

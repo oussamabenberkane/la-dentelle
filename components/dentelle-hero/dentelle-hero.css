@@ -29,8 +29,7 @@
   font-family: var(--ui);
   padding: clamp(14px, 2.4vw, 28px) clamp(14px, 3vw, 40px);
 }
-.ld:not(.ld-site) { display: flex; min-height: 100dvh; }
-body:has(.ordering-banner) .ld:not(.ld-site) { min-height: calc(100dvh - 49px); }
+.ld:not(.ld-site) { display: flex; min-height: calc(100dvh - var(--ordering-banner-height, 0px)); }
 .ld *,
 .ld-portal * { box-sizing: border-box; min-width: 0; }
 .ld-in { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: 1320px; margin: 0 auto; position: relative; }
@@ -159,7 +158,7 @@ body:has(.ordering-banner) .ld:not(.ld-site) { min-height: calc(100dvh - 49px); 
   z-index: 2;
   margin: 0 0 0.02em;
   text-align: center;
-  font: 400 clamp(44px, 5.4vw, 84px)/1.1 var(--script);
+  font: 400 clamp(42px, min(5vw, 7dvh), 70px)/1.1 var(--script);
   color: var(--teal);
   transform: rotate(-4deg);
 }
@@ -350,7 +349,7 @@ body:has(.ordering-banner) .ld:not(.ld-site) { min-height: calc(100dvh - 49px); 
 
 /* ---------- desktop: card side by side ---------- */
 @media (min-width: 821px) {
-  .ld-stage { margin-top: clamp(16px, 2.6vw, 40px); }
+  .ld-stage { margin-top: clamp(16px, 2vw, 30px); }
   .ld-l1, .ld-l2 { display: inline-block; }
   .ld-l1 { margin-right: 0.26em; }
   .ld-bar {

@@ -1,18 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 
 export function DismissibleOrderingBanner({ message, icon, closeLabel }: { message: string; icon: "pause_circle" | "schedule"; closeLabel: string }) {
   const [visible, setVisible] = useState(true);
+  const banner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!visible || !banner.current) {
+      document.documentElement.style.setProperty("--ordering-banner-height", "0px");
+      return;
+    }
+    const element = banner.current;
+    const update = () => document.documentElement.style.setProperty("--ordering-banner-height", `${element.getBoundingClientRect().height}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.setProperty("--ordering-banner-height", "0px");
+    };
+  }, [visible]);
   if (!visible) return null;
 
   return (
-    <div role="status" className="ordering-banner sticky top-0 z-[60] w-full border-b border-outline-variant/30 bg-surface-container-high">
-      <div className="mx-auto flex max-w-[1200px] items-center gap-2 px-4 py-2 text-body-sm font-semibold text-on-surface md:px-6">
-        <Icon name={icon} size={18} className="shrink-0 text-secondary" />
-        <span className="min-w-0 flex-1 text-center">{message}</span>
-        <button type="button" onClick={() => setVisible(false)} aria-label={closeLabel} className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+    <div ref={banner} role="status" className="ordering-banner w-full border-b border-[#c8d9cd] bg-[#e4eee7] text-[#1d3530]">
+      <div className="mx-auto grid max-w-[1320px] grid-cols-[32px_minmax(0,1fr)_32px] items-center gap-2 px-4 py-2 text-body-sm font-semibold md:px-10">
+        <Icon name={icon} size={18} className="justify-self-center text-[#3d695f]" />
+        <span className="min-w-0 text-center">{message}</span>
+        <button type="button" onClick={() => setVisible(false)} aria-label={closeLabel} className="grid size-8 place-items-center rounded-full hover:bg-[#c8d9cd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d3530]">
           <Icon name="close" size={18} />
         </button>
       </div>
