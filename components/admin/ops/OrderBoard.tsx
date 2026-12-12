@@ -293,19 +293,17 @@ export function OrderBoard({
       {/* Phone: the title shares its row with the live dot and alert icons, the pause switch gets the full row below.
           From `sm` up everything sits on one wrapping row. */}
       <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-3 sm:mb-5">
-        <h1 className="me-auto text-headline-sm font-bold text-on-surface sm:text-headline-md">{tr("Commandes")}</h1>
-        {status !== "expired" && (
-          <div className="flex items-center gap-1">
-            <LiveStatus status={status} sinceOk={sinceOk} />
-            <AlertControls alerts={alerts} wake={{ wakeLock, wanted: wakeWanted, set: setWake }} />
-          </div>
-        )}
+        <div className="me-auto flex min-w-0 items-center gap-1.5">
+          <h1 className="text-headline-sm font-bold text-on-surface sm:text-headline-md">{tr("Commandes")}</h1>
+          {status !== "expired" && <LiveStatus status={status} sinceOk={sinceOk} />}
+        </div>
+        {status !== "expired" && <AlertControls alerts={alerts} wake={{ wakeLock, wanted: wakeWanted, set: setWake }} />}
         {(pause || viewer.permissions.includes("catalogue:availability")) && (
           <div className="flex w-full items-stretch gap-2 sm:w-auto">
             {pause && <PauseSwitch paused={pause.paused} />}
             {viewer.permissions.includes("catalogue:availability") && (
-              <BtnLink href="/admin/carte" variant="secondary" icon="no_meals" title={tr("Plats épuisés")} className={cn(toggleBtn, "min-w-12 px-0 sm:px-3.5")}>
-                <span className="sr-only sm:not-sr-only">{tr("Plats épuisés")}</span>
+              <BtnLink href="/admin/carte" variant="secondary" icon="no_meals" title={tr("Plats épuisés")} className={cn(toggleBtn, "min-w-18 flex-col gap-0.5 px-2 text-label-sm sm:min-w-0 sm:flex-row sm:gap-1.5 sm:px-3.5 sm:text-label-lg")}>
+                {tr("Plats épuisés")}
               </BtnLink>
             )}
           </div>
@@ -350,8 +348,10 @@ export function OrderBoard({
         </div>
       ) : (
         <>
+         <div className={cn("grid items-start gap-4", orders.length > 0 && hasMatches && "lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_24rem] min-[90rem]:grid-cols-[minmax(0,1fr)_30rem]")}>
+          <div className="min-w-0">
           <div className="mb-3 grid gap-2.5 sm:mb-4 sm:gap-3" role="search">
-            <div className="-mx-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 pt-0.5 [scrollbar-width:none] sm:-mx-1 sm:px-1" role="group" aria-label={tr("Filtrer par statut")}>
+            <div className="-mx-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 pt-0.5 [scrollbar-width:none] sm:-mx-1 sm:px-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label={tr("Filtrer par statut")}>
               {([["all", "Toutes", orders.length], ...ACTIVE_STATUSES.map((s) => [s, ORDER_STATUS_SHORT[s], counts.get(s) ?? 0] as const)] as const).map(([value, label, n]) => (
                 <button
                   key={value}
@@ -359,7 +359,7 @@ export function OrderBoard({
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value as Filter)}
                   className={cn(
-                    "inline-flex min-h-10 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full border py-1 ps-4 pe-1.5 text-body-md font-bold touch-manipulation transition-colors pointer-coarse:min-h-11",
+                    "inline-flex min-h-10 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full border py-1 ps-4 pe-1.5 text-body-md font-bold touch-manipulation transition-colors pointer-coarse:min-h-11 lg:ps-3 lg:text-body-sm",
                     filter === value ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant/30 bg-surface-container-lowest text-on-surface shadow-card hover:bg-surface-container-low",
                   )}
                 >
@@ -375,7 +375,7 @@ export function OrderBoard({
                     aria-pressed={noCourier}
                     onClick={() => setNoCourier((v) => !v)}
                     className={cn(
-                      "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1 text-body-md font-bold touch-manipulation transition-colors pointer-coarse:min-h-11",
+                      "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1 text-body-md font-bold touch-manipulation transition-colors pointer-coarse:min-h-11 lg:px-3 lg:text-body-sm",
                       noCourier ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant/30 bg-surface-container-lowest text-on-surface shadow-card hover:bg-surface-container-low",
                     )}
                   >
@@ -386,16 +386,16 @@ export function OrderBoard({
               )}
             </div>
             <div className="flex items-center gap-2">
-              <SearchField value={query} onChange={setQuery} label={tr("Rechercher une commande")} placeholder={tr("Numéro ou client")} className="min-w-0! sm:max-w-80" />
+              <SearchField value={query} onChange={setQuery} label={tr("Rechercher une commande")} placeholder={tr("Rechercher")} className="min-w-0! sm:max-w-80" />
               <Select
                 aria-label={tr("Trier les commandes")}
                 value={sort}
                 onChange={(v) => setSort(v as Sort)}
                 options={[
-                  { value: "recentes", label: tr("Plus récentes") },
-                  { value: "anciennes", label: tr("Plus anciennes") },
+                  { value: "recentes", label: tr("Récentes") },
+                  { value: "anciennes", label: tr("Anciennes") },
                 ]}
-                className="w-38 shrink-0 sm:w-44"
+                className="w-32 shrink-0 sm:w-44"
               />
             </div>
           </div>
@@ -439,8 +439,7 @@ export function OrderBoard({
               }
             />
           ) : (
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_24rem] min-[90rem]:grid-cols-[minmax(0,1fr)_30rem]">
-              <div className="min-w-0">
+            <>
                 <div className="hidden rounded-xl bg-surface-container-lowest p-2 shadow-card lg:block">
                   <table role="grid" aria-label={tr("Commandes en cours")} className="w-full border-separate border-spacing-0 text-start">
                     <thead className="text-body-sm text-on-surface">
@@ -482,9 +481,11 @@ export function OrderBoard({
                     />
                   ))}
                 </ul>
-              </div>
+            </>
+          )}
+          </div>
 
-              {wide && (
+              {wide && hasMatches && orders.length > 0 && (
                 <aside ref={panelRef} aria-label={tr("Détail de la commande")} className="sticky top-4 flex min-w-0 flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-card">
                   {selected ? (
                     <>
@@ -501,8 +502,7 @@ export function OrderBoard({
                   )}
                 </aside>
               )}
-            </div>
-          )}
+         </div>
 
           {!wide && (
             <Dialog
