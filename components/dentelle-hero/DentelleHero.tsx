@@ -162,12 +162,12 @@ export function DentelleHero({
         w = Math.max(w, b.right - a.left);
       }
       let fs = (100 * sw * (phone ? 0.96 : 0.985)) / (w || 1);
-      if (wide) fs = Math.min(fs, Math.max((window.innerHeight * 0.31) / 1.68, 110));
+      if (wide) fs = Math.min(fs, Math.max((window.innerHeight * 0.31) / 1.68, window.innerHeight < 640 ? 60 : 110));
       ti.style.fontSize = `${fs}px`;
       const th = ti.offsetTop + ti.offsetHeight;
       if (wide) {
         const gap = 28;
-        const dw = Math.min(sw * 0.44, Math.max(400, window.innerHeight * 0.54), 640);
+        const dw = Math.min(sw * 0.44, Math.max(window.innerHeight < 640 ? 280 : 400, window.innerHeight * 0.54), 640);
         br.style.marginTop = `${gap}px`;
         br.style.paddingTop = '';
         br.style.minHeight = `${dw * 1.02}px`;

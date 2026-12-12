@@ -114,7 +114,7 @@ export function NavPanel({ open, onClose, lang, onLangChange, t, active, logoSrc
             </ul>
           </nav>
 
-          <dl className="ld-info">
+          <dl className="ld-pinfo">
             <div>
               <dt><PinIcon />{t.addressLabel}</dt>
               <dd>{t.address}</dd>
