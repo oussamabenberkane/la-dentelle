@@ -94,9 +94,13 @@ List + edit pattern (carte, promos, zones)
  DataTable  sortable headers · row actions · pagination   (phone: cards)
  ── edit page: two columns (form | side panel: état, aperçu), sticky SaveBar bottom
 
-Settings
- Left: section nav (Restaurant · Horaires · Fermetures · Pause) as anchored panels, one form per panel,
- each with its own Enregistrer so a save never carries unrelated edits.
+Settings (réglages)
+ Service strip (always visible): pause + week-end switches, instant, ochre when paused
+ Tabs: Horaires (hours + closures) · Livraison · Restaurant, a dot on a tab with unsaved edits
+ Each form panel opens with a "Vu par les clients" line (live result, customer's words) and closes with
+ its own in-panel SaveBar, so a save never carries unrelated edits.
+ Hours: one row per day (switch, ranges, "Copier sur…"); a day switched off keeps its ranges for the
+ session so switching back restores them. Phones stack each day: name + switch, then full-width selects.
 ```
 
 ## 6. Motion
