@@ -61,13 +61,20 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/** Runs before first paint: after a language change the new page starts transparent and fades in (see globals.css). */
+const LANG_ENTER_SCRIPT =
+  "try{if(sessionStorage.getItem('ld_lang_switched')){sessionStorage.removeItem('ld_lang_switched');var r=document.documentElement;r.classList.add('ld-lang-enter');setTimeout(function(){r.classList.remove('ld-lang-enter')},500)}}catch(e){}";
+
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = await getT();
 
   return (
-    <html lang={lang} dir={dirOf(lang)} className={`${jakarta.variable} ${arabic.variable} ${ldSans.variable} ${ldScript.variable} ${ldDisplay.variable} ${ldCairo.variable} ${ldAref.variable} ${symbols.variable} scroll-smooth`} data-scroll-behavior="smooth">
+    <html lang={lang} dir={dirOf(lang)} className={`${jakarta.variable} ${arabic.variable} ${ldSans.variable} ${ldScript.variable} ${ldDisplay.variable} ${ldCairo.variable} ${ldAref.variable} ${symbols.variable} scroll-smooth`} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LANG_ENTER_SCRIPT }} />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <I18nProvider locale={lang} dictionary={dictionaryOf(lang)}>
           <a

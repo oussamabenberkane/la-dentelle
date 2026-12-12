@@ -6,13 +6,7 @@ import { LOCALE_COOKIE, type Locale } from "./config";
 export const LOCALE_SWITCH_MS = 240;
 const FLAG = "ld_lang_switched";
 
-/** Fades the page back in after a language change (runs once the new page hydrates). */
-if (typeof window !== "undefined" && sessionStorage.getItem(FLAG)) {
-  sessionStorage.removeItem(FLAG);
-  const root = document.documentElement;
-  root.classList.add("ld-lang-enter");
-  window.setTimeout(() => root.classList.remove("ld-lang-enter"), 400);
-}
+// The fade-in on the new page is started before first paint by an inline script in app/[lang]/layout.tsx.
 
 /** Cookie + soft fade-out + full reload, so `<html lang dir>` and server strings follow. */
 export function switchLocale(next: Locale) {
