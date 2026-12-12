@@ -111,7 +111,7 @@ function RibbonPanel({ ribbon, onDirty }: { ribbon: HomeContentDTO["ribbon"]; on
         </div>
         {!f.active && <p className="mt-1 text-body-sm text-on-surface-variant">{tr("Le bandeau est masqué : les visiteurs ne le voient pas.")}</p>}
       </div>
-      <SaveBar dirty={dirty} pending={a.pending} done={a.done} error={a.formError} onSave={() => a.run(() => saveRibbon(f), { done: "Enregistré" })} onReset={() => setF(initial)} />
+      <SaveBar inPanel dirty={dirty} pending={a.pending} done={a.done} error={a.formError} onSave={() => a.run(() => saveRibbon(f), { done: "Enregistré" })} onReset={() => setF(initial)} />
     </Panel>
   );
 }
@@ -301,7 +301,7 @@ function HeroPanel({ slides, onDirty }: { slides: HeroSlideDTO[]; onDirty: (v: b
           })}
         </ol>
       )}
-      <SaveBar dirty={dirty} pending={a.pending} done={a.done} error={a.formError} onSave={save} onReset={() => setList(initial)} />
+      <SaveBar inPanel dirty={dirty} pending={a.pending} done={a.done} error={a.formError} onSave={save} onReset={() => setList(initial)} />
     </Panel>
   );
 }
@@ -504,7 +504,7 @@ function SectionsPanel({ sections, products, onDirty }: { sections: HomeSectionD
         </ol>
       )}
       <FormError message={null} />
-      <SaveBar dirty={dirty} pending={a.pending} done={a.done} error={a.formError} onSave={save} onReset={() => setList(initial)} />
+      <SaveBar inPanel dirty={dirty} pending={a.pending} done={a.done} error={a.formError} onSave={save} onReset={() => setList(initial)} />
     </Panel>
   );
 }
