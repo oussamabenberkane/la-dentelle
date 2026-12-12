@@ -215,7 +215,7 @@ function HoursPanel({ hours }: { hours: OpeningRange[] }) {
           );
         })}
       </div>
-      <SaveBar dirty={dirty} pending={a.pending} done={a.done} error={a.formError} onSave={save} onReset={() => setWeek(initialWeek)} verb="Enregistrer les horaires" />
+      <SaveBar inPanel dirty={dirty} pending={a.pending} done={a.done} error={a.formError} onSave={save} onReset={() => setWeek(initialWeek)} verb="Enregistrer les horaires" />
     </Panel>
   );
 }
