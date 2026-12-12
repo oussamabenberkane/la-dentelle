@@ -17,6 +17,8 @@ export const PERMISSIONS = [
   "content:write",
   "settings:write",
   "customers:read",
+  /** Private staff notes on a customer. */
+  "customers:write",
   "reports:read",
   "exports:read",
   "staff:manage",
