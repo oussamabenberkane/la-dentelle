@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormat, useT } from "@/lib/i18n/client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { BtnAnchor, BtnLink } from "@/components/admin/ui/Btn";
@@ -8,6 +9,7 @@ import { PageHeader, Panel } from "@/components/admin/ui/Layout";
 import { BackLink } from "@/components/admin/ui/States";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { cn } from "@/lib/cn";
+import type { BoardOrderDTO } from "@/lib/contracts/orders";
 import { isTerminalStatus, ORDER_STATUS_LABEL } from "@/lib/contracts/order-status";
 import { formatPhone, formatTime } from "@/lib/format";
 import type { AdminOrderDetailDTO, AssignableCourierDTO } from "@/lib/server/orders/admin-queries";
@@ -170,6 +172,106 @@ export function OrderDetailView({ order, viewer, couriers }: { order: AdminOrder
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * The selected order of the board, as a side panel (lg+) or a sheet (below lg). Same blocks as the reference:
+ * who and when, the lines, the delivery and the courier, the total in cash. The board data has no unit prices and
+ * no sub-total, so only the total is shown (the full page has the rest). Two columns once the panel is wide enough.
+ */
+export function OrderPanelBody({ order }: { order: BoardOrderDTO }) {
+  const tr = useT();
+  const fmt = useFormat();
+  const card = "rounded-xl bg-surface-container-low px-3.5 py-3";
+  const address = [order.street, order.building].filter(Boolean).join(", ");
+  return (
+    <div className="@container grid gap-4">
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-on-surface">
+        <li className="flex items-center gap-1.5">
+          <Icon name="calendar_month" size={18} className="shrink-0 text-on-surface-variant" />
+          <span className="tabular" suppressHydrationWarning>{tr("Reçue à {time}", { time: formatTime(order.createdAt) })}</span>
+        </li>
+        <li className="flex min-w-0 items-center gap-1.5">
+          <Icon name="person" size={18} className="shrink-0 text-on-surface-variant" />
+          <span className="min-w-0 truncate">{order.customerName}</span>
+          {!order.hasAccount && <span className="shrink-0 text-on-surface-variant">({tr("Client invité")})</span>}
+        </li>
+        <li>
+          <a href={telHref(order.phone)} className="tabular inline-flex min-h-8 items-center gap-1.5 rounded-md font-bold text-primary hover:underline pointer-coarse:min-h-11">
+            <Icon name="call" size={18} className="shrink-0" />
+            {formatPhone(order.phone)}
+            <span className="sr-only">{" "}{tr(": appeler le client")}</span>
+          </a>
+        </li>
+      </ul>
+
+      <div className="grid gap-3 @min-[27rem]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @min-[27rem]:items-start">
+        <section aria-label={tr("Détails de la commande")} className={card}>
+          <h3 className="mb-1 text-body-md font-bold text-on-surface">{tr("Détails de la commande")}</h3>
+          <ul className="divide-y divide-outline-variant/40">
+            {order.lines.map((l, i) => (
+              <li key={i} className="py-2">
+                <p className="flex items-baseline gap-2 text-body-md text-on-surface">
+                  <span className="tabular min-w-8 shrink-0 font-bold">{l.quantity} ×</span>
+                  <span className="min-w-0 break-words">{l.name}</span>
+                </p>
+                {l.note && <p className="ms-10 mt-1 border-s-2 border-secondary ps-2 text-body-sm font-bold text-on-secondary-fixed">« {l.note} »</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="grid gap-3">
+          <section aria-label={tr("Livraison")} className={card}>
+            <div className="flex items-start gap-2">
+              <Icon name="location_on" size={20} className="mt-0.5 shrink-0 text-primary" />
+              <div className="min-w-0">
+                <h3 className="text-body-md font-bold text-on-surface">{tr("Livraison")}</h3>
+                <p className="break-words text-body-sm text-on-surface">{[order.area, address].filter(Boolean).join(", ")}</p>
+                <a
+                  href={mapsLink(order)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-8 items-center gap-1 rounded-md text-label-md font-bold text-primary hover:underline pointer-coarse:min-h-11"
+                >
+                  <Icon name="directions" size={16} />
+                  {tr("Ouvrir dans la carte")}
+                </a>
+              </div>
+            </div>
+            <p className="mt-2 flex items-start gap-1.5 border-t border-outline-variant/40 pt-2 text-body-sm text-on-surface">
+              <Icon name="info" size={16} className={cn("mt-0.5 shrink-0", order.instructions ? "text-secondary" : "text-on-surface-variant")} />
+              <span className={cn("min-w-0 break-words", !order.instructions && "text-on-surface-variant")}>{order.instructions || tr("Aucune note du client")}</span>
+            </p>
+          </section>
+
+          <section aria-label={tr("Livreur")} className={card}>
+            <h3 className="mb-1.5 text-body-md font-bold text-on-surface">{tr("Livreur")}</h3>
+            <p className="flex min-h-10 items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-body-md">
+              <Icon name={order.courier ? "two_wheeler" : "person"} size={20} className="shrink-0 text-on-surface-variant" />
+              <span className={cn("min-w-0 truncate", order.courier ? "font-bold text-on-surface" : order.status === "prete" ? "font-bold text-error" : "text-on-surface-variant")}>
+                {order.courier ? order.courier.displayName : order.status === "prete" ? tr("Pas de livreur : à assigner") : tr("Non assigné")}
+              </span>
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <dl className={cn(card, "flex items-center justify-between gap-4")}>
+        <dt className="text-body-md font-bold text-on-surface">
+          {tr("Total à encaisser")}
+          <span className="block text-body-sm font-normal text-on-surface-variant">{tr("Paiement en espèces.")}</span>
+        </dt>
+        <dd className="tabular whitespace-nowrap text-headline-sm font-bold text-primary">{fmt.price(order.total)}</dd>
+      </dl>
+
+      <Link href={`/admin/commandes/${encodeURIComponent(order.id)}`} className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md px-1 text-label-md font-bold text-primary hover:underline">
+        <Icon name="open_in_new" size={16} />
+        {tr("Voir le détail")}
+        <span className="sr-only">{" "}{tr("de la commande")}{" "}{order.id}</span>
+      </Link>
+    </div>
   );
 }
 

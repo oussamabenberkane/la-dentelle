@@ -304,6 +304,7 @@ export function OrderActions({
   detail,
   onChanged,
   onSettled,
+  bar,
   className,
   children,
 }: {
@@ -314,6 +315,11 @@ export function OrderActions({
   onChanged: (id: string, patch?: { status?: OrderStatus; courier?: { id: string; displayName: string } | null }) => void;
   /** The staff member decided on this order (accept/refuse/cancel): stop its alert. */
   onSettled?: (id: string) => void;
+  /**
+   * Footer bar of the board's panel: "Annuler" comes first on the same row as the main action (as in the
+   * reference), and is left out while the order is pending (refusing is the way to say no there).
+   */
+  bar?: boolean;
   className?: string;
   /** Rendered in the last row, next to "Annuler" (the card puts its detail link there). */
   children?: React.ReactNode;
@@ -347,7 +353,7 @@ export function OrderActions({
   const isAssignedToMe = order.courier?.id === viewer.staffId;
   // A pending order is a yes/no decision first: assigning waits for the acceptance (the detail page allows it earlier).
   const assignable = canAssignCourier(s) && can("orders:assign") && (detail || s !== "en_attente");
-  const cancellable = !isTerminalStatus(s) && can("orders:cancel");
+  const cancellable = !isTerminalStatus(s) && can("orders:cancel") && !(bar && s === "en_attente" && can("orders:accept"));
 
   const nothing =
     !(s === "en_attente" && can("orders:accept")) &&
@@ -394,7 +400,12 @@ export function OrderActions({
           {tr("Confirmer la livraison")}
         </Btn>
       )}
-      {(cancellable || children) && (
+      {bar && cancellable && (
+        <Btn variant="danger" icon="cancel" className={cn(big, "order-first flex-1")} onClick={() => openDlg("cancel")}>
+          {tr("Annuler")}
+        </Btn>
+      )}
+      {!bar && (cancellable || children) && (
         <div className="flex w-full items-center justify-between gap-2">
           <div>{children}</div>
           {cancellable && (

@@ -18,43 +18,41 @@ Product decisions taken with the owner (2026-11-28, logged in ORCHESTRATION §9)
 **20 / 35 min** for the others; refusal reasons **Plat épuisé / Trop de commandes / Zone hors service /
 Autre** (+ free text).
 
-## 2. Board layout: options and choice
+## 2. Board layout: table + side panel
 
-### Option A — kanban columns by status
+Owner decision (2026-12-12): the board follows a reference screenshot: a table of active orders on the left, the
+selected order's detail on the right.
 ```
-┌ sidebar ┬ En attente │ Confirmée │ En cuisine │ Prête │ En livraison ┐   content width at 1024 px
-│ 15 rem  │  ▢▢▢       │  ▢▢       │  ▢▢        │  ▢    │  ▢▢          │   = 784 px → 5 columns of ~150 px
-└─────────┴───────────────────────────────────────────────────────────┘
+Laptop 1440                                                      Tablet 1024 landscape
+┌ Commandes                    [Pause ◐ en ligne] [Plats épuisés] ┐   same grid; the table drops Client (name
+│ [Toutes 13][En attente 1][Confirmée 1]…                         │   goes under the id) and Total (in the panel)
+│ [Rechercher…] [Plus récentes ▾] [☐ Sans livreur]   ● En direct 🔔│
+│ ┌ N°  Client  Total  Statut  Délai ┐ ┌ Commande LD-90101 [badge] ✕ ┐│
+│ │ LD-90101 …  1 500 DA ◉ …  10 min │ │ 📅 Reçue à 10:07  👤  ☎      ││
+│ │ LD-90102 …                       │ │ [Détails ] [Livraison    ]  ││
+│ └──────────────────────────────────┘ │ [        ] [Livreur      ]  ││
+│                                      │ Total à encaisser  1 500 DA ││
+│                                      │ [Annuler] [Accepter]        ││
 ```
-Rejected: with the fixed 15 rem sidebar the tablet has 784 px of content, so five columns are ~150 px wide:
-dish names wrap to three lines, the total and the buttons do not fit, and nothing is readable from a metre.
-Horizontal scrolling would hide the "En attente" lane, the only one that needs an immediate decision.
+- Columns: N°, Client, Total, Statut, (Livreur from 1600 px, admins only), Délai. There is no Mode, no row
+  checkbox, no bulk action, no "Filtres" drawer, no dish photos, no unit prices: the product has none of them.
+- Rows are at least 44 px (56 px on touch). The id and the age are the largest text of a row; the age is plain when
+  normal and tinted (amber / red, plus a word) when late. Pending orders stay on top.
+- The panel (from `lg`, sticky, sized to the space left in the window so the actions are always in view) shows who and
+  when, the lines with their notes, delivery and note, courier, and the total in cash. The board data carries no unit
+  prices or sub-total, so only the total is shown; the full page `/admin/commandes/[id]` has the rest.
+- Below `lg`: a tappable list; a tap opens the same content as a sheet. Arrow keys move the selection in the table.
+- Kept from the kanban version: the "Nouvelle commande / Vu" banner, the ring on alerting rows, sound,
+  notifications, wake lock, and the reconnecting, session-expired and empty states.
+- Default sort is "Plus récentes" (as in the reference); "Plus anciennes" is one tap away.
 
-### Option B — one prioritised list, no grouping
-Rejected: a pending order and an order en route look the same, and the eye has to read every card to find the
-one that needs a decision.
+### Why kanban was dropped
+With the fixed 15 rem sidebar a tablet has 784 px of content: five columns are ~150 px wide, dish names wrap to three
+lines and the buttons do not fit. A table keeps one line per order readable from a metre, the panel holds the detail
+and the actions once, instead of repeating them on every card, and no lane needs horizontal scrolling. A single list
+without a panel (old option B) hid the decision to take; the banner, the amber row and the panel's first action cover it.
 
-### Option C (chosen) — status bands, decision lane first, a filter bar on top
-```
-Laptop 1440 (content 1190 px)                              Tablet 1024 landscape (content 784 px)
-┌ Commandes · 7 actives          [Son ●][Notif][Écran]  ┐   ┌ Commandes · 7 actives                         ┐
-│ [Pause ◐ Commandes en ligne]  [Plats épuisés]          │   │ [Son ●] [Notif] [Écran]  [Pause ◐] [Plats]    │
-│ ┌ bandeau d'alerte: 2 nouvelles commandes [Vu] ──────┐ │   │ ┌ bandeau d'alerte ──────────────────────────┐│
-│ [Toutes 7][En attente 2][Confirmée 1][En cuisine 2]…   │   │ [Toutes 7][En attente 2][Conf.][Cuisine]…     │
-│ [Rechercher…]  [☐ Sans livreur]                        │   │ [Rechercher…]  [☐ Sans livreur]               │
-│ En attente 2   ── decision lane, 2 large cards ──      │   │ En attente 2                                  │
-│ ┌LD-90101 0:42┐ ┌LD-90102 3:10┐                        │   │ ┌LD-90101 0:42───────┐┌LD-90102 3:10─────┐   │
-│ │ Hydra       │ │ Dély Ibr.   │                        │   │ │ …                  ││ …                │   │
-│ │ [Accepter][Refuser]         │                        │   │ │ [Accepter] [Refuser]││                  │   │
-│ En cuisine 2  ┌─┐┌─┐┌─┐  (3 columns)                    │   │ En cuisine 2   ┌──┐┌──┐ (2 columns)         │
-└────────────────────────────────────────────────────────┘   └──────────────────────────────────────────────┘
-```
-Why: reading order follows the lifecycle (§3.2) top to bottom, the lane that needs a human decision is always
-on top and visually the heaviest, and the grid adapts (`auto-fill, minmax(19rem, 1fr)`) without horizontal
-scroll. Counts live on the filter chips so a band can be isolated in one tap (kitchen tablet: "En cuisine"
-only). An empty band disappears (no "0" clutter); a fully empty board shows one calm empty state.
-
-## 3. Card anatomy
+## 3. Card anatomy (mobile list item and the former card)
 
 ```
 ┌──────────────────────────────────────────────┐

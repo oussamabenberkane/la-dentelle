@@ -1,191 +1,152 @@
 "use client";
 
+import type { KeyboardEvent } from "react";
 import { useFormat, useT } from "@/lib/i18n/client";
-import Link from "next/link";
-import { useId, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { Btn } from "@/components/admin/ui/Btn";
+import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { cn } from "@/lib/cn";
 import type { BoardOrderDTO } from "@/lib/contracts/orders";
-import { formatPhone } from "@/lib/format";
-import type { AssignableCourierDTO } from "@/lib/server/orders/admin-queries";
-import { telHref } from "./constants";
-import { OrderActions, type OpsViewer } from "./OrderActions";
 import { ageLabel, formatAge, urgencyOf, type Urgency } from "./urgency";
 
 const BAR: Record<Urgency, string> = {
-  normal: "border-s-outline-variant",
-  attention: "border-s-secondary",
-  urgent: "border-s-error",
+  normal: "bg-transparent",
+  attention: "bg-secondary",
+  urgent: "bg-error",
 };
 
-function AgeChip({ order, now, urgency }: { order: BoardOrderDTO; now: number; urgency: Urgency }) {
+/** Age with an icon and, when late, a word: urgency is never colour alone. Read at 1 m, so it is large. */
+export function AgeChip({ order, now, urgency, large }: { order: BoardOrderDTO; now: number; urgency: Urgency; large?: boolean }) {
   const tr = useT();
   const tone =
     urgency === "urgent"
       ? "bg-error-container text-on-error-container"
       : urgency === "attention"
         ? "bg-secondary-container text-on-secondary-fixed"
-        : "bg-surface-container-high text-on-surface-variant";
+        : "bg-transparent text-on-surface";
+  const word = urgency === "urgent" ? tr("En retard") : urgency === "attention" ? tr("Attention") : null;
   return (
     <span
-      className={cn("inline-flex min-h-7 items-center gap-1 whitespace-nowrap rounded-full px-2 text-label-md font-bold tabular", tone)}
+      className={cn("inline-flex flex-col items-end whitespace-nowrap font-bold tabular", large ? "min-h-9 justify-center rounded-2xl px-2.5 py-0.5" : "min-h-7 justify-center rounded-full px-2", tone)}
       title={ageLabel(order.createdAt, now)}
     >
-      <Icon name={urgency === "urgent" ? "error" : "timer"} size={16} />
-      <span suppressHydrationWarning>{formatAge(order.createdAt, now)}</span>
-      {urgency !== "normal" && <span className="font-bold">{urgency === "urgent" ? tr("En retard") : tr("Attention")}</span>}
+      <span className={cn("inline-flex items-center gap-1", large ? "text-body-lg" : "text-label-md")}>
+        <Icon name={urgency === "urgent" ? "error" : "timer"} size={large ? 20 : 16} />
+        <span suppressHydrationWarning>{formatAge(order.createdAt, now)}</span>
+        {word && !large && <span>{word}</span>}
+      </span>
+      {word && large && <span className="text-label-md leading-tight">{word}</span>}
     </span>
   );
 }
 
-const SUMMARY_LINES = 3;
+function CourierCell({ order }: { order: BoardOrderDTO }) {
+  const tr = useT();
+  if (!["confirmee", "preparation", "prete", "en_route"].includes(order.status)) return <span className="text-on-surface-variant">–</span>;
+  const missing = !order.courier;
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 text-body-sm font-bold", missing ? (order.status === "prete" ? "text-error" : "text-on-surface-variant") : "text-on-surface")}>
+      <Icon name={missing ? "person_add" : "two_wheeler"} size={16} className="shrink-0" />
+      <span className="min-w-0 truncate">{order.courier ? order.courier.displayName : order.status === "prete" ? tr("À assigner") : tr("Non assigné")}</span>
+    </span>
+  );
+}
 
 /**
- * One order on the board (docs/design/admin-ops.md §3, refined 2026-12-12). Compact by default: id and age
- * (the two things read at 1 m), where, a three-line summary, the total and the one action that moves the order
- * on. "Détails" opens the rest in place. Every state is icon + word, never colour alone.
+ * One order as a table row (docs/design/admin-ops.md §2). The whole row selects the order for the side panel;
+ * roving tabindex + arrows move through the rows. Id and age are the largest things in the row.
+ * Below 1440 px the client sits under the id; below `xl` the total moves to the panel, to fit next to the panel at 1024 px.
+ * Columns follow the reference: N°, Client, Total, Statut, (Livreur), Délai.
  */
-export function OrderCard({
+export function OrderRow({
   order,
   now,
   alerting,
-  viewer,
-  couriers,
-  onChanged,
-  onSettled,
-  onAcknowledge,
+  selected,
+  tabStop,
+  showCourier,
+  onSelect,
+  onKeyDown,
 }: {
   order: BoardOrderDTO;
   now: number;
-  /** New and not yet acknowledged on this device: ring, flash, "Vu". */
   alerting: boolean;
-  viewer: OpsViewer;
-  couriers: readonly AssignableCourierDTO[];
-  onChanged: (id: string, patch?: Partial<BoardOrderDTO>) => void;
-  onSettled: (id: string) => void;
-  onAcknowledge: (id: string) => void;
+  selected: boolean;
+  /** The one row in the tab order. */
+  tabStop: boolean;
+  showCourier: boolean;
+  onSelect: (id: string) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLTableRowElement>, id: string) => void;
 }) {
-  const tr = useT();
   const fmt = useFormat();
-  const [open, setOpen] = useState(false);
   const urgency = urgencyOf(order.status, order.createdAt, now);
-  const sees = (p: OpsViewer["permissions"][number]) => viewer.permissions.includes(p);
-  const showCourier = sees("orders:assign") && ["confirmee", "preparation", "prete", "en_route"].includes(order.status);
-  const titleId = `order-${order.id}`;
-  const moreId = useId();
-  const shown = open ? order.lines : order.lines.slice(0, SUMMARY_LINES);
-  const hidden = order.lines.length - shown.length;
-  const hasRemark = order.lines.some((l) => l.note) || Boolean(order.instructions);
-  const place = [order.street, order.building].filter(Boolean).join(", ");
-
+  const cell = "px-2 py-2 align-middle";
   return (
-    <article
-      aria-labelledby={titleId}
+    <tr
+      role="row"
       data-order={order.id}
+      aria-selected={selected}
+      tabIndex={tabStop ? 0 : -1}
+      onClick={() => onSelect(order.id)}
+      onKeyDown={(e) => onKeyDown(e, order.id)}
       className={cn(
-        "flex min-w-0 flex-col rounded-xl border border-s-4 border-outline-variant/50 bg-surface-container-lowest",
-        BAR[urgency],
-        alerting && "ops-flash",
+        "h-(--adm-row-h) cursor-pointer touch-manipulation outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-primary",
+        "[&>td:first-child]:rounded-s-xl [&>td:last-child]:rounded-e-xl",
+        selected ? "[&>td]:bg-primary-fixed/50" : "hover:[&>td]:bg-surface-container-low/70",
+        alerting && "ops-row-flash",
       )}
     >
-      <div className="flex items-start justify-between gap-3 px-4 pt-3.5">
-        <div className="min-w-0">
-          <h3 id={titleId} className="min-w-0 truncate text-headline-sm font-bold leading-tight text-on-surface">
-            {order.area || order.street}
-          </h3>
-          <p className="tabular mt-0.5 text-body-sm text-on-surface-variant">{order.id}</p>
-        </div>
-        <AgeChip order={order} now={now} urgency={urgency} />
-      </div>
-
-      <ul className="mt-3 grid gap-1.5 px-4">
-        {shown.map((l, i) => (
-          <li key={i} className="min-w-0 text-body-md text-on-surface">
-            <span className="flex items-baseline gap-2">
-              <span className="tabular min-w-6 shrink-0 font-bold">{l.quantity}×</span>
-              <span className={cn("min-w-0", open ? "break-words" : "line-clamp-2 break-words")}>{l.name}</span>
-            </span>
-            {open && l.note && <p className="ms-8 mt-0.5 border-s-2 border-secondary ps-2 text-body-sm font-bold text-on-secondary-fixed">« {l.note} »</p>}
-          </li>
-        ))}
-        {hidden > 0 && <li className="text-body-sm text-on-surface-variant">{tr("+ {hidden} autres articles", { hidden })}</li>}
-      </ul>
-      {!open && hasRemark && (
-        <p className="mx-4 mt-2.5 flex items-center gap-1.5 text-body-sm font-bold text-on-secondary-fixed">
-          <Icon name="info" size={16} className="shrink-0 text-secondary" />
-          {tr("Remarque du client")}
-        </p>
-      )}
-
-      {open && (
-        <div id={moreId} className="mx-4 mt-3 grid gap-2.5 rounded-lg bg-surface-container-low p-3">
-          {order.instructions && (
-            <p className="flex items-start gap-1.5 rounded-lg bg-surface-container-low px-2.5 py-1.5 text-body-sm text-on-surface">
-              <Icon name="info" size={16} className="mt-0.5 shrink-0 text-secondary" />
-              <span className="min-w-0 break-words">{order.instructions}</span>
-            </p>
-          )}
-          <div className="text-body-sm">
-            <p className="font-bold text-on-surface">{order.customerName}</p>
-            <p className="text-on-surface-variant">{order.hasAccount ? tr("Client avec compte") : tr("Client invité")}</p>
-            {place && <p className="mt-0.5 break-words text-on-surface-variant">{place}</p>}
-          </div>
-          <a
-            href={telHref(order.phone)}
-            className="tabular inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-outline-variant px-3 text-label-lg font-bold text-primary hover:bg-surface-container-low"
-          >
-            <Icon name="call" size={18} />
-            {formatPhone(order.phone)}
-            <span className="sr-only">{" "}{tr(": appeler le client")}</span>
-          </a>
-          <Link
-            href={`/admin/commandes/${encodeURIComponent(order.id)}`}
-            className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md px-1 text-label-md font-bold text-primary hover:underline"
-          >
-            <Icon name="open_in_new" size={16} />
-            {tr("Voir le détail")}
-            <span className="sr-only">{" "}{tr("de la commande")}{" "}{order.id}</span>
-          </Link>
-        </div>
-      )}
-
-      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-outline-variant/40 px-4 pt-3">
-        <span className="tabular whitespace-nowrap text-headline-sm font-bold text-on-surface">{fmt.price(order.total)}</span>
-        <span className="whitespace-nowrap text-body-sm text-on-surface-variant">{tr("Espèces")}</span>
-      </div>
-
+      <td className={cn(cell, "relative ps-4")}>
+        <span aria-hidden className={cn("absolute inset-y-2 start-0 w-1 rounded-full", urgency !== "normal" ? BAR[urgency] : selected ? "bg-primary-container" : BAR.normal)} />
+        <span className="tabular block whitespace-nowrap text-body-lg font-bold text-on-surface">{order.id}</span>
+        <span className="block max-w-32 truncate text-body-sm text-on-surface-variant min-[90rem]:hidden">{order.customerName}</span>
+      </td>
+      <td className={cn(cell, "hidden min-[90rem]:table-cell")}>
+        <span className="block max-w-36 truncate text-body-md font-bold text-on-surface">{order.customerName}</span>
+      </td>
+      <td className={cn(cell, "tabular hidden whitespace-nowrap text-end text-body-md font-bold text-on-surface xl:table-cell")}>{fmt.price(order.total)}</td>
+      <td className={cn(cell, "ps-3")}>
+        <StatusBadge status={order.status} className="min-h-7 px-2.5 text-label-lg" />
+      </td>
       {showCourier && (
-        <p className={cn("mx-4 mt-2 flex items-center gap-1.5 text-body-sm font-bold", order.courier ? "text-on-surface" : order.status === "prete" ? "text-error" : "text-on-surface-variant")}>
-          <Icon name={order.courier ? "two_wheeler" : "person_add"} size={16} className="shrink-0" />
-          <span className="min-w-0 truncate">
-            {order.courier ? order.courier.displayName : order.status === "prete" ? tr("Pas de livreur : à assigner") : tr("Livreur non assigné")}
-          </span>
-        </p>
+        <td className={cn(cell, "hidden min-[100rem]:table-cell")}>
+          <CourierCell order={order} />
+        </td>
       )}
+      <td className={cn(cell, "pe-3 text-end")}>
+        <AgeChip order={order} now={now} urgency={urgency} large />
+      </td>
+    </tr>
+  );
+}
 
-      <div className="mt-3 flex flex-col gap-2 px-4 pb-4">
-        {alerting && (
-          <Btn variant="secondary" size="sm" icon="visibility" className="self-start pointer-coarse:min-h-11" onClick={() => onAcknowledge(order.id)}>
-            {tr("Vu")}
-          </Btn>
-        )}
-        <OrderActions order={order} viewer={viewer} couriers={couriers} onChanged={onChanged} onSettled={onSettled}>
-          <span className="flex items-center">
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={open ? moreId : undefined}
-              onClick={() => setOpen((v) => !v)}
-              className="inline-flex min-h-(--adm-ctl-h-sm) items-center gap-0.5 rounded-md ps-1 pe-1.5 text-label-md font-bold text-primary hover:bg-primary-container/8 touch-manipulation pointer-coarse:min-h-11"
-            >
-              {open ? tr("Réduire") : tr("Détails")}
-              <Icon name={open ? "expand_less" : "expand_more"} size={18} />
-              <span className="sr-only">{" "}{tr("de la commande")}{" "}{order.id}</span>
-            </button>
+/** Below `lg`: the same order as a tappable row. Tapping opens the detail as a sheet. */
+export function OrderListItem({ order, now, alerting, onOpen }: { order: BoardOrderDTO; now: number; alerting: boolean; onOpen: (id: string) => void }) {
+  const tr = useT();
+  const fmt = useFormat();
+  const urgency = urgencyOf(order.status, order.createdAt, now);
+  return (
+    <li className={cn("rounded-xl", alerting && "ops-flash")}>
+      <button
+        type="button"
+        data-order={order.id}
+        aria-haspopup="dialog"
+        onClick={() => onOpen(order.id)}
+        className="relative flex min-h-18 w-full items-center justify-between gap-3 overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest py-2.5 pe-3.5 ps-4 text-start touch-manipulation hover:bg-surface-container-low"
+      >
+        <span aria-hidden className={cn("absolute inset-y-0 start-0 w-1", BAR[urgency])} />
+        <span className="min-w-0">
+          <span className="tabular block text-body-lg font-bold text-on-surface">{order.id}</span>
+          <span className="block truncate text-body-md text-on-surface">{order.customerName}</span>
+          <span className="tabular block whitespace-nowrap text-body-sm text-on-surface-variant">
+            {fmt.price(order.total)}
+            <span className="sr-only">{" "}{tr("Espèces")}</span>
           </span>
-        </OrderActions>
-      </div>
-    </article>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1.5">
+          <AgeChip order={order} now={now} urgency={urgency} large />
+          <StatusBadge status={order.status} className="min-h-7 px-2.5 text-label-lg" />
+        </span>
+      </button>
+    </li>
   );
 }

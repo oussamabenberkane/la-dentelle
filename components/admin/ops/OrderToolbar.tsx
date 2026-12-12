@@ -9,7 +9,7 @@ import type { useWakeLock } from "./use-wake-lock";
 
 const ICON_BTN =
   "inline-flex size-(--adm-ctl-h) shrink-0 items-center justify-center rounded-lg border touch-manipulation transition-colors pointer-coarse:size-11";
-const IDLE = "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low";
+const IDLE = "border-transparent bg-transparent text-on-surface-variant hover:bg-surface-container-low";
 const ACTIVE = "border-primary-fixed bg-primary-fixed text-on-primary-fixed";
 
 /** Sound, notifications and screen-on as three icon buttons. Each one names its state to screen readers. */
