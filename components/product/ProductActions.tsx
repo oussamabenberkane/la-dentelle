@@ -157,6 +157,8 @@ interface AddButtonProps {
   shape?: "rounded" | "pill";
   /** container = lighter emerald (catalogue), solid = deep emerald (home) */
   tone?: "container" | "solid";
+  /** Inside an `@container` card: icon-only round button until the card is 10.5rem wide, then icon + label. */
+  collapse?: boolean;
 }
 
 const SIZE = {
@@ -167,7 +169,7 @@ const SIZE = {
 };
 
 /** Compact add button (phones, tablets). Opens the options pop-up, the dish page or adds straight away, per the dish's pop-up mode. */
-export function AddToCartButton({ product, quantity = 1, className, icon = "add", label, size = "md", shape = "rounded", tone = "container" }: AddButtonProps) {
+export function AddToCartButton({ product, quantity = 1, className, icon = "add", label, size = "md", shape = "rounded", tone = "container", collapse = false }: AddButtonProps) {
   const t = useT();
   const add = useAddToCart();
   const { setOpen, sheet } = useOptionsPopup(product);
@@ -180,15 +182,17 @@ export function AddToCartButton({ product, quantity = 1, className, icon = "add"
     "relative z-10 inline-flex shrink-0 items-center justify-center overflow-hidden font-bold whitespace-nowrap shadow-sm transition-[background-color,transform] active:scale-95",
     shape === "pill" ? "rounded-full" : "rounded-xl",
     SIZE[size],
+    collapse && "size-9 px-0 @[10.5rem]:h-8 @[10.5rem]:w-auto @[10.5rem]:px-3",
     className,
   );
+  const text = collapse ? "hidden @[10.5rem]:inline" : undefined;
   const filled = cn("text-on-primary", tone === "solid" ? "bg-primary hover:bg-primary-container" : "bg-primary-container hover:bg-primary");
 
   if (soldOut) {
     return (
       <button type="button" disabled aria-label={t("{name}: épuisé aujourd'hui", { name: product.name })} className={cn(base, "cursor-not-allowed bg-surface-container-high text-on-surface-variant shadow-none active:scale-100")}>
         <Icon name="block" size={iconSize} />
-        <span>{t("Épuisé")}</span>
+        <span className={text}>{t("Épuisé")}</span>
       </button>
     );
   }
@@ -200,7 +204,7 @@ export function AddToCartButton({ product, quantity = 1, className, icon = "add"
     return (
       <Link href={`/menu/${product.slug}`} aria-label={sized ? t("Choisir la taille de {name}", { name: product.name }) : t("Voir {name}", { name: product.name })} className={cn(base, filled)}>
         <Icon name={icon} size={iconSize} />
-        <span>{sized ? t("Choisir") : t("Voir")}</span>
+        <span className={text}>{sized ? t("Choisir") : t("Voir")}</span>
       </Link>
     );
   }
@@ -220,7 +224,7 @@ export function AddToCartButton({ product, quantity = 1, className, icon = "add"
           className={cn(base, filled)}
         >
           <Icon name={icon} size={iconSize} />
-          <span>{sized ? t("Choisir") : (label ?? t("Ajouter"))}</span>
+          <span className={text}>{sized ? t("Choisir") : (label ?? t("Ajouter"))}</span>
         </button>
         {sheet}
       </>
@@ -251,7 +255,7 @@ export function AddToCartButton({ product, quantity = 1, className, icon = "add"
           className="inline-flex items-center gap-[inherit]"
         >
           <Icon name={added ? "check" : icon} size={iconSize} />
-          <span>{added ? t("Ajouté") : (label ?? t("Ajouter"))}</span>
+          <span className={text}>{added ? t("Ajouté") : (label ?? t("Ajouter"))}</span>
         </motion.span>
       </AnimatePresence>
     </button>

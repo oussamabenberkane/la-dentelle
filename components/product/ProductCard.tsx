@@ -86,7 +86,7 @@ export function CompactCard({ product, priority, className }: { product: Product
   const { currency } = useFormat();
   const soldOut = soldOutOf(product);
   return (
-    <article data-testid="product-card" className={cn("group relative flex min-w-0 flex-col rounded-[20px] bg-surface-container-lowest p-2.5 shadow-soft", className)}>
+    <article data-testid="product-card" className={cn("@container group relative flex min-w-0 flex-col rounded-[20px] bg-surface-container-lowest p-2.5 shadow-soft", className)}>
       <div className="mb-1.5 flex min-w-0 items-center justify-between gap-1">
         <div className="min-w-0 flex-1">
           <h3 className="text-label-lg font-bold text-on-surface">
@@ -105,18 +105,18 @@ export function CompactCard({ product, priority, className }: { product: Product
           <Icon name="arrow_forward" size={16} className="icon-directional" />
         </span>
       </div>
-      <div className="relative mb-2 h-32 overflow-hidden rounded-2xl min-[500px]:aspect-[4/3] min-[500px]:h-auto">
+      <div className="relative mb-2.5 h-32 overflow-hidden rounded-2xl min-[500px]:aspect-[4/3] min-[500px]:h-auto">
         <ProductImage product={product} sizes="(min-width:500px) 33vw, 50vw" imgClassName={cn("transition-transform duration-300 group-hover:scale-105", dim(soldOut))} priority={priority} />
         {soldOut && <SoldOutChip className="absolute start-2 top-2" />}
       </div>
-      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-1 gap-y-2 pt-1">
+      <div className="mt-auto flex items-end justify-between gap-2 pt-1">
         <div className="flex min-w-0 flex-col">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">{product.sizes.length > 0 ? t("dès") : t("Prix")}</span>
-          <span className="whitespace-nowrap text-[15px] font-bold leading-tight text-primary xs:text-[17px]" data-testid="product-price">
+          <span className="text-[10px] font-bold uppercase leading-4 tracking-wider text-on-surface-variant">{product.sizes.length > 0 ? t("dès") : t("Prix")}</span>
+          <span className="truncate whitespace-nowrap text-[15px] font-bold leading-5 text-primary @[10.5rem]:text-[16px]" data-testid="product-price">
             {formatNumber(product.price)} <span className="text-[11px] font-semibold text-on-surface-variant">{currency}</span>
           </span>
         </div>
-        <AddToCartButton product={product} size="xs" shape="pill" />
+        <AddToCartButton product={product} size="xs" shape="pill" collapse />
       </div>
     </article>
   );
