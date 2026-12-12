@@ -3,7 +3,8 @@
  *
  *   db:seed                      insert what is missing; never overwrites or deletes existing rows
  *   db:seed -- --reset-orders    also re-create the seeded demo orders with fresh timestamps
- *   db:seed -- --force           allow running with NODE_ENV=production
+ *   db:seed -- --force           allow running with NODE_ENV=production (catalogue, settings, content and the
+ *                                owner only: no demo customer, no demo orders, no dev staff)
  */
 import { DEV_STAFF, DEMO_PASSWORD } from "./data/people";
 import { connect } from "./client";
@@ -29,7 +30,7 @@ async function main() {
       log,
     });
     log(`done. ${summary.created} order(s) created${resetOrders ? " (orders reset)" : ""}.`);
-    log(`demo customer: amine.benali@example.dz / ${DEMO_PASSWORD}`);
+    if (!IS_PROD) log(`demo customer: amine.benali@example.dz / ${DEMO_PASSWORD}`);
     if (!IS_PROD) log(`dev staff (ALLOW_DEV_STAFF_LOGIN=true): ${DEV_STAFF.map((s) => s.email).join(", ")}`);
     for (const link of summary.guestLinks) log(`guest tracking: ${link}`);
   } finally {

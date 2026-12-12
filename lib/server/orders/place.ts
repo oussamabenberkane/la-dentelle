@@ -55,6 +55,10 @@ export async function placeOrderCore(input: ParsedPlaceOrder, viewer: CustomerVi
         freeDeliveryThreshold: ctx.freeDeliveryThreshold,
       };
       const priced = priceCart(base);
+      // Duplicate lines merged past the per-dish maximum: refuse instead of silently charging less.
+      if (priced.warnings.length > 0) {
+        throw new Abort(fail("VALIDATION", priced.warnings[0] ?? "Quantité trop élevée pour un plat."));
+      }
       if (priced.unavailable.length > 0) {
         const names = priced.unavailable.map((u) => `« ${u.name} »`).join(", ");
         const fieldErrors = Object.fromEntries(

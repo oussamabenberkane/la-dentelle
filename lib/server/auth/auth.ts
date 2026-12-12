@@ -12,6 +12,7 @@ import { getClientIp } from "../security/ip";
 import { runInBackground } from "./background";
 import { devStaffLogin } from "./dev-staff";
 import { sendPasswordResetEmail } from "./email";
+import { dropUntrustedPasswordAfterGoogleLink } from "./link-guard";
 import { ensureOwnerStaff, isDevStaffLoginAllowed, isEmailAllowlisted } from "./staff";
 
 /**
@@ -79,7 +80,8 @@ function build() {
     },
 
     account: {
-      // Google can verify an existing password account's email while linking it.
+      // Google can verify an existing password account's email while linking it. The password set
+      // before that proof is then dropped (see `link-guard.ts`).
       accountLinking: { enabled: true, requireLocalEmailVerified: false },
     },
 
@@ -177,6 +179,16 @@ function build() {
             if (ctx.body?.additionalData?.intent === "staff") await addOAuthServerContext({ intent: "staff" });
             return;
           }
+        }
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        // OAuth callback that signed someone in (a link from a signed-in session creates no session).
+        const fresh = ctx.path === "/callback/:id" ? ctx.context.newSession : null;
+        if (!fresh) return;
+        try {
+          await dropUntrustedPasswordAfterGoogleLink(fresh.user.id, fresh.session.id);
+        } catch (err) {
+          console.error("[auth] could not check the new Google link:", err instanceof Error ? err.message : "unknown");
         }
       }),
     },

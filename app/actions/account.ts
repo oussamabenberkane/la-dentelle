@@ -6,9 +6,11 @@ import { refresh, updateTag } from "next/cache";
 import {
   account,
   customerAddresses,
+  customerNotes,
   orderEvents,
   orders,
   session,
+  staffMembers,
   user,
 } from "@/db/schema";
 import {
@@ -80,7 +82,13 @@ export async function signUpCustomer(input: SignupInput): Promise<ActionResult<{
 
     const db = getDb();
     const [phoneRow] = await db.select({ id: user.id }).from(user).where(eq(user.phone, data.phone)).limit(1);
-    const [emailRow] = await db.select({ id: user.id }).from(user).where(eq(user.email, data.email)).limit(1);
+    const [userWithEmail] = await db.select({ id: user.id }).from(user).where(eq(user.email, data.email)).limit(1);
+    // An address on the team list cannot be claimed with a password: only its owner may attach it, through
+    // Google (anyone could otherwise pre-register it and hold a password for the real owner's account).
+    const [teamRow] = userWithEmail
+      ? []
+      : await db.select({ id: staffMembers.id }).from(staffMembers).where(eq(staffMembers.email, data.email)).limit(1);
+    const emailRow = userWithEmail ?? teamRow;
     if (phoneRow || emailRow) {
       const fieldErrors: Record<string, string> = {};
       if (phoneRow) fieldErrors.phone = MSG.phoneTaken;
@@ -300,7 +308,7 @@ async function clearAuthCookies() {
 /**
  * Deletes the signed-in customer's account after a typed confirmation (`SUPPRIMER`).
  * Orders are kept for accounting with their totals but lose every personal field; addresses,
- * sessions and sign-in methods are deleted; the user row becomes an anonymous tombstone
+ * staff notes, sessions and sign-in methods are deleted; the user row becomes an anonymous tombstone
  * (`deleted_at` set, unusable email, no phone) so its email and phone can be reused.
  * Staff members cannot delete their account here (their allowlist row is managed by an admin).
  */
@@ -335,6 +343,8 @@ export async function deleteMyAccount(confirmation: string): Promise<ActionResul
         .where(eq(orders.userId, uid));
       await tx.update(orderEvents).set({ actorUserId: null }).where(eq(orderEvents.actorUserId, uid));
       await tx.delete(customerAddresses).where(eq(customerAddresses.userId, uid));
+      // The staff-only note about this customer is personal data: gone with the account.
+      await tx.delete(customerNotes).where(eq(customerNotes.userId, uid));
       await tx.delete(session).where(eq(session.userId, uid));
       await tx.delete(account).where(eq(account.userId, uid));
       await tx

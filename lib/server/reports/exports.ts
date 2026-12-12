@@ -3,6 +3,7 @@ import { and, desc, eq, gte, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { orders, staffMembers, user } from "@/db/schema";
 import { ORDER_STATUS_SHORT } from "@/lib/contracts/order-status";
 import { formatDate, formatPhone, formatTime } from "@/lib/format";
+import { requireStaff } from "../auth/dal";
 import { getDb } from "../db";
 
 /**
@@ -43,6 +44,7 @@ export interface ExportRange {
 }
 
 export async function buildOrdersCsv(range: ExportRange): Promise<string> {
+  await requireStaff("exports:read");
   const conds: SQL[] = [];
   if (range.from) conds.push(gte(orders.createdAt, new Date(dayStartOf(range.from))));
   if (range.to) conds.push(lt(orders.createdAt, new Date(dayStartOf(range.to) + DAY)));
@@ -87,6 +89,7 @@ export async function buildOrdersCsv(range: ExportRange): Promise<string> {
 }
 
 export async function buildCustomersCsv(): Promise<string> {
+  await requireStaff("exports:read");
   const count = sql<number>`(select count(*) from orders o where o.user_id = ${user.id})::int`;
   const delivered = sql<number>`(select coalesce(sum(o.total), 0) from orders o where o.user_id = ${user.id} and o.status = 'livree')::int`;
   const last = sql<Date | null>`(select max(o.created_at) from orders o where o.user_id = ${user.id})`;

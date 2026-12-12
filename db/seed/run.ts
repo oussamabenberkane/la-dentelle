@@ -1,6 +1,6 @@
 /**
  * The seed itself (the CLI and its flags are in index.ts): deterministic and idempotent, it
- * loads the restaurant's real menu plus demo accounts and orders. It inserts what is missing and never overwrites or deletes existing rows.
+ * loads the restaurant's real menu plus (outside production) demo accounts and orders. It inserts what is missing and never overwrites or deletes existing rows.
  *
  * Every row has a deterministic id (`seedUuid`, fixed slugs or fixed order numbers) and is inserted
  * with ON CONFLICT DO NOTHING, so running it twice changes nothing. The only exceptions: the demo
@@ -272,6 +272,11 @@ export async function runSeed(db: SeedDb, opts: SeedOptions) {
     await seedSettings(tx);
     await seedContent(tx);
     const staff = await seedStaff(tx, opts);
+    if (opts.isProd) {
+      // The demo customer has a published password and the demo orders would skew the real figures.
+      opts.log("production: demo customer and demo orders skipped");
+      return { created: 0, guestLinks: [] as string[] };
+    }
     const amineId = await seedCustomer(tx);
     if (!opts.guestSecret) opts.log("WARNING: GUEST_TOKEN_SECRET is not set: seeded guest orders get no tracking token.");
     return seedOrders(tx, { now: opts.now, staff, amineId, guestSecret: opts.guestSecret, resetOrders: opts.resetOrders });
