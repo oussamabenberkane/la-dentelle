@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, doublePrecision, index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, doublePrecision, index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { addressIconEnum } from "./enums";
 import { timestamps, tstz } from "./helpers";
@@ -48,3 +48,28 @@ export const customerNotes = pgTable("customer_notes", {
   updatedBy: uuid("updated_by").references(() => staffMembers.id, { onDelete: "set null" }),
   updatedAt: tstz("updated_at").notNull().defaultNow(),
 });
+
+/**
+ * Log of times staff reached out to a customer (call, WhatsApp, email), so a win-back message is not
+ * sent twice. Append-only from the UI (an entry can be removed if logged by mistake). Staff-only.
+ */
+export const customerContacts = pgTable(
+  "customer_contacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** `call` | `whatsapp` | `email` (see CONTACT_CHANNELS in lib/contracts/customers.ts). */
+    channel: text("channel").notNull(),
+    note: text("note"),
+    contactedBy: uuid("contacted_by").references(() => staffMembers.id, { onDelete: "set null" }),
+    createdAt: tstz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("customer_contacts_channel_check", sql`${t.channel} in ('call','whatsapp','email')`),
+    check("customer_contacts_note_check", sql`${t.note} is null or char_length(${t.note}) <= 200`),
+    index("customer_contacts_user_created_idx").on(t.userId, t.createdAt),
+    index("customer_contacts_by_idx").on(t.contactedBy),
+  ],
+);
