@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Btn } from "@/components/admin/ui/Btn";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { cn } from "@/lib/cn";
 import type { BoardOrderDTO } from "@/lib/contracts/orders";
 import { formatPhone } from "@/lib/format";
@@ -90,22 +89,21 @@ export function OrderCard({
         alerting && "ops-flash",
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3.5 pt-3">
-        <h3 id={titleId} className="tabular text-headline-sm font-bold leading-tight text-on-surface">
-          {order.id}
-        </h3>
+      <div className="flex items-start justify-between gap-3 px-4 pt-3.5">
+        <div className="min-w-0">
+          <h3 id={titleId} className="min-w-0 truncate text-headline-sm font-bold leading-tight text-on-surface">
+            {order.area || order.street}
+          </h3>
+          <p className="tabular mt-0.5 text-body-sm text-on-surface-variant">{order.id}</p>
+        </div>
         <AgeChip order={order} now={now} urgency={urgency} />
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3.5 pt-1.5">
-        <StatusBadge status={order.status} />
-        <span className="min-w-0 truncate text-body-sm font-bold text-on-surface">{order.area || order.street}</span>
-      </div>
 
-      <ul className="mt-2.5 grid gap-1 border-t border-outline-variant/40 px-3.5 pt-2.5">
+      <ul className="mt-3 grid gap-1.5 px-4">
         {shown.map((l, i) => (
           <li key={i} className="min-w-0 text-body-md text-on-surface">
-            <span className="flex items-baseline gap-1.5">
-              <span className="tabular min-w-7 shrink-0 font-bold">{l.quantity} ×</span>
+            <span className="flex items-baseline gap-2">
+              <span className="tabular min-w-6 shrink-0 font-bold">{l.quantity}×</span>
               <span className={cn("min-w-0", open ? "break-words" : "line-clamp-2 break-words")}>{l.name}</span>
             </span>
             {open && l.note && <p className="ms-8 mt-0.5 border-s-2 border-secondary ps-2 text-body-sm font-bold text-on-secondary-fixed">« {l.note} »</p>}
@@ -114,14 +112,14 @@ export function OrderCard({
         {hidden > 0 && <li className="text-body-sm text-on-surface-variant">{tr("+ {hidden} autres articles", { hidden })}</li>}
       </ul>
       {!open && hasRemark && (
-        <p className="mx-3.5 mt-2 flex items-center gap-1.5 text-body-sm font-bold text-on-secondary-fixed">
+        <p className="mx-4 mt-2.5 flex items-center gap-1.5 text-body-sm font-bold text-on-secondary-fixed">
           <Icon name="info" size={16} className="shrink-0 text-secondary" />
           {tr("Remarque du client")}
         </p>
       )}
 
       {open && (
-        <div id={moreId} className="mx-3.5 mt-2.5 grid gap-2 border-t border-outline-variant/40 pt-2.5">
+        <div id={moreId} className="mx-4 mt-3 grid gap-2.5 rounded-lg bg-surface-container-low p-3">
           {order.instructions && (
             <p className="flex items-start gap-1.5 rounded-lg bg-surface-container-low px-2.5 py-1.5 text-body-sm text-on-surface">
               <Icon name="info" size={16} className="mt-0.5 shrink-0 text-secondary" />
@@ -152,16 +150,13 @@ export function OrderCard({
         </div>
       )}
 
-      <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-outline-variant/40 px-3.5 pt-2.5">
-        <span className="tabular whitespace-nowrap text-body-lg font-bold text-on-surface">{fmt.price(order.total)}</span>
-        <span className="flex items-center gap-1 whitespace-nowrap text-body-sm font-bold text-on-surface">
-          <Icon name="payments" size={16} className="text-on-surface-variant" />
-          {tr("Espèces")}
-        </span>
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-outline-variant/40 px-4 pt-3">
+        <span className="tabular whitespace-nowrap text-headline-sm font-bold text-on-surface">{fmt.price(order.total)}</span>
+        <span className="whitespace-nowrap text-body-sm text-on-surface-variant">{tr("Espèces")}</span>
       </div>
 
       {showCourier && (
-        <p className={cn("mx-3.5 mt-2 flex items-center gap-1.5 text-body-sm font-bold", order.courier ? "text-on-surface" : order.status === "prete" ? "text-error" : "text-on-surface-variant")}>
+        <p className={cn("mx-4 mt-2 flex items-center gap-1.5 text-body-sm font-bold", order.courier ? "text-on-surface" : order.status === "prete" ? "text-error" : "text-on-surface-variant")}>
           <Icon name={order.courier ? "two_wheeler" : "person_add"} size={16} className="shrink-0" />
           <span className="min-w-0 truncate">
             {order.courier ? order.courier.displayName : order.status === "prete" ? tr("Pas de livreur : à assigner") : tr("Livreur non assigné")}
@@ -169,7 +164,7 @@ export function OrderCard({
         </p>
       )}
 
-      <div className="mt-2.5 flex flex-col gap-2 px-3.5 pb-3">
+      <div className="mt-3 flex flex-col gap-2 px-4 pb-4">
         {alerting && (
           <Btn variant="secondary" size="sm" icon="visibility" className="self-start pointer-coarse:min-h-11" onClick={() => onAcknowledge(order.id)}>
             {tr("Vu")}
