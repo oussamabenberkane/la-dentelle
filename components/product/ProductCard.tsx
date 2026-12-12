@@ -81,32 +81,11 @@ function PriceTag({ product, price, className }: { product: ProductDTO; price: (
 }
 
 /** Phone card (2-up): name above a short photo, price and a pill add button underneath. */
-function CompactCard({ product, priority, className, carousel }: { product: ProductDTO; priority?: boolean; className?: string; carousel?: boolean }) {
+function CompactCard({ product, priority, className }: { product: ProductDTO; priority?: boolean; className?: string }) {
   const { price } = useFormat();
   // The short name is French only: in Arabic the (translated) full name is used.
   const title = useLocale() === "ar" ? product.name : product.shortName || product.name;
   const soldOut = product.availability !== "available";
-  if (carousel) {
-    return (
-      <article data-testid="product-card" className={cn("group relative min-w-0 flex-col overflow-hidden rounded-2xl border border-primary/10 bg-surface-container-lowest", className)}>
-        <div className="relative aspect-[4/3] overflow-hidden bg-surface-container">
-          <ProductImage product={product} sizes="(max-width: 639px) 45vw, 280px" priority={priority} imgClassName={cn("transition-transform duration-300 group-hover:scale-105", dim(soldOut))} />
-          <Badge product={product} className="absolute start-2 top-2" />
-        </div>
-        <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
-          <h3 className="min-h-10 text-[14px] font-bold leading-5 text-on-surface">
-            <Link href={href(product)} className="line-clamp-2 after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary-container">
-              {title}
-            </Link>
-          </h3>
-          <PriceTag product={product} price={price} className="mb-2.5 mt-1 text-[15px] text-primary" />
-          <div className="relative z-10 mt-auto [&>a]:!w-full [&>button]:!w-full">
-            <AddToCartButton product={product} variant="pill" className="!h-9" />
-          </div>
-        </div>
-      </article>
-    );
-  }
   return (
     <article data-testid="product-card" className={cn("group relative min-w-0 flex-col rounded-[20px] bg-surface-container-lowest p-2.5 shadow-soft", className)}>
       <div className="mb-1.5 flex min-w-0 items-center justify-between gap-1.5">
@@ -131,11 +110,47 @@ function CompactCard({ product, priority, className, carousel }: { product: Prod
   );
 }
 
+/**
+ * Home carousel card, all breakpoints: a tall photo with a round add button straddling its lower edge (the
+ * "dentelle" circle), then the name and price. One tap target per job: the name link covers the card, the
+ * round button sits above it.
+ */
+function CarouselCard({ product, priority }: { product: ProductDTO; priority?: boolean }) {
+  const { price } = useFormat();
+  const title = useLocale() === "ar" ? product.name : product.shortName || product.name;
+  const soldOut = product.availability !== "available";
+  return (
+    <article data-testid="product-card" className="group relative flex w-full min-w-0 flex-col rounded-[22px] bg-surface-container-lowest shadow-card">
+      <div className="relative aspect-[5/4] overflow-hidden rounded-t-[22px] bg-surface-container lg:aspect-[4/3]">
+        <ProductImage
+          product={product}
+          sizes="(max-width: 639px) 68vw, 300px"
+          priority={priority}
+          imgClassName={cn("transition-transform duration-500 ease-out group-hover:scale-[1.04]", dim(soldOut))}
+        />
+        <Badge product={product} className="absolute start-3 top-3" />
+      </div>
+      <div className="relative z-10 -mt-[22px] flex justify-end pe-3">
+        <AddToCartButton product={product} variant="round" className="ring-4 ring-surface-container-lowest" />
+      </div>
+      <div className="-mt-[22px] flex flex-1 flex-col px-3.5 pb-4 pt-3 md:px-4">
+        <h3 className="min-h-10 pe-14 text-[15px] lg:min-h-5 font-bold leading-5 text-on-surface">
+          <Link href={href(product)} className="line-clamp-2 after:absolute after:inset-0 after:rounded-[22px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary-container">
+            {title}
+          </Link>
+        </h3>
+        <PriceTag product={product} price={price} className="mt-1 text-[16px] text-primary lg:mt-2" />
+      </div>
+    </article>
+  );
+}
+
 /** One card, two layouts: compact below 640 px, framed from there up (only one is displayed). */
 export function ProductCard({ product, priority, carousel = false }: { product: ProductDTO; priority?: boolean; carousel?: boolean }) {
+  if (carousel) return <CarouselCard product={product} priority={priority} />;
   return (
     <>
-      <CompactCard product={product} priority={priority} carousel={carousel} className="flex sm:hidden" />
+      <CompactCard product={product} priority={priority} className="flex sm:hidden" />
       <FramedCard product={product} priority={priority} className="hidden sm:flex" />
     </>
   );
