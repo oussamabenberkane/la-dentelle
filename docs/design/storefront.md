@@ -80,7 +80,7 @@ Page …
 
 - 32 px+ tap targets (44 px on primary mobile actions), visible `:focus-visible`, every icon-only button has `aria-label`, forms use `Field` (label + `aria-describedby` + `aria-invalid`), errors are `role="alert"`, toasts `aria-live` (do not steal focus), sheets trap focus and close on Escape (existing `Sheet`).
 - Status is never colour-only: every status pill carries an icon and text.
-- Mobile-first down to 320 px; verified at 320/360/390/768/1024/1280/1440 (see the QA notes in ORCHESTRATION §7).
+- Mobile-first down to 320 px; verified at 320/360/390/768/1024/1280/1440.
 - `prefers-reduced-motion`: Motion's `reducedMotion="user"`, the view-transition slide is dropped by the existing CSS, the map marker teleports.
 
 ---

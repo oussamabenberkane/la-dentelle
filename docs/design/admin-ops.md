@@ -13,7 +13,7 @@ status-colour map (`ORDER_STATUS_STYLE`). Nothing here introduces a colour, a fo
 | Order detail + ticket | manager, owner, kitchen | laptop, tablet | at arm's length, printer next to it |
 | Courier `/admin/livraisons` | courier (owner/manager for their own runs) | phone 360–412 px, one hand, outdoors, on a scooter's holder or in a pocket | thumb only, bright sun, flaky network |
 
-Product decisions taken with the owner (2026-11-28, logged in ORCHESTRATION §9): ETA presets
+Product decisions taken with the owner (2026-11-28): ETA presets
 **20 / 30 / 45 / 60 min** (+ custom 5–180); urgency **3 min amber / 6 min red** for a pending order,
 **20 / 35 min** for the others; refusal reasons **Plat épuisé / Trop de commandes / Zone hors service /
 Autre** (+ free text).
@@ -219,7 +219,7 @@ Densities from `--adm-*`; kitchen controls add `min-h-12` (48 px) on `pointer: c
 - `[id]` pages export `instant = false` (Next 16 fix for the root layout's `usePathname` on a dynamic route with no
   `generateStaticParams`).
 - The board does not use MapLibre. The courier mini-map is **not built**: `BoardOrderDTO` carries no destination
-  coordinates (change request CR-4 in ORCHESTRATION §8).
+  coordinates (change request CR-4).
 - Kitchen scoping is a UI rule: the feed still returns `courier` for every order (the server contract), the board
   simply does not render courier or assign controls without `orders:assign`.
 - Notifications: polling stops in hidden tabs by design, so a notification can only fire while the window is visible
