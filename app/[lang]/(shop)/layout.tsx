@@ -36,7 +36,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       </Suspense>
       <ClaimGuestOrders />
       <GroupTransition>
-        <main id="contenu" className="flex w-full flex-1 flex-col bg-surface pb-36 md:pb-0">
+        <main id="contenu" className="flex w-full flex-1 flex-col bg-surface pb-40 md:pb-0">
           {children}
         </main>
       </GroupTransition>

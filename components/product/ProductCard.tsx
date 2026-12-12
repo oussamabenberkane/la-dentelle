@@ -3,58 +3,139 @@
 import Link from "next/link";
 import type { ProductDTO } from "@/lib/contracts/catalogue";
 import { cn } from "@/lib/cn";
-import { useFormat, useT } from "@/lib/i18n/client";
+import { formatNumber } from "@/lib/format";
+import { useFormat, useLocale, useT } from "@/lib/i18n/client";
+import { Icon } from "@/components/ui/Icon";
 import { AddToCartButton } from "./ProductActions";
 import { ProductImage } from "./ProductImage";
 
+const href = (p: ProductDTO) => `/menu/${p.slug}`;
+const soldOutOf = (p: ProductDTO) => p.availability !== "available";
+
+/** "Épuisé" chip shown on the photo. Text + colour: status is never colour-only. */
+function SoldOutChip({ className }: { className?: string }) {
+  const t = useT();
+  return <span className={cn("rounded-md bg-tertiary-fixed px-2 py-0.5 text-[11px] font-bold text-on-tertiary-fixed-variant", className)}>{t("Épuisé")}</span>;
+}
+
+const dim = (soldOut: boolean) => (soldOut ? "grayscale-[0.6] opacity-80" : "");
+
+/** One badge on the photo at most: "Épuisé" wins over the merchandising badge. Text + colour, never colour-only. */
+function CardBadge({ product }: { product: ProductDTO }) {
+  const t = useT();
+  if (soldOutOf(product)) return <SoldOutChip className="absolute start-3 top-3" />;
+  if (!product.badge) return null;
+  return <span className="absolute start-3 top-3 rounded-md bg-secondary-fixed px-2 py-0.5 text-[11px] font-bold text-on-secondary-fixed">{t(product.badge)}</span>;
+}
+
 /**
- * The one product card, delivery-app style: name and price on the start side, a square thumbnail with
- * a round add button on the end side. Same height with or without a photo, at every width.
+ * Desktop product card (home 4-up, catalogue 3-up): a hairline frame holding the photo, the name and
+ * price, one line of description and a full-width add button. Tags, pairing, origin and prep time live
+ * on the product page.
  */
-export function ProductCard({ product, priority }: { product: ProductDTO; priority?: boolean }) {
+function FramedCard({ product, priority, aspect, sizes, className }: { product: ProductDTO; priority?: boolean; aspect: string; sizes: string; className?: string }) {
   const t = useT();
   const { price } = useFormat();
-  const soldOut = product.availability !== "available";
-  const badge = soldOut ? t("Épuisé") : product.badge ? t(product.badge) : null;
-
+  const soldOut = soldOutOf(product);
   return (
     <article
       data-testid="product-card"
-      className="group relative flex h-28 w-full min-w-0 items-center gap-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-2.5 ps-4 transition-colors hover:border-outline"
+      className={cn("group relative flex h-full flex-col rounded-2xl border border-outline-variant/70 bg-surface-container-lowest p-2 transition-colors duration-200 hover:border-outline", className)}
     >
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
-        {badge && (
-          <span
-            className={cn(
-              "w-fit max-w-full truncate rounded-md px-1.5 text-[11px] font-bold leading-5",
-              soldOut ? "bg-tertiary-fixed text-on-tertiary-fixed-variant" : "bg-secondary-fixed text-on-secondary-fixed",
-            )}
-          >
-            {badge}
-          </span>
-        )}
-        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-on-surface">
-          <Link
-            href={`/menu/${product.slug}`}
-            className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary-container"
-          >
-            {product.name}
-          </Link>
-        </h3>
-        <p className="whitespace-nowrap text-[15px] font-bold text-primary tabular" data-testid="product-price">
-          {product.sizes.length > 0 && <span className="text-body-sm font-medium text-on-surface-variant">{t("dès")} </span>}
-          {price(product.price)}
-        </p>
+      <div className={cn("relative overflow-hidden rounded-xl bg-surface-container", aspect)}>
+        <ProductImage product={product} sizes={sizes} imgClassName={cn("transition-transform duration-500 ease-out group-hover:scale-[1.03]", dim(soldOut))} priority={priority} />
+        <CardBadge product={product} />
       </div>
-      <div className="relative size-[92px] shrink-0">
-        <div className="relative size-full overflow-hidden rounded-xl">
-          <ProductImage product={product} sizes="92px" priority={priority} imgClassName={cn("transition-transform duration-300 group-hover:scale-105", soldOut && "opacity-60 grayscale")} />
+      <div className="flex flex-1 flex-col px-2 pb-2 pt-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 text-[15px] font-semibold leading-snug text-on-surface">
+            <Link href={href(product)} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary-container">
+              {product.name}
+            </Link>
+          </h3>
+          <span className="shrink-0 whitespace-nowrap pt-px text-[15px] font-bold text-on-surface tabular" data-testid="product-price">
+            {product.sizes.length > 0 && <span className="text-body-sm font-medium text-on-surface-variant">{t("dès")} </span>}
+            {price(product.price)}
+          </span>
         </div>
-        {!soldOut && <AddToCartButton product={product} className="absolute -bottom-1 -end-1" />}
+        <p className="mt-1 line-clamp-1 text-body-sm text-on-surface-variant">{product.description}</p>
+        <div className="mt-auto pt-4">
+          <AddToCartButton product={product} size="md" tone="solid" icon="shopping_bag" className="w-full" />
+        </div>
       </div>
     </article>
   );
 }
 
-/** The grid every product list uses: 1 column on phones, 2 on tablets, 3 on desktop. */
-export const PRODUCT_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4";
+/** Home page desktop card (4-up grids). */
+export function FeatureCard({ product, priority }: { product: ProductDTO; priority?: boolean }) {
+  return <FramedCard product={product} priority={priority} aspect="aspect-[4/3]" sizes="(min-width:1024px) 300px, (min-width:640px) 45vw, 90vw" />;
+}
+
+/** Catalogue desktop card (3-up grid). */
+export function CatalogCard({ product, priority }: { product: ProductDTO; priority?: boolean }) {
+  return <FramedCard product={product} priority={priority} aspect="aspect-[16/10]" sizes="(min-width:1024px) 420px, (min-width:768px) 50vw, 100vw" />;
+}
+
+/** Mobile 2-up compact card. */
+export function CompactCard({ product, priority, className }: { product: ProductDTO; priority?: boolean; className?: string }) {
+  const t = useT();
+  // The short name is French only: in Arabic the (translated) full name is used.
+  const title = useLocale() === "ar" ? product.name : product.shortName || product.name;
+  const { currency } = useFormat();
+  const soldOut = soldOutOf(product);
+  return (
+    <article data-testid="product-card" className={cn("group relative flex min-w-0 flex-col rounded-[20px] bg-surface-container-lowest p-2.5 shadow-soft", className)}>
+      <div className="mb-1.5 flex min-w-0 items-center justify-between gap-1">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-label-lg font-bold text-on-surface">
+            <Link href={href(product)} className="-my-2 block truncate py-2 after:absolute after:inset-0 after:rounded-[20px]">
+              {title}
+            </Link>
+          </h3>
+          {product.locality && (
+            <div className="flex min-w-0 items-center gap-1 text-label-md">
+              <Icon name="location_on" size={14} className="text-secondary" />
+              <span className="truncate text-[11px] font-normal text-on-surface-variant">{product.locality}</span>
+            </div>
+          )}
+        </div>
+        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-container-low text-on-surface-variant">
+          <Icon name="arrow_forward" size={16} className="icon-directional" />
+        </span>
+      </div>
+      <div className="relative mb-2 h-32 overflow-hidden rounded-2xl">
+        <ProductImage product={product} sizes="50vw" imgClassName={cn("transition-transform duration-300 group-hover:scale-105", dim(soldOut))} priority={priority} />
+        {soldOut && <SoldOutChip className="absolute start-2 top-2" />}
+      </div>
+      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-1 gap-y-2 pt-1">
+        <div className="flex min-w-0 flex-col">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">{product.sizes.length > 0 ? t("dès") : t("Prix")}</span>
+          <span className="whitespace-nowrap text-[15px] font-bold leading-tight text-primary xs:text-[17px]" data-testid="product-price">
+            {formatNumber(product.price)} <span className="text-[11px] font-semibold text-on-surface-variant">{currency}</span>
+          </span>
+        </div>
+        <AddToCartButton product={product} size="xs" shape="pill" />
+      </div>
+    </article>
+  );
+}
+
+/** The grid every product list uses: 2 columns on phones and tablets, 3 on desktop. */
+export const PRODUCT_GRID = "grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3";
+
+/** One card, two layouts: compact below 768 px, framed from there up (only one is displayed). */
+export function ProductCard({ product, priority }: { product: ProductDTO; priority?: boolean }) {
+  return (
+    <>
+      <CompactCard product={product} priority={priority} className="md:hidden" />
+      <FramedCard
+        product={product}
+        priority={priority}
+        aspect="aspect-[16/10]"
+        sizes="(min-width:1024px) 420px, (min-width:768px) 50vw, 100vw"
+        className="hidden md:flex"
+      />
+    </>
+  );
+}

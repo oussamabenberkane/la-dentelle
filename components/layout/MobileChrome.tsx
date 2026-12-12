@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/cn";
-import { useFormat, useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client";
 import { usePath } from "@/lib/i18n/use-path";
 import { useCart } from "@/lib/store/hooks";
 import { useSession } from "@/lib/store/session";
@@ -64,46 +64,41 @@ export function MobileTopBar() {
   );
 }
 
-/** Tab bar: the same three destinations as the desktop header, each with a visible label. */
+/** Floating pill tab bar: the three destinations of the storefront, icon only with an accessible name. */
 export function BottomNav() {
   const t = useT();
   const pathname = usePath();
   if (mobileRoute(pathname).hideTabBar) return null;
   return (
-    <nav
-      aria-label={t("Navigation principale")}
-      style={{ viewTransitionName: "bottom-nav" }}
-      className="pb-safe fixed inset-x-0 bottom-0 z-50 border-t border-outline-variant/50 bg-surface-container-lowest/95 backdrop-blur-xl md:hidden"
-    >
-      <div className="mx-auto grid h-16 max-w-md grid-cols-3">
-        {NAV.map((item) => {
-          const active = item.match(pathname);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={cn("flex flex-col items-center justify-center gap-0.5 text-[12px] font-semibold", active ? "text-primary" : "text-on-surface-variant")}
-            >
-              <span className="relative grid h-7 w-14 place-items-center">
-                {active && <motion.span layoutId="tab-active" className="absolute inset-0 rounded-full bg-primary-fixed" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
-                <Icon name={item.icon} fill={active} size={22} className="relative" />
-              </span>
-              {t(item.label)}
-            </Link>
-          );
-        })}
+    <nav aria-label={t("Navigation principale")} style={{ viewTransitionName: "bottom-nav" }} className="pb-safe pointer-events-none fixed inset-x-0 bottom-0 z-50 md:hidden">
+      <div className="flex items-center justify-center px-margin pb-4">
+        <div className="pointer-events-auto flex h-16 w-full max-w-sm items-center justify-around rounded-full bg-surface-container-lowest/90 px-2 shadow-float backdrop-blur-xl">
+          {NAV.map((item) => {
+            const active = item.match(pathname);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-label={t(item.label)}
+                aria-current={active ? "page" : undefined}
+                className={cn("relative grid size-12 place-items-center rounded-full transition-colors", active ? "text-on-primary" : "text-on-surface-variant hover:text-primary")}
+              >
+                {active && <motion.span layoutId="tab-active" className="absolute inset-0 rounded-full bg-primary shadow-md shadow-primary/20" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
+                <Icon name={item.icon} fill={active} className="relative" />
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );
 }
 
-/** Floating cart button, above the tab bar. */
+/** Floating "Votre commande" pill, above the tab bar. */
 export function MobileCartPill() {
   const t = useT();
-  const { price } = useFormat();
   const pathname = usePath();
-  const { count, estimate } = useCart();
+  const { count } = useCart();
   const visible = mobileRoute(pathname).cartPill && count > 0;
   return (
     <AnimatePresence>
@@ -114,16 +109,23 @@ export function MobileCartPill() {
           exit={{ y: 30, opacity: 0 }}
           transition={{ type: "spring", stiffness: 380, damping: 30 }}
           style={{ viewTransitionName: "cart-pill" }}
-          className="pointer-events-none fixed inset-x-0 bottom-[76px] z-40 flex justify-center px-4 md:hidden"
+          className="pointer-events-none fixed inset-x-0 bottom-[92px] z-40 flex justify-center px-margin md:hidden"
         >
           <Link
             href="/panier"
             data-testid="mobile-cart-pill"
-            className="pointer-events-auto flex h-13 w-full max-w-sm items-center justify-between gap-3 rounded-full bg-primary px-3 text-on-primary shadow-float transition-transform active:scale-[0.98]"
+            className="pointer-events-auto flex w-full max-w-sm items-center justify-between rounded-full bg-primary py-2.5 ps-3 pe-2.5 text-on-primary shadow-[0_12px_32px_-4px_rgba(0,68,61,0.35)] transition-transform active:scale-[0.98]"
           >
-            <span className="grid size-8 place-items-center rounded-full bg-secondary-fixed text-label-md font-bold text-on-secondary-fixed">{count}</span>
-            <span className="text-label-lg font-bold">{t("Voir le panier")}</span>
-            <span className="whitespace-nowrap pe-2 text-label-lg">{price(estimate)}</span>
+            <span className="flex items-center gap-3">
+              <span className="grid size-8 place-items-center rounded-full bg-secondary text-label-md font-bold text-on-secondary shadow-sm">{count}</span>
+              <span className="flex flex-col">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-secondary-fixed">{t("Votre commande")}</span>
+                <span className="text-[14px] font-bold">{count > 1 ? t("{count} articles", { count }) : t("1 article")}</span>
+              </span>
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-secondary-container px-4 py-1.5 text-label-md font-bold text-on-secondary-fixed">
+              {t("Panier")} <Icon name="arrow_forward" size={16} className="icon-directional" />
+            </span>
           </Link>
         </motion.div>
       )}
