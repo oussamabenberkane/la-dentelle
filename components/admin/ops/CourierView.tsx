@@ -32,10 +32,19 @@ function SharePanel({ sharing, now, hasEnRoute }: { sharing: ReturnType<typeof u
   const { state } = sharing;
   const stale = state === "active" && sharing.lastFixAt !== null && now > 0 && now - sharing.lastFixAt > STALE_FIX_MS;
   const weak = sharing.accuracy !== null && sharing.accuracy > WEAK_ACCURACY_M;
+  if (!hasEnRoute && state === "idle") return null;
+
+  const dock = (content: React.ReactNode, urgent = false) => (
+    <div className="fixed inset-x-4 bottom-[calc(var(--adm-bottom-offset)+0.75rem)] z-20 mx-auto max-w-2xl lg:left-[calc(var(--adm-sidebar-w)+1rem)]">
+      <section aria-label={tr("Partage de position")} className={cn("max-h-[min(42dvh,20rem)] overflow-y-auto rounded-xl border px-4 py-3 shadow-lg", urgent ? "border-error bg-error-container text-on-error-container" : "border-primary-container bg-primary-fixed text-on-primary-fixed")}>
+        {content}
+      </section>
+    </div>
+  );
 
   if (state === "denied") {
-    return (
-      <div role="alert" className="mb-4 rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container">
+    return dock(
+      <div role="alert" className="text-body-sm">
         <p className="flex items-center gap-2 text-label-lg font-bold">
           <Icon name="gps_off" size={20} />
           {tr("Localisation refusée")}
@@ -44,29 +53,28 @@ function SharePanel({ sharing, now, hasEnRoute }: { sharing: ReturnType<typeof u
         <Btn variant="danger" size="sm" className="mt-2 min-h-11" onClick={sharing.start}>
           {tr("Réessayer")}
         </Btn>
-      </div>
+      </div>, true,
     );
   }
   if (state === "unsupported") {
-    return (
-      <p role="alert" className="mb-4 flex items-start gap-2 rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container">
+    return dock(
+      <p role="alert" className="flex items-start gap-2 text-body-sm">
         <Icon name="gps_off" size={20} className="shrink-0" />
         {tr("Ce navigateur ne permet pas le partage de position. Ouvrez cette page dans Chrome ou Safari.")}
-      </p>
+      </p>, true,
     );
   }
   if (state === "ended" && sharing.problem) {
-    return (
-      <div role="alert" className="mb-4 rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container">
+    return dock(
+      <div role="alert" className="text-body-sm">
         {sharing.problem}
-      </div>
+      </div>, true,
     );
   }
-  if (!hasEnRoute && state === "idle") return null;
 
   if (state === "idle") {
-    return (
-      <div className="mb-4 rounded-xl border border-secondary bg-secondary-container px-4 py-3 text-on-secondary-fixed">
+    return dock(
+      <div>
         <p className="flex items-center gap-2 text-label-lg font-bold">
           <Icon name="gps_off" size={20} />
           {tr("Position non partagée")}
@@ -75,12 +83,12 @@ function SharePanel({ sharing, now, hasEnRoute }: { sharing: ReturnType<typeof u
         <Btn variant="primary" icon="gps_fixed" className="mt-2 min-h-12 w-full" onClick={sharing.start}>
           {tr("Partager ma position")}
         </Btn>
-      </div>
+      </div>,
     );
   }
 
-  return (
-    <div role="status" aria-live="polite" className="sticky top-(--adm-sticky-top) z-10 mb-4 rounded-xl border border-primary-container bg-primary-fixed px-4 py-3 text-on-primary-fixed">
+  return dock(
+    <div role="status" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-label-lg font-bold">
           <span className="relative grid size-5 place-items-center">
@@ -106,7 +114,7 @@ function SharePanel({ sharing, now, hasEnRoute }: { sharing: ReturnType<typeof u
       {stale && <p className="mt-1.5 text-body-sm font-bold">{tr("Position interrompue. Gardez cet écran ouvert et allumé pendant la livraison.")}</p>}
       {sharing.problem && <p className="mt-1.5 text-body-sm font-bold">{sharing.problem}</p>}
       {!sharing.wakeHeld && state === "active" && <p className="mt-1.5 text-body-sm">{tr("Gardez cet écran ouvert : le partage s'arrête quand le téléphone se verrouille.")}</p>}
-    </div>
+    </div>,
   );
 }
 
@@ -370,7 +378,7 @@ export function CourierView({ initial, staffId, focusId, available: initialAvail
   ];
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className={cn("mx-auto max-w-2xl", (enRoute.length > 0 || sharing.state !== "idle") && "pb-[min(42dvh,20rem)]")}>
       <PageHeader
         back={focusId ? <BackLink href="/admin/livraisons">{tr("Mes livraisons")}</BackLink> : undefined}
         title={focusId ? tr("Livraison {focusId}", { focusId: focusId }) : tr("Mes livraisons")}
