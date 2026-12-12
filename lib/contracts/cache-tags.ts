@@ -1,5 +1,5 @@
 /**
- * Cache tag names (ORCHESTRATION §3.4). Only these constants/builders may be passed to `cacheTag`,
+ * Cache tag names. Only these constants/builders may be passed to `cacheTag`,
  * `updateTag` and `revalidateTag`. Never put personal data in a tag (user ids are opaque).
  *
  * Live order status and courier GPS are never cached.

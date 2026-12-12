@@ -72,29 +72,6 @@ export function formatTime(ts: number): string {
   return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
 }
 
-/** "14 octobre 2026 à 20:20" in Algiers time */
-export function formatDateTime(ts: number): string {
-  return `${formatDate(ts)} à ${formatTime(ts)}`;
-}
-
-/** Algiers wall-clock value for an `<input type="datetime-local">` ("2026-10-14T20:20"), "" when null. */
-export function toAlgiersInput(ts: number | null): string {
-  if (ts === null) return "";
-  const d = algiers(ts);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}T${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
-}
-
-/** Inverse of `toAlgiersInput`: epoch ms of that Algiers wall-clock time, null when empty or invalid. */
-export function fromAlgiersInput(value: string): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
-  const ms = Date.parse(`${value}:00+01:00`);
-  return Number.isNaN(ms) ? null : ms;
-}
-
 export function pluralize(n: number, one: string, many: string) {
   return `${n} ${n > 1 ? many : one}`;
 }
-
-/** Delivery window: "30–45 min". */
-export const formatEta = (min: number, max: number): string => (min === max ? `${min} min` : `${min}–${max} min`);

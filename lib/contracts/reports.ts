@@ -13,7 +13,6 @@ export const DASHBOARD_RANGE_LABEL: Record<DashboardRange, string> = {
 
 /** `orders.csv` and `customers.csv` (`GET /api/admin/exports/[kind]`). */
 export const EXPORT_KINDS = ["orders", "customers"] as const;
-export type ExportKind = (typeof EXPORT_KINDS)[number];
 
 export const ExportQuerySchema = z.object({
   kind: z.enum(EXPORT_KINDS),

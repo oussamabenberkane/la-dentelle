@@ -1,6 +1,6 @@
 import "server-only";
 /**
- * Image source rules. Pure (no `server-only`): used by the admin actions and the upload route.
+ * Image source rules. Pure functions, used by the admin actions and the upload route (server only).
  *
  * An image is either a local file under `/images/…` (the existing photos in `public/images`) or a
  * public Vercel Blob URL (`https://<store>.public.blob.vercel-storage.com/…`). Anything else

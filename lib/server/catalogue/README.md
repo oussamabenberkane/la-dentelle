@@ -35,7 +35,7 @@ Why these numbers:
 - Popularity (units sold in 30 days) is **not** tagged: orders do not invalidate the catalogue. It refreshes with the 15-minute cap.
 - `stale: 60` for availability-bearing reads so a browser never trusts an "available" for more than a minute. Order placement re-checks on the server anyway.
 
-### `'use cache'` vs `'use cache: remote'` (trade-off for the owner, see ORCHESTRATION §9)
+### `'use cache'` vs `'use cache: remote'` (trade-off for the owner)
 Next's docs: the default in-memory handler does not persist across serverless instances for entries computed **at request time**; values computed during prerender are reused. All storefront reads are meant to sit in the static shell / ISR cache, so they are covered by the platform's shared page cache and its tag invalidation. `'use cache: remote'` adds a network round trip and a platform fee, and the data is tiny (19 products), so it was not used.
 Residual risk: an entry computed at request time on one warm Vercel instance is not necessarily invalidated by an action running on another instance; the staleness is bounded by `revalidate` (≤ 15 min, then stale-while-revalidate). **This could not be tested here (no Vercel).** After the first deploy, toggle a product "épuisé" from one browser and watch it from another. If it stays stale for minutes, switch `getCatalogue`, `readProduct`, `getStorefrontSettings` and `getZones` to `'use cache: remote'` (change the directive string, nothing else).
 

@@ -1,8 +1,7 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
-import { z } from "zod";
+import { and, asc, count, eq, inArray } from "drizzle-orm";
 import { orderEvents, orderLines, orders, staffMembers } from "@/db/schema";
-import { ORDER_STATUSES, type ChangePreference, type OrderStatus } from "@/lib/contracts/enums";
+import { type ChangePreference, type OrderStatus } from "@/lib/contracts/enums";
 import type { OrderLineDTO } from "@/lib/contracts/orders";
 import { orderIdSchema } from "@/lib/contracts/primitives";
 import { requireStaff } from "../auth/dal";
@@ -14,15 +13,6 @@ import { getDb } from "../db";
  * these DTOs: staff do not need it, and the courier must obtain it from the customer.
  */
 
-export const AdminOrderListQuerySchema = z.object({
-  status: z.enum(ORDER_STATUSES).optional(),
-  /** Matches the order id, the customer's name or phone digits. */
-  q: z.string().trim().max(80).optional(),
-  page: z.number().int().min(1).max(10_000).default(1),
-  pageSize: z.number().int().min(1).max(100).default(25),
-});
-export type AdminOrderListQuery = z.input<typeof AdminOrderListQuerySchema>;
-
 export interface AdminOrderListItemDTO {
   id: string;
   status: OrderStatus;
@@ -33,58 +23,6 @@ export interface AdminOrderListItemDTO {
   area: string;
   total: number;
   courier: { id: string; displayName: string } | null;
-}
-
-export interface AdminOrderListDTO {
-  orders: AdminOrderListItemDTO[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
-
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (m) => `\\${m}`);
-
-export async function listOrdersAdmin(query: AdminOrderListQuery = {}): Promise<AdminOrderListDTO> {
-  await requireStaff("orders:read");
-  const q = AdminOrderListQuerySchema.parse(query);
-  const conds: SQL[] = [];
-  if (q.status) conds.push(eq(orders.status, q.status));
-  if (q.q) {
-    const like = `%${escapeLike(q.q)}%`;
-    const digits = q.q.replace(/\D/g, "");
-    const clauses: SQL[] = [ilike(orders.id, like), ilike(orders.contactName, like)];
-    if (digits.length >= 3) clauses.push(ilike(orders.contactPhone, `%${digits.replace(/^0/, "")}%`));
-    conds.push(or(...clauses) as SQL);
-  }
-  const where = conds.length ? and(...conds) : undefined;
-  const db = getDb();
-  const [rows, [totalRow]] = await Promise.all([
-    db
-      .select({ o: orders, courier: staffMembers.displayName })
-      .from(orders)
-      .leftJoin(staffMembers, eq(orders.courierStaffId, staffMembers.id))
-      .where(where)
-      .orderBy(desc(orders.createdAt))
-      .limit(q.pageSize)
-      .offset((q.page - 1) * q.pageSize),
-    db.select({ n: count() }).from(orders).where(where),
-  ]);
-  return {
-    orders: rows.map(({ o, courier }) => ({
-      id: o.id,
-      status: o.status,
-      createdAt: o.createdAt.getTime(),
-      customerName: o.contactName,
-      phone: o.contactPhone,
-      hasAccount: o.userId !== null,
-      area: o.area,
-      total: o.total,
-      courier: o.courierStaffId && courier ? { id: o.courierStaffId, displayName: courier } : null,
-    })),
-    total: totalRow?.n ?? 0,
-    page: q.page,
-    pageSize: q.pageSize,
-  };
 }
 
 export interface AdminOrderDetailDTO extends AdminOrderListItemDTO {

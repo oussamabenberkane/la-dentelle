@@ -32,15 +32,6 @@ export interface StaffMemberDTO {
   lastDeliveredAt: number | null;
 }
 
-/** What the board needs to assign a courier. */
-export interface CourierOptionDTO {
-  id: string;
-  displayName: string;
-  vehicle: string | null;
-  /** Orders currently assigned and not delivered. */
-  activeOrders: number;
-}
-
 // ------------------------------------------------------------------ Inputs (staff:manage)
 
 export const InviteStaffInputSchema = z.object({

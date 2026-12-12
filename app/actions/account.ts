@@ -35,7 +35,7 @@ import { limit, rateLimitMessage } from "@/lib/server/security/ratelimit";
 import { getClientIp } from "@/lib/server/security/ip";
 
 /**
- * Customer account Server Actions (ORCHESTRATION §3.5). Each one re-reads the session through the DAL
+ * Customer account Server Actions. Each one re-reads the session through the DAL
  * (never trusts the client), validates with the zod schemas of `lib/contracts/account.ts`, and
  * returns an `ActionResult` with French messages. Account data is read uncached at request time, so
  * a successful mutation calls `refresh()`; order caches tagged per user are `updateTag`ged

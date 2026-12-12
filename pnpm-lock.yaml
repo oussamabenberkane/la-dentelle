@@ -11,9 +11,6 @@ importers:
       '@neondatabase/serverless':
         specifier: ^1.2.1
         version: 1.2.1
-      '@react-email/render':
-        specifier: ^2.3.1
-        version: 2.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@upstash/ratelimit':
         specifier: ^2.2.2
         version: 2.2.2(@upstash/redis@1.41.1)
@@ -3793,6 +3790,7 @@ snapshots:
       prettier: 3.10.1
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
+    optional: true
 
   '@rtsao/scc@1.1.0': {}
 
@@ -3801,6 +3799,7 @@ snapshots:
       domelementtype: 2.3.0
       domhandler: 5.0.3
       selderee: 0.12.0
+    optional: true
 
   '@stablelib/base64@1.0.1': {}
 
@@ -4343,7 +4342,8 @@ snapshots:
 
   deep-is@0.1.4: {}
 
-  deepmerge-ts@8.0.2: {}
+  deepmerge-ts@8.0.2:
+    optional: true
 
   define-data-property@1.1.4:
     dependencies:
@@ -4370,18 +4370,22 @@ snapshots:
       domelementtype: 2.3.0
       domhandler: 5.0.3
       entities: 4.5.0
+    optional: true
 
-  domelementtype@2.3.0: {}
+  domelementtype@2.3.0:
+    optional: true
 
   domhandler@5.0.3:
     dependencies:
       domelementtype: 2.3.0
+    optional: true
 
   domutils@3.2.2:
     dependencies:
       dom-serializer: 2.0.0
       domelementtype: 2.3.0
       domhandler: 5.0.3
+    optional: true
 
   drizzle-kit@0.31.11:
     dependencies:
@@ -4413,9 +4417,11 @@ snapshots:
       graceful-fs: 4.2.12
       tapable: 2.3.4
 
-  entities@4.5.0: {}
+  entities@4.5.0:
+    optional: true
 
-  entities@7.0.1: {}
+  entities@7.0.1:
+    optional: true
 
   es-abstract-get@1.0.0:
     dependencies:
@@ -5001,8 +5007,10 @@ snapshots:
       dom-serializer: 2.0.0
       htmlparser2: 10.1.0
       selderee: 0.12.0
+    optional: true
 
-  html5parser@3.0.0: {}
+  html5parser@3.0.0:
+    optional: true
 
   htmlparser2@10.1.0:
     dependencies:
@@ -5010,6 +5018,7 @@ snapshots:
       domhandler: 5.0.3
       domutils: 3.2.2
       entities: 7.0.1
+    optional: true
 
   human-signals@2.1.0: {}
 
@@ -5214,7 +5223,8 @@ snapshots:
     dependencies:
       language-subtag-registry: 0.3.23
 
-  leac@0.7.0: {}
+  leac@0.7.0:
+    optional: true
 
   levn@0.4.1:
     dependencies:
@@ -5484,6 +5494,7 @@ snapshots:
     dependencies:
       leac: 0.7.0
       peberminta: 0.10.0
+    optional: true
 
   path-exists@4.0.0: {}
 
@@ -5495,7 +5506,8 @@ snapshots:
     dependencies:
       protocol-buffers-schema: 3.6.1
 
-  peberminta@0.10.0: {}
+  peberminta@0.10.0:
+    optional: true
 
   picocolors@1.1.1: {}
 
@@ -5523,7 +5535,8 @@ snapshots:
 
   prelude-ls@1.2.1: {}
 
-  prettier@3.10.1: {}
+  prettier@3.10.1:
+    optional: true
 
   prop-types@15.8.1:
     dependencies:
@@ -5624,6 +5637,7 @@ snapshots:
   selderee@0.12.0:
     dependencies:
       parseley: 0.13.1
+    optional: true
 
   semver@6.3.2: {}
 

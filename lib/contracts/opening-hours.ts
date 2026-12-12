@@ -121,11 +121,3 @@ export function isOpenAt(
 ): boolean {
   return getOpeningState(schedule, closures, paused, ts).open;
 }
-
-/**
- * Next time the restaurant opens strictly after `ts` (ignores the pause switch, which has no known
- * end), or null when nothing opens within 14 days.
- */
-export function nextOpening(schedule: readonly OpeningRange[], closures: readonly ClosureDay[], ts: number): number | null {
-  return getOpeningState(schedule, closures, false, ts).nextOpeningAt;
-}

@@ -1,5 +1,4 @@
 import "server-only";
-import type { ReactNode } from "react";
 import { Resend } from "resend";
 import { env } from "../env";
 
@@ -12,7 +11,6 @@ import { env } from "../env";
  * - `sendEmail` never throws: a failed email must not fail an order or a sign-up. Callers run it
  *   after the response (`after()` from `next/server`) and may inspect the result.
  * - Logs never contain the recipient address or the body.
- * - `react` content is rendered by Resend through `@react-email/render` (installed).
  */
 
 const DEV_FROM = "La Dentelle <onboarding@resend.dev>";
@@ -20,10 +18,11 @@ const DEV_FROM = "La Dentelle <onboarding@resend.dev>";
 export type SendEmailInput = {
   to: string | string[];
   subject: string;
-  /** Plain-text alternative (recommended with `react` / `html`). */
+  /** Plain-text alternative (recommended). */
   text?: string;
   replyTo?: string;
-} & ({ react: ReactNode; html?: never } | { html: string; react?: never });
+  html: string;
+};
 
 export type SendEmailResult =
   | { sent: true; id: string }
@@ -46,11 +45,9 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       subject: input.subject,
       text: input.text,
       replyTo: input.replyTo,
+      html: input.html,
     };
-    const { data, error } =
-      input.html !== undefined
-        ? await client.emails.send({ ...base, html: input.html })
-        : await client.emails.send({ ...base, react: input.react });
+    const { data, error } = await client.emails.send(base);
     if (error) {
       console.error(`[email] Resend rejected "${input.subject}": ${error.name} ${error.message}`);
       return { sent: false, error: error.message };

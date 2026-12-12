@@ -1,7 +1,7 @@
-import { STAFF_ROLES, type StaffRole } from "./enums";
+import type { StaffRole } from "./enums";
 
 /**
- * Permission matrix (ORCHESTRATION §3.3). Client-safe: the admin UI imports it to hide what a role
+ * Permission matrix. Client-safe: the admin UI imports it to hide what a role
  * cannot do. It is NOT the security boundary: the server re-checks with `requireStaff(permission)`.
  */
 export const PERMISSIONS = [
@@ -38,12 +38,4 @@ export function roleCan(role: StaffRole, permission: Permission): boolean {
 
 export function permissionsOf(role: StaffRole): Permission[] {
   return [...ROLE_PERMISSIONS[role]];
-}
-
-export function isPermission(value: string): value is Permission {
-  return (PERMISSIONS as readonly string[]).includes(value);
-}
-
-export function isStaffRole(value: string): value is StaffRole {
-  return (STAFF_ROLES as readonly string[]).includes(value);
 }

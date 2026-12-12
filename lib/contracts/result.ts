@@ -1,7 +1,7 @@
 import type { ZodError } from "zod";
 
 /**
- * Result format of every Server Action (ORCHESTRATION §3.1). It keeps the spirit of the old mock
+ * Result format of every Server Action. It keeps the spirit of the old mock
  * `AuthResult` (`{ ok:false, error, field }`): `message` is user-facing French and `fieldErrors`
  * maps a field path to its message, so form error handling maps 1:1.
  */

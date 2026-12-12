@@ -35,7 +35,3 @@ export function StorefrontProvider({ value, children }: { value: StorefrontConte
 export function useStorefront(): StorefrontContextValue {
   return useContext(StorefrontContext);
 }
-
-export function useLeanProduct(slug: string): LeanProduct | undefined {
-  return useStorefront().products.find((p) => p.slug === slug);
-}

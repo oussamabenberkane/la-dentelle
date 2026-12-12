@@ -4,13 +4,6 @@ import { emailSchema, latSchema, lngSchema, looseText, passwordSchema, phoneSche
 
 export { ADDRESS_ICONS, CHANGE_PREFERENCES, type AddressIcon, type ChangePreference };
 
-export const CHANGE_PREFERENCE_LABEL: Record<ChangePreference, string> = {
-  exact: "Je fais l'appoint",
-  "2000": "Monnaie sur 2 000 DA",
-  "1000": "Monnaie sur 1 000 DA",
-  "5000": "Monnaie sur 5 000 DA",
-};
-
 // ------------------------------------------------------------------ DTOs
 
 export interface AddressDTO {

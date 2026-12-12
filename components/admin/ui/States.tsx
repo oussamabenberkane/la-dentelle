@@ -66,22 +66,6 @@ export function PanelSkeleton({ rows = 4, className }: { rows?: number; classNam
   );
 }
 
-export function TableSkeleton({ rows = 6 }: { rows?: number }) {
-  const tr = useT();
-  return (
-    <div aria-busy="true" aria-label={tr("Chargement")} role="status" className="overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
-      <Skeleton className="h-10 rounded-none" />
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-4 border-t border-outline-variant/40 px-4 py-3">
-          <Skeleton className="size-9 shrink-0 rounded-lg" />
-          <Skeleton className="h-4 w-1/3" />
-          <Skeleton className="ms-auto h-4 w-20" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** Back link used at the top of edit screens. */
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (

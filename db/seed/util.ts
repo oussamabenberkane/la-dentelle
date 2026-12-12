@@ -11,7 +11,7 @@ export function seedUuid(name: string): string {
 
 /**
  * Guest tracking token hash used by the seed: hex HMAC-SHA256(GUEST_TOKEN_SECRET, token).
- * This is the convention ORDERS must follow for `orders.guest_token_hash` (see ORCHESTRATION notes).
+ * Same convention as `hashGuestToken` in `lib/server/orders/tokens.ts` for `orders.guest_token_hash`.
  */
 export function hashGuestToken(token: string, secret: string): string {
   return createHmac("sha256", secret).update(token).digest("hex");

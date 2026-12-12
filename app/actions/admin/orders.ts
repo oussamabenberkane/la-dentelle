@@ -26,7 +26,7 @@ import { runTransition } from "@/lib/server/orders/run-transition";
 import { assignCourierTo } from "@/lib/server/orders/transitions";
 
 /**
- * Staff order actions (ORCHESTRATION §3.2/§3.5). Each action authorizes with the DAL, validates with
+ * Staff order actions. Each action authorizes with the DAL, validates with
  * the contract schema, and delegates to the single status machine (`lib/server/orders/transitions.ts`),
  * which re-checks permission, assigned courier and current status inside a locked transaction.
  */

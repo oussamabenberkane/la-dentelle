@@ -8,6 +8,6 @@ import { z } from "zod";
  *
  * Imported for its side effect by `action-utils.ts`. zod's config is process-wide, so this also helps
  * any other module parsed in the same process; the proper home for it is `lib/contracts/primitives.ts`
- * (change request in ORCHESTRATION §8), after which this file can be deleted.
+ * (a pending change), after which this file can be deleted.
  */
 z.config(z.locales.fr());

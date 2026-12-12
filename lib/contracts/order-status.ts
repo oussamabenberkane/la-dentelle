@@ -3,7 +3,7 @@ import { ORDER_STATUSES, type OrderStatus, type StaffRole } from "./enums";
 export { ORDER_STATUSES, type OrderStatus };
 
 /**
- * Order lifecycle (ORCHESTRATION §3.2):
+ * Order lifecycle:
  * `en_attente → confirmee → preparation → prete → en_route → livree`.
  * Terminal: `livree`, `refusee` (only from `en_attente`), `annulee` (staff, any non-terminal state).
  * Customers cannot cancel. Every transition writes `order_events` and the audit log.
@@ -134,15 +134,6 @@ export const TRANSITIONS: readonly TransitionRule[] = [
 
 export function getTransition(from: OrderStatus, to: OrderStatus): TransitionRule | undefined {
   return TRANSITIONS.find((t) => t.from === from && t.to === to);
-}
-
-export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
-  return getTransition(from, to) !== undefined;
-}
-
-/** Transitions available from a status (forward steps first, cancel last). */
-export function transitionsFrom(from: OrderStatus): TransitionRule[] {
-  return TRANSITIONS.filter((t) => t.from === from);
 }
 
 /**
