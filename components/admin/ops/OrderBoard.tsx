@@ -16,6 +16,7 @@ import { useAdminAction } from "@/components/admin/ui/use-admin-action";
 import { cn } from "@/lib/cn";
 import type { OrderStatus } from "@/lib/contracts/enums";
 import { ACTIVE_STATUSES, ORDER_STATUS_SHORT } from "@/lib/contracts/order-status";
+import { ORDER_STATUS_STYLE } from "@/components/admin/ui/StatusBadge";
 import type { BoardOrderDTO, OrderBoardDTO } from "@/lib/contracts/orders";
 import type { AssignableCourierDTO } from "@/lib/server/orders/admin-queries";
 import { asOrderId, LS_WAKE } from "./constants";
@@ -27,6 +28,7 @@ import { useNow } from "./use-now";
 import { useOrderAlerts } from "./use-order-alerts";
 import { useOrderFeed } from "./use-order-feed";
 import { useClientFlag, useWakeLock } from "./use-wake-lock";
+import { AlertControls, LiveStatus } from "./OrderToolbar";
 
 type Filter = "all" | (typeof ACTIVE_STATUSES)[number];
 
@@ -151,7 +153,8 @@ export function OrderBoard({
     return c;
   }, [orders]);
 
-  const bands = ACTIVE_STATUSES.map((s) => ({ status: s, items: visible.filter((o) => o.status === s) })).filter((b) => b.items.length > 0);
+  const lanes = ACTIVE_STATUSES.map((s) => ({ status: s, items: visible.filter((o) => o.status === s) })).filter((l) => filter === "all" || l.status === filter);
+  const hasMatches = visible.length > 0;
   const outsideId = q ? asOrderId(query) : null;
 
   const onChanged = (id: string, patch?: Partial<BoardOrderDTO>) => {
@@ -176,67 +179,6 @@ export function OrderBoard({
           </>
         }
       />
-
-      {/* Alert controls: three explicit, per-device choices; sound off is always visible. */}
-      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={tr("Alertes de nouvelle commande")}>
-        {alerts.sound === "off" ? (
-          <Btn variant="secondary" icon="volume_off" className={toggleBtn} onClick={alerts.enableSound}>
-            {tr("Activer le son")}
-          </Btn>
-        ) : alerts.sound === "blocked" ? (
-          <Btn variant="primary" icon="volume_up" className={cn(toggleBtn, "bg-secondary-container text-on-secondary-fixed hover:bg-secondary-fixed")} onClick={alerts.enableSound}>
-            {tr("Son bloqué : touchez pour réactiver")}
-          </Btn>
-        ) : (
-          <Btn variant="secondary" icon="volume_up" className={toggleBtn} aria-pressed onClick={alerts.disableSound}>
-            {tr("Son activé")}
-          </Btn>
-        )}
-        {alerts.notifPermission === "default" && (
-          <Btn variant="secondary" icon="notifications" className={toggleBtn} onClick={alerts.requestNotifications}>
-            {tr("Activer les notifications")}
-          </Btn>
-        )}
-        {alerts.notifPermission === "granted" && (
-          <span className="inline-flex min-h-12 items-center gap-1.5 px-2 text-label-md font-bold text-on-surface-variant">
-            <Icon name="notifications_active" size={18} className="text-primary" />
-            {tr("Notifications activées")}
-          </span>
-        )}
-        {alerts.notifPermission === "denied" && (
-          <span className="inline-flex min-h-12 items-center gap-1.5 px-2 text-label-md font-bold text-on-surface-variant" title={tr("Autorisez les notifications dans les réglages du navigateur pour ce site.")}>
-            <Icon name="notifications_off" size={18} />
-            {tr("Notifications bloquées par le navigateur")}
-          </span>
-        )}
-        {wakeLock.supported && (
-          <Btn
-            variant="secondary"
-            icon="brightness_high"
-            className={toggleBtn}
-            aria-pressed={wakeLock.held}
-            onClick={() => setWake(wakeWanted ? "off" : "on")}
-          >
-            {wakeLock.held ? tr("Écran toujours allumé") : tr("Garder l'écran allumé")}
-          </Btn>
-        )}
-        <span className="ms-auto inline-flex items-center gap-1.5 text-body-sm text-on-surface-variant" role="status" aria-live="polite">
-          {status === "live" && (
-            <>
-              <span className="size-2 rounded-full bg-primary-container" aria-hidden />
-              {tr("En direct")}
-              {sinceOk !== null && <span className="tabular" suppressHydrationWarning>{tr(" : mis à jour il y a {sinceOk} s", { sinceOk: sinceOk })}</span>}
-            </>
-          )}
-          {status === "loading" && "Chargement…"}
-          {status === "reconnecting" && (
-            <>
-              <Icon name="wifi_off" size={16} className="text-secondary" />
-              {tr("Reconnexion…")}
-            </>
-          )}
-        </span>
-      </div>
 
       {status === "reconnecting" && (
         <p role="status" className="mb-3 flex items-start gap-2 rounded-xl bg-secondary-container px-3.5 py-2.5 text-body-sm text-on-secondary-fixed">
@@ -277,8 +219,8 @@ export function OrderBoard({
         </div>
       ) : (
         <>
-          <div className="mb-3 flex flex-wrap items-center gap-2" role="search">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={tr("Filtrer par statut")}>
+          <div className="mb-3 grid gap-2" role="search">
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label={tr("Filtrer par statut")}>
               {([["all", "Toutes", orders.length], ...ACTIVE_STATUSES.map((s) => [s, ORDER_STATUS_SHORT[s], counts.get(s) ?? 0] as const)] as const).map(([value, label, n]) => (
                 <button
                   key={value}
@@ -286,7 +228,7 @@ export function OrderBoard({
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value as Filter)}
                   className={cn(
-                    "inline-flex min-h-(--adm-ctl-h) items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-label-lg font-bold touch-manipulation transition-colors",
+                    "inline-flex min-h-(--adm-ctl-h) shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-label-lg font-bold touch-manipulation transition-colors",
                     filter === value ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low",
                   )}
                 >
@@ -295,8 +237,14 @@ export function OrderBoard({
                 </button>
               ))}
             </div>
-            <SearchField value={query} onChange={setQuery} label={tr("Rechercher une commande")} placeholder={tr("N° de commande, nom ou téléphone")} className="sm:max-w-72" />
-            {canAssign && <CheckField label={tr("Sans livreur")} checked={noCourier} onChange={setNoCourier} />}
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchField value={query} onChange={setQuery} label={tr("Rechercher une commande")} placeholder={tr("N° de commande, nom ou téléphone")} className="min-w-56 sm:max-w-80" />
+              {canAssign && <CheckField label={tr("Sans livreur")} checked={noCourier} onChange={setNoCourier} />}
+              <div className="ms-auto flex items-center gap-1.5">
+                <LiveStatus status={status} sinceOk={sinceOk} />
+                <AlertControls alerts={alerts} wake={{ wakeLock, wanted: wakeWanted, set: setWake }} />
+              </div>
+            </div>
           </div>
 
           {orders.length === 0 ? (
@@ -312,7 +260,7 @@ export function OrderBoard({
                 ) : undefined
               }
             />
-          ) : bands.length === 0 ? (
+          ) : !hasMatches ? (
             <EmptyState
               icon="search_off"
               title={tr("Aucune commande ne correspond")}
@@ -338,14 +286,18 @@ export function OrderBoard({
               }
             />
           ) : (
-            <div className="grid gap-5">
-              {bands.map((b) => (
-                <section key={b.status} aria-label={`${tr(ORDER_STATUS_SHORT[b.status])} : ${b.items.length}`}>
-                  <h2 className="mb-2 flex items-center gap-2 text-label-lg font-bold text-on-surface">
+            <div className={cn("ops-lanes", filter === "all" && "ops-kanban")}>
+              {lanes.map((b) => (
+                <section key={b.status} data-empty={b.items.length === 0} aria-label={`${tr(ORDER_STATUS_SHORT[b.status])} : ${b.items.length}`} className="ops-lane">
+                  <h2 className="mb-2 flex items-center gap-2 px-1 text-label-lg font-bold text-on-surface">
+                    <Icon name={ORDER_STATUS_STYLE[b.status].icon} size={18} className="text-on-surface-variant" />
                     {tr(ORDER_STATUS_SHORT[b.status])}
-                    <span className="tabular rounded-full bg-surface-container-high px-2 text-label-md text-on-surface-variant">{b.items.length}</span>
+                    <span className={cn("tabular rounded-full px-2 text-label-md", b.status === "en_attente" && b.items.length > 0 ? "bg-secondary-container text-on-secondary-fixed" : "bg-surface-container-high text-on-surface-variant")}>{b.items.length}</span>
                   </h2>
-                  <div className={cn("ops-grid", b.status === "en_attente" && "ops-grid-wide")}>
+                  <div className="ops-lane-cards">
+                    {b.items.length === 0 && (
+                      <p className="rounded-xl border border-dashed border-outline-variant px-3 py-4 text-center text-body-sm text-on-surface-variant">{tr("Aucune commande")}</p>
+                    )}
                     {b.items.map((o) => (
                       <OrderCard
                         key={o.id}
