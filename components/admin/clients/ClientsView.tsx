@@ -10,7 +10,8 @@ import type { CustomerDetailDTO, CustomerListDTO, CustomerListItemDTO, CustomerS
 import { Avatar } from "@/components/admin/ui/Avatar";
 import { BtnAnchor, BtnLink } from "@/components/admin/ui/Btn";
 import { ContactActions } from "@/components/admin/ui/ContactActions";
-import { PageHeader, Stat, Toolbar } from "@/components/admin/ui/Layout";
+import { DirectoryIntro } from "@/components/admin/ui/DirectoryIntro";
+import { Stat, Toolbar } from "@/components/admin/ui/Layout";
 import { PageLinks } from "@/components/admin/ui/Pagination";
 import { UrlSearch } from "@/components/admin/ui/Search";
 import { SegmentedLinks } from "@/components/admin/ui/SegmentedControl";
@@ -65,10 +66,13 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
   const filtered = Boolean(q) || lapsedOnly;
 
   return (
-    <>
-      <PageHeader
+    <div className="adm-directory">
+      <DirectoryIntro
         title="Clients"
-        actions={
+        description="Retrouvez vos habitués, leurs commandes et les personnes à recontacter."
+        count={summary.total}
+        countLabel="clients"
+        action={
           canExport && (
             <BtnAnchor href="/api/admin/exports/customers.csv" download icon="download">
               {tr("Exporter les clients")}
@@ -77,8 +81,7 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
         }
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-outline-variant/50 bg-outline-variant/50 lg:grid-cols-5 *:bg-surface-container-lowest max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
-        <Stat label="Clients" value={summary.total} />
+      <div className="adm-directory-stats mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-outline-variant/50 bg-outline-variant/50 lg:grid-cols-4 *:bg-surface-container-lowest">
         <Stat label="Nouveaux (30 j)" value={summary.newCount} />
         <Stat label="Ont commandé (30 j)" value={summary.activeCount} />
         <Stat label="Panier moyen" value={summary.avgBasket === null ? "—" : fmt.price(summary.avgBasket)} />
@@ -154,7 +157,7 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
         <>
           <div className="items-start gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_24rem]">
             <div className="min-w-0">
-              <div className="max-xl:hidden overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
+              <div className="adm-directory-table max-xl:hidden overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
                 <table className="w-full text-start text-body-sm">
                   <caption className="sr-only">{tr("Clients")}</caption>
                   <thead className="bg-surface-container-low text-on-surface-variant">
@@ -199,7 +202,7 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
                 </table>
               </div>
 
-              <ul className="grid grid-cols-1 gap-2 xl:hidden" aria-label={tr("Clients")}>
+              <ul className="adm-directory-cards grid grid-cols-1 gap-2 xl:hidden" aria-label={tr("Clients")}>
                 {customers.map((c) => (
                   <li key={c.id} className="relative rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-3 transition-colors hover:bg-surface-container-low/70">
                     <Link href={`/admin/clients/${c.id}`} className="block rounded-md after:absolute after:inset-0 after:content-['']">
@@ -219,13 +222,13 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
               <PageLinks page={list.page} pageSize={list.pageSize} total={list.total} basePath="/admin/clients" params={{ q, sort: sort === "recent" ? undefined : sort, segment: lapsedOnly ? "lapsed" : undefined }} />
             </div>
 
-            <aside aria-label={tr("Fiche du client")} className="sticky top-4 max-xl:hidden max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-card xl:flex">
+            <aside aria-label={tr("Fiche du client")} className="adm-directory-panel sticky top-4 max-xl:hidden max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-card xl:flex">
               {selected ? <ClientPanel c={selected} canWrite={canWrite} canOrders={canOrders} closeHref={href({ id: null })} /> : <PanelIdle />}
             </aside>
           </div>
         </>
       )}
-    </>
+    </div>
   );
 }
 

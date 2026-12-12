@@ -12,8 +12,9 @@ import { Avatar } from "@/components/admin/ui/Avatar";
 import { Btn } from "@/components/admin/ui/Btn";
 import { ContactActions } from "@/components/admin/ui/ContactActions";
 import { Dialog } from "@/components/admin/ui/Dialog";
+import { DirectoryIntro } from "@/components/admin/ui/DirectoryIntro";
 import { FormError, InputField, SelectField } from "@/components/admin/ui/Fields";
-import { PageHeader, Stat } from "@/components/admin/ui/Layout";
+import { Stat } from "@/components/admin/ui/Layout";
 import { SegmentedControl } from "@/components/admin/ui/SegmentedControl";
 import { EmptyState } from "@/components/admin/ui/States";
 import { Badge } from "@/components/admin/ui/StatusBadge";
@@ -83,18 +84,20 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
   ];
 
   return (
-    <>
-      <PageHeader
+    <div className="adm-directory">
+      <DirectoryIntro
         title="Équipe"
-        actions={
-          <Btn variant="primary" icon="person_add" onClick={() => setInvite({ role: "courier" })}>
+        description="Gérez les accès, les rôles et les disponibilités de votre équipe."
+        count={active.length}
+        countLabel="membres actifs"
+        action={
+          <Btn variant="secondary" icon="person_add" onClick={() => setInvite({ role: "courier" })}>
             {tr("Ajouter un membre")}
           </Btn>
         }
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-outline-variant/50 bg-outline-variant/50 lg:grid-cols-5 *:bg-surface-container-lowest max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
-        <Stat label="Membres actifs" value={active.length} />
+      <div className="adm-directory-stats mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-outline-variant/50 bg-outline-variant/50 lg:grid-cols-4 *:bg-surface-container-lowest">
         <Stat label="Administrateurs" value={admins.length} />
         <Stat label="Livreurs" value={couriers.length} />
         <Stat label="En tournée" value={onRoad.length} note={couriers.length ? tr("sur {n} livreur(s)", { n: couriers.length }) : undefined} />
@@ -149,7 +152,7 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
                 />
               ) : (
                 <>
-                  <div className="max-xl:hidden overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
+                  <div className="adm-directory-table max-xl:hidden overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
                     <table className="w-full text-start text-body-sm">
                       <caption className="sr-only">{tr("Membres de l'équipe")}</caption>
                       <thead className="bg-surface-container-low text-on-surface-variant">
@@ -184,7 +187,7 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
                     </table>
                   </div>
 
-                  <ul className="grid grid-cols-1 gap-2 xl:hidden" aria-label={tr("Membres de l'équipe")}>
+                  <ul className="adm-directory-cards grid grid-cols-1 gap-2 xl:hidden" aria-label={tr("Membres de l'équipe")}>
                     {rows.map((s) => (
                       <li key={s.id} className="relative rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-3 transition-colors hover:bg-surface-container-low/70">
                         <button type="button" onClick={() => pick(s.id)} className="block w-full rounded-md text-start after:absolute after:inset-0 after:content-['']">
@@ -204,7 +207,7 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
             </div>
 
             {wide && (
-              <aside aria-label={tr("Fiche du membre")} className="sticky top-4 flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-card">
+              <aside aria-label={tr("Fiche du membre")} className="adm-directory-panel sticky top-4 flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-card">
                 {selected ? (
                   <>
                     <div className="flex items-start gap-3 px-4 pb-3 pt-4">
@@ -243,7 +246,7 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
       <Dialog open={invite !== null} onClose={() => setInvite(null)} title={tr("Ajouter un membre")}>
         {invite && <InviteForm initialRole={invite.role} onClose={() => setInvite(null)} />}
       </Dialog>
-    </>
+    </div>
   );
 }
 

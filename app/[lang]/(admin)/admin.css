@@ -12,6 +12,82 @@
   --adm-bottombar-h: 3.75rem;
   color-scheme: light;
 }
+
+/* People directories: one clear identity, then a compact working surface. */
+.adm-directory-intro {
+  position: relative;
+  display: flex;
+  min-height: 10.75rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  padding: clamp(1.25rem, 2vw, 2rem);
+}
+.adm-directory-intro::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -6.5rem;
+  inset-inline-end: 7rem;
+  width: 17rem;
+  aspect-ratio: 1;
+  border: 1px dotted color-mix(in srgb, var(--color-on-primary) 35%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.adm-directory-intro-copy,
+.adm-directory-intro-count {
+  position: relative;
+  z-index: 1;
+}
+.adm-directory-intro h1 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.adm-directory-intro p {
+  max-width: 36rem;
+  margin-top: .6rem;
+  color: color-mix(in srgb, var(--color-on-primary) 80%, transparent);
+  line-height: 1.5;
+}
+.adm-directory-intro-action { margin-top: 1.25rem; }
+.adm-directory-intro-action > * { min-height: 2.5rem; }
+.adm-directory-intro-count {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  line-height: 1;
+}
+.adm-directory-intro-count strong {
+  font-size: clamp(3.5rem, 7vw, 6rem);
+  font-weight: 600;
+  letter-spacing: -.075em;
+}
+.adm-directory-intro-count span {
+  margin-top: .35rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.adm-directory-stats > :first-child { box-shadow: inset 0 3px var(--color-primary-fixed-dim); }
+.adm-directory-table thead { border-bottom: 1px solid var(--color-outline-variant); }
+.adm-directory-table thead th { height: 3rem; }
+.adm-directory-table tbody tr { height: 3.75rem; }
+.adm-directory-table tbody tr:focus-within { background: var(--color-surface-container-low); }
+.adm-directory-table tbody tr > :first-child { padding-inline-start: 1rem; }
+.adm-directory-panel { border: 1px solid var(--color-outline-variant); box-shadow: none; }
+.adm-directory-panel > :first-child { border-bottom: 1px solid var(--color-outline-variant); }
+.adm-directory-cards > li { border-inline-start: 3px solid var(--color-primary-fixed-dim); }
+@media (max-width: 639px) {
+  .adm-directory-intro { min-height: 0; align-items: flex-start; flex-direction: column-reverse; gap: 1.25rem; }
+  .adm-directory-intro-count { justify-items: start; }
+  .adm-directory-intro-count strong { font-size: 3.5rem; }
+  .adm-directory-intro::after { inset-inline-end: -4rem; }
+}
 /* Collapsible sidebar (components/admin/shell/ShellFrame.tsx). `data-nav` is "full", "compact" or "auto"
    (compact between 1024 and 1279 px). Compact is expressed as variables so the rules are written once. */
 .adm-shell {
