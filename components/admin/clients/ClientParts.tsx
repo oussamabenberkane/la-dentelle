@@ -2,24 +2,33 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { saveCustomerNote } from "@/app/actions/admin/customers";
+import { logCustomerContact, removeCustomerContact, saveCustomerNote } from "@/app/actions/admin/customers";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
-import { CUSTOMER_NOTE_MAX, SEGMENT_STYLE } from "@/lib/contracts/customers";
+import { CONTACT_CHANNEL_LABEL, CONTACT_CHANNELS, CONTACT_NOTE_MAX, CUSTOMER_NOTE_MAX, SEGMENT_STYLE, type ContactChannel } from "@/lib/contracts/customers";
 import { formatPhone, formatTime, pluralize } from "@/lib/format";
 import { useFormat, useT } from "@/lib/i18n/client";
 import type { CustomerDetailDTO, CustomerListItemDTO } from "@/lib/server/account/admin-queries";
 import { Avatar } from "@/components/admin/ui/Avatar";
-import { Btn } from "@/components/admin/ui/Btn";
+import { Btn, IconBtn } from "@/components/admin/ui/Btn";
+import { ConfirmDialog } from "@/components/admin/ui/Dialog";
+import { SegmentedControl } from "@/components/admin/ui/SegmentedControl";
 import { ContactActions } from "@/components/admin/ui/ContactActions";
-import { TextAreaField } from "@/components/admin/ui/Fields";
+import { InputField, TextAreaField } from "@/components/admin/ui/Fields";
 import { Badge, StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { useAdminAction } from "@/components/admin/ui/use-admin-action";
 
 type Tr = ReturnType<typeof useT>;
 
-export function SegmentBadge({ segment, className }: { segment: CustomerListItemDTO["segment"]; className?: string }) {
+export function SegmentBadge({ segment, followedUp, className }: { segment: CustomerListItemDTO["segment"]; followedUp?: boolean; className?: string }) {
   const tr = useT();
+  if (segment === "lapsed" && followedUp) {
+    return (
+      <Badge tone="primary" icon="check_circle" className={className}>
+        {tr("Relancé")}
+      </Badge>
+    );
+  }
   const s = SEGMENT_STYLE[segment];
   return (
     <Badge tone={s.tone} icon={s.icon} className={className}>
@@ -59,7 +68,7 @@ export function Identity({ c, size = "md", ring, badge }: { c: CustomerListItemD
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="truncate font-bold text-on-surface">{fullName(c)}</span>
-          {badge && <SegmentBadge segment={c.segment} />}
+          {badge && <SegmentBadge segment={c.segment} followedUp={c.followedUp} />}
         </span>
         <span className="block truncate text-body-sm text-on-surface-variant">{c.email}</span>
       </span>
@@ -85,14 +94,16 @@ export function RecommendedAction({ c }: { c: CustomerListItemDTO }) {
     new: tr("Inscrit depuis {days} jours. Vérifiez que sa première commande s'est bien passée.", { days: c.memberDays }),
     never: tr("Inscrit depuis {days} jours, sans commande. Un message de bienvenue peut l'aider à passer la première.", { days: c.memberDays }),
   };
-  const s = SEGMENT_STYLE[c.segment];
+  const s = c.followedUp ? { ...SEGMENT_STYLE.lapsed, tone: "primary" as const, icon: "check_circle" } : SEGMENT_STYLE[c.segment];
   return (
     <section aria-label={tr("Action conseillée")} className={cn("rounded-lg p-3", ADVICE_BG[s.tone])}>
       <h3 className="flex items-center gap-1.5 text-label-lg font-bold text-on-surface">
         <Icon name={s.icon} size={18} />
         {tr("Action conseillée")}
       </h3>
-      <p className="mt-1 text-body-sm text-on-surface">{text[c.segment]}</p>
+      <p className="mt-1 text-body-sm text-on-surface">
+        {c.followedUp ? tr("Relancé il y a {days} j. Laissez-lui le temps de répondre avant de le recontacter.", { days: c.daysSinceContact ?? 0 }) : text[c.segment]}
+      </p>
       <ContactActions className="mt-2" name={fullName(c)} phone={c.phone} email={c.email} whatsappText={whatsappDraft(c)} />
     </section>
   );
@@ -310,3 +321,86 @@ export function NoteEditor({ userId, note, canWrite }: { userId: string; note: C
 }
 
 export const ordersLabel = (n: number) => pluralize(n, "commande", "commandes");
+
+
+/** Who reached out to this customer, when and how. Staff with `customers:write` can add and remove entries. */
+export function ContactLog({ userId, contacts, canWrite }: { userId: string; contacts: CustomerDetailDTO["contacts"]; canWrite: boolean }) {
+  const tr = useT();
+  const fmt = useFormat();
+  const add = useAdminAction();
+  const del = useAdminAction();
+  const [channel, setChannel] = useState<ContactChannel>("call");
+  const [note, setNote] = useState("");
+  const [removing, setRemoving] = useState<CustomerDetailDTO["contacts"][number] | null>(null);
+  const options = CONTACT_CHANNELS.map((c) => ({ value: c, label: CONTACT_CHANNEL_LABEL[c] }));
+
+  return (
+    <div className="space-y-3">
+      {canWrite && (
+        <form
+          noValidate
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void add.run(() => logCustomerContact({ userId, channel, note: note.trim() || null }), { done: "Contact enregistré", onSuccess: () => setNote("") });
+          }}
+        >
+          <SegmentedControl aria-label="Comment l'avez-vous contacté ?" value={channel} onChange={setChannel} options={options} className="w-full *:flex-1" />
+          <InputField
+            label={<span className="sr-only">{tr("Note (facultatif)")}</span>}
+            value={note}
+            maxLength={CONTACT_NOTE_MAX}
+            placeholder={tr("Note (facultatif) : rappellera ce week-end")}
+            onChange={(e) => {
+              setNote(e.target.value);
+              add.clear();
+            }}
+            error={add.fieldErrors.note ?? add.formError}
+          />
+          <div className="flex justify-end">
+            <Btn type="submit" size="sm" variant="primary" icon="check" loading={add.pending}>
+              {tr("Enregistrer le contact")}
+            </Btn>
+          </div>
+        </form>
+      )}
+
+      {contacts.length === 0 ? (
+        <p className="text-body-sm text-on-surface-variant">{tr("Aucun contact enregistré. Notez ici les appels et messages pour ne pas relancer deux fois.")}</p>
+      ) : (
+        <ul className="divide-y divide-outline-variant/40">
+          {contacts.map((c) => (
+            <li key={c.id} className="flex items-start justify-between gap-2 py-2 text-body-sm">
+              <div className="min-w-0">
+                <p className="font-bold text-on-surface">
+                  {tr(CONTACT_CHANNEL_LABEL[c.channel])}
+                  <span className="font-normal text-on-surface-variant">
+                    {", "}
+                    {fmt.date(c.at)}
+                    {c.by ? ` ${tr("par")} ${c.by}` : ""}
+                  </span>
+                </p>
+                {c.note && <p className="mt-0.5 break-words text-on-surface-variant">{c.note}</p>}
+              </div>
+              {canWrite && <IconBtn icon="delete" label={tr("Supprimer ce contact")} variant="danger" onClick={() => setRemoving(c)} />}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        title={removing ? tr("Supprimer le contact du {date} ?", { date: fmt.date(removing.at) }) : ""}
+        description={tr("L'entrée disparaît de l'historique. Le client peut réapparaître dans la liste à relancer.")}
+        confirmLabel={tr("Supprimer")}
+        pending={del.pending}
+        error={del.formError}
+        onConfirm={() => {
+          if (!removing) return;
+          void del.run(() => removeCustomerContact({ id: removing.id }), { done: "Contact supprimé", onSuccess: () => setRemoving(null) });
+        }}
+      />
+    </div>
+  );
+}

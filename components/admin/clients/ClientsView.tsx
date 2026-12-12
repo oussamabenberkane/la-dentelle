@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
-import { CUSTOMER_SORT_LABEL, CUSTOMER_SORTS, LAPSED_DAYS, LOYAL_ORDERS, NEW_DAYS, type CustomerSegment, type CustomerSort } from "@/lib/contracts/customers";
+import { CONTACT_COOLDOWN_DAYS, CUSTOMER_SORT_LABEL, CUSTOMER_SORTS, LAPSED_DAYS, LOYAL_ORDERS, NEW_DAYS, type CustomerSegment, type CustomerSort } from "@/lib/contracts/customers";
 import { formatPhone, pluralize } from "@/lib/format";
 import { useFormat, useT } from "@/lib/i18n/client";
 import type { CustomerDetailDTO, CustomerListDTO, CustomerListItemDTO, CustomerSummaryDTO } from "@/lib/server/account/admin-queries";
@@ -17,6 +17,7 @@ import { SegmentedLinks } from "@/components/admin/ui/SegmentedControl";
 import { EmptyState } from "@/components/admin/ui/States";
 import {
   AddressList,
+  ContactLog,
   Figures,
   fullName,
   Identity,
@@ -263,6 +264,7 @@ function PanelIdle() {
     { segment: "new", text: tr("Inscrit depuis moins de {n} jours.", { n: NEW_DAYS }) },
     { segment: "never", text: tr("Compte créé, aucune commande.") },
   ];
+  const followed = tr("Contacté depuis moins de {n} jours.", { n: CONTACT_COOLDOWN_DAYS });
   return (
     <div className="space-y-4 px-5 py-8">
       <span className="grid size-12 place-items-center rounded-full border-2 border-dotted border-outline-variant text-primary">
@@ -276,6 +278,10 @@ function PanelIdle() {
             <dd className="text-on-surface-variant">{l.text}</dd>
           </div>
         ))}
+        <div className="flex items-center gap-2">
+          <dt className="shrink-0"><SegmentBadge segment="lapsed" followedUp /></dt>
+          <dd className="text-on-surface-variant">{followed}</dd>
+        </div>
       </dl>
     </div>
   );
@@ -291,7 +297,7 @@ function ClientPanel({ c, canWrite, canOrders, closeHref }: { c: CustomerDetailD
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-headline-sm font-bold text-on-surface">{fullName(c)}</h2>
           <p className="mb-1 truncate text-body-sm text-on-surface-variant">{c.phone ? formatPhone(c.phone) : c.email}</p>
-          <SegmentBadge segment={c.segment} />
+          <SegmentBadge segment={c.segment} followedUp={c.followedUp} />
         </div>
         <Link href={closeHref} replace scroll={false} aria-label={tr("Fermer la fiche")} className="grid size-8 shrink-0 place-items-center rounded-lg text-on-surface-variant hover:bg-surface-container-high">
           <Icon name="close" size={20} />
@@ -301,6 +307,10 @@ function ClientPanel({ c, canWrite, canOrders, closeHref }: { c: CustomerDetailD
         <p className="text-body-sm text-on-surface-variant">{tr("Client depuis le {v0}.", { v0: fmt.date(c.memberSince) })}</p>
         <ContactActions name={fullName(c)} phone={c.phone} email={c.email} whatsappText={whatsappDraft(c)} />
         <RecommendedAction c={c} />
+        <section>
+          <SectionTitle>Suivi des contacts</SectionTitle>
+          <ContactLog key={`${c.id}:${c.contacts.length}`} userId={c.id} contacts={c.contacts} canWrite={canWrite} />
+        </section>
         <Figures c={c} />
         <section>
           <SectionTitle>Plats habituels</SectionTitle>

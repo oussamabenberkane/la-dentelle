@@ -1,9 +1,9 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { account, customerAddresses, customerNotes, orderLines, orders, staffMembers, user } from "@/db/schema";
+import { account, customerAddresses, customerContacts, customerNotes, orderLines, orders, staffMembers, user } from "@/db/schema";
 import type { AuthProvider } from "@/lib/contracts/account";
-import { CUSTOMER_SORTS, customerSegment, daysBetween, LAPSED_DAYS, NEW_DAYS, type CustomerSegment } from "@/lib/contracts/customers";
+import { CONTACT_COOLDOWN_DAYS, CUSTOMER_SORTS, customerSegment, daysBetween, LAPSED_DAYS, NEW_DAYS, type ContactChannel, type CustomerSegment } from "@/lib/contracts/customers";
 import type { OrderStatus } from "@/lib/contracts/enums";
 import { requireStaff } from "../auth/dal";
 import { getDb } from "../db";
@@ -43,6 +43,12 @@ export interface CustomerListItemDTO {
   /** Whole days since the last order, computed on the server. */
   daysSinceLastOrder: number | null;
   segment: CustomerSegment;
+  /** Last time staff reached out (call, WhatsApp, email), null if never. */
+  lastContactAt: number | null;
+  /** Whole days since the last contact, computed on the server. */
+  daysSinceContact: number | null;
+  /** Lapsed customer contacted within `CONTACT_COOLDOWN_DAYS`: shown as followed up, not counted as to chase. */
+  followedUp: boolean;
 }
 
 export interface CustomerListDTO {
@@ -72,6 +78,7 @@ export interface CustomerDetailDTO extends CustomerListItemDTO {
   recentOrders: { id: string; status: OrderStatus; total: number; createdAt: number }[];
   /** Most ordered dishes (units, delivered orders only). */
   usualDishes: { name: string; quantity: number }[];
+  contacts: { id: string; channel: ContactChannel; note: string | null; at: number; by: string | null }[];
   note: { body: string; updatedAt: number; updatedBy: string | null } | null;
 }
 
@@ -100,12 +107,32 @@ function aggregateSubquery() {
     .as("agg");
 }
 
+/** Latest staff contact per customer. */
+function contactSubquery() {
+  return getDb()
+    .select({
+      userId: customerContacts.userId,
+      lastContactAt: sql<Date | string | null>`max(${customerContacts.createdAt})`.as("last_contact_at"),
+    })
+    .from(customerContacts)
+    .groupBy(customerContacts.userId)
+    .as("contact");
+}
+
 type Agg = ReturnType<typeof aggregateSubquery>;
+type Contact = ReturnType<typeof contactSubquery>;
+
+/** SQL: lapsed (ordered, but not for `LAPSED_DAYS`) and not contacted within the cooldown. */
+function toChaseCondition(agg: Agg, contact: Contact, now: number): SQL {
+  const lapsed = new Date(now - LAPSED_DAYS * DAY).toISOString();
+  const cooled = new Date(now - CONTACT_COOLDOWN_DAYS * DAY).toISOString();
+  return sql`(${agg.lastOrderAt} < ${lapsed}::timestamptz and (${contact.lastContactAt} is null or ${contact.lastContactAt} < ${cooled}::timestamptz))`;
+}
 
 const ts = (v: Date | string | null | undefined) => (v ? new Date(v).getTime() : null);
 
 function toListItem(
-  r: { user: typeof user.$inferSelect; orderCount: number | null; deliveredCount: number | null; deliveredTotal: number | null; lastOrderAt: Date | string | null },
+  r: { user: typeof user.$inferSelect; orderCount: number | null; deliveredCount: number | null; deliveredTotal: number | null; lastOrderAt: Date | string | null; lastContactAt: Date | string | null },
   now: number,
 ): CustomerListItemDTO {
   const memberSince = r.user.createdAt.getTime();
@@ -113,6 +140,8 @@ function toListItem(
   const lastOrderAt = ts(r.lastOrderAt);
   const deliveredCount = r.deliveredCount ?? 0;
   const deliveredTotal = r.deliveredTotal ?? 0;
+  const segment = customerSegment({ orderCount, lastOrderAt, memberSince }, now);
+  const lastContactAt = ts(r.lastContactAt);
   return {
     id: r.user.id,
     ...split(r.user.name, r.user.firstName, r.user.lastName),
@@ -125,7 +154,10 @@ function toListItem(
     avgBasket: deliveredCount > 0 ? Math.round(deliveredTotal / deliveredCount) : null,
     lastOrderAt,
     daysSinceLastOrder: lastOrderAt === null ? null : daysBetween(lastOrderAt, now),
-    segment: customerSegment({ orderCount, lastOrderAt, memberSince }, now),
+    segment,
+    lastContactAt,
+    daysSinceContact: lastContactAt === null ? null : daysBetween(lastContactAt, now),
+    followedUp: segment === "lapsed" && lastContactAt !== null && daysBetween(lastContactAt, now) < CONTACT_COOLDOWN_DAYS,
   };
 }
 
@@ -154,12 +186,13 @@ function orderBy(sort: z.infer<typeof CustomerListQuerySchema>["sort"], agg: Agg
   }
 }
 
-const rowShape = (agg: Agg) => ({
+const rowShape = (agg: Agg, contact: Contact) => ({
   user,
   orderCount: agg.orderCount,
   deliveredCount: agg.deliveredCount,
   deliveredTotal: agg.deliveredTotal,
   lastOrderAt: agg.lastOrderAt,
+  lastContactAt: contact.lastContactAt,
 });
 
 export async function listCustomers(query: CustomerListQuery = {}): Promise<CustomerListDTO> {
@@ -168,20 +201,22 @@ export async function listCustomers(query: CustomerListQuery = {}): Promise<Cust
   const now = Date.now();
   const db = getDb();
   const agg = aggregateSubquery();
+  const contact = contactSubquery();
   const conds = searchConds(q.q);
-  if (q.lapsedOnly) conds.push(sql`${agg.lastOrderAt} < ${new Date(now - LAPSED_DAYS * DAY).toISOString()}::timestamptz`);
+  if (q.lapsedOnly) conds.push(toChaseCondition(agg, contact, now));
   const where = and(...conds);
 
   const [rows, [totalRow]] = await Promise.all([
     db
-      .select(rowShape(agg))
+      .select(rowShape(agg, contact))
       .from(user)
       .leftJoin(agg, eq(agg.userId, user.id))
+      .leftJoin(contact, eq(contact.userId, user.id))
       .where(where)
       .orderBy(...orderBy(q.sort, agg))
       .limit(q.pageSize)
       .offset((q.page - 1) * q.pageSize),
-    db.select({ n: count() }).from(user).leftJoin(agg, eq(agg.userId, user.id)).where(where),
+    db.select({ n: count() }).from(user).leftJoin(agg, eq(agg.userId, user.id)).leftJoin(contact, eq(contact.userId, user.id)).where(where),
   ]);
 
   return { customers: rows.map((r) => toListItem(r, now)), total: totalRow?.n ?? 0, page: q.page, pageSize: q.pageSize };
@@ -192,10 +227,12 @@ export async function listTopCustomers(limit = 3): Promise<CustomerListItemDTO[]
   await requireStaff("customers:read");
   const now = Date.now();
   const agg = aggregateSubquery();
+  const contact = contactSubquery();
   const rows = await getDb()
-    .select(rowShape(agg))
+    .select(rowShape(agg, contact))
     .from(user)
     .innerJoin(agg, eq(agg.userId, user.id))
+    .leftJoin(contact, eq(contact.userId, user.id))
     .where(and(isNull(user.deletedAt), sql`${agg.deliveredTotal} > 0`))
     .orderBy(sql`${agg.deliveredTotal} desc`, asc(user.createdAt))
     .limit(Math.min(Math.max(limit, 1), 10));
@@ -208,6 +245,7 @@ export async function getCustomerSummary(): Promise<CustomerSummaryDTO> {
   const db = getDb();
   const since = (days: number) => new Date(now - days * DAY);
   const agg = aggregateSubquery();
+  const contact = contactSubquery();
 
   const [[people], [active], [lapsed], [basket]] = await Promise.all([
     db
@@ -222,7 +260,8 @@ export async function getCustomerSummary(): Promise<CustomerSummaryDTO> {
       .select({ n: count() })
       .from(user)
       .innerJoin(agg, eq(agg.userId, user.id))
-      .where(and(isNull(user.deletedAt), sql`${agg.lastOrderAt} < ${since(LAPSED_DAYS).toISOString()}::timestamptz`)),
+      .leftJoin(contact, eq(contact.userId, user.id))
+      .where(and(isNull(user.deletedAt), toChaseCondition(agg, contact, now))),
     db
       .select({ avg: sql<number | null>`round(avg(${orders.total}))`.mapWith((v) => (v === null ? null : Number(v))) })
       .from(orders)
@@ -238,15 +277,17 @@ export async function getCustomerDetail(id: string): Promise<CustomerDetailDTO |
   const now = Date.now();
   const db = getDb();
   const agg = aggregateSubquery();
+  const contact = contactSubquery();
   const [row] = await db
-    .select({ ...rowShape(agg), firstOrderAt: agg.firstOrderAt })
+    .select({ ...rowShape(agg, contact), firstOrderAt: agg.firstOrderAt })
     .from(user)
     .leftJoin(agg, eq(agg.userId, user.id))
+    .leftJoin(contact, eq(contact.userId, user.id))
     .where(and(eq(user.id, id), isNull(user.deletedAt)))
     .limit(1);
   if (!row) return null;
 
-  const [addressRows, accountRows, recent, dishes, [note]] = await Promise.all([
+  const [addressRows, accountRows, recent, dishes, [note], contactRows] = await Promise.all([
     db
       .select({
         label: customerAddresses.label,
@@ -279,6 +320,13 @@ export async function getCustomerDetail(id: string): Promise<CustomerDetailDTO |
       .leftJoin(staffMembers, eq(staffMembers.id, customerNotes.updatedBy))
       .where(eq(customerNotes.userId, id))
       .limit(1),
+    db
+      .select({ id: customerContacts.id, channel: customerContacts.channel, note: customerContacts.note, at: customerContacts.createdAt, by: staffMembers.displayName })
+      .from(customerContacts)
+      .leftJoin(staffMembers, eq(staffMembers.id, customerContacts.contactedBy))
+      .where(eq(customerContacts.userId, id))
+      .orderBy(desc(customerContacts.createdAt))
+      .limit(10),
   ]);
 
   const known: readonly string[] = ["credential", "google"];
@@ -291,5 +339,6 @@ export async function getCustomerDetail(id: string): Promise<CustomerDetailDTO |
     recentOrders: recent.map((o) => ({ id: o.id, status: o.status, total: o.total, createdAt: o.createdAt.getTime() })),
     usualDishes: dishes,
     note: note ? { body: note.body, updatedAt: note.updatedAt.getTime(), updatedBy: note.by } : null,
+    contacts: contactRows.map((c) => ({ id: c.id, channel: c.channel as ContactChannel, note: c.note, at: c.at.getTime(), by: c.by })),
   };
 }

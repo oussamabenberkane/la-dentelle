@@ -12,6 +12,9 @@ export const LAPSED_DAYS = 45;
 /** Orders from which a customer counts as a regular. */
 export const LOYAL_ORDERS = 3;
 
+/** After a win-back contact, leave the customer alone for this many days before listing them again. */
+export const CONTACT_COOLDOWN_DAYS = 14;
+
 export const CUSTOMER_SEGMENTS = ["never", "lapsed", "loyal", "new", "active"] as const;
 export type CustomerSegment = (typeof CUSTOMER_SEGMENTS)[number];
 
@@ -68,3 +71,25 @@ export const SaveCustomerNoteInputSchema = z.object({
   body: z.string().trim().max(CUSTOMER_NOTE_MAX, `500 caractères au maximum.`),
 });
 export type SaveCustomerNoteInput = z.input<typeof SaveCustomerNoteInputSchema>;
+
+// ------------------------------------------------------------------ Contact log (customers:write)
+
+export const CONTACT_CHANNELS = ["call", "whatsapp", "email"] as const;
+export type ContactChannel = (typeof CONTACT_CHANNELS)[number];
+export const CONTACT_CHANNEL_LABEL: Record<ContactChannel, string> = { call: "Appel", whatsapp: "WhatsApp", email: "Email" };
+export const CONTACT_NOTE_MAX = 200;
+
+export const LogCustomerContactInputSchema = z.object({
+  userId: z.string().trim().min(1).max(64),
+  channel: z.enum(CONTACT_CHANNELS),
+  note: z
+    .string()
+    .trim()
+    .max(CONTACT_NOTE_MAX, "200 caractères au maximum.")
+    .nullish()
+    .transform((v) => v || null),
+});
+export type LogCustomerContactInput = z.input<typeof LogCustomerContactInputSchema>;
+
+export const RemoveCustomerContactInputSchema = z.object({ id: z.uuid() });
+export type RemoveCustomerContactInput = z.input<typeof RemoveCustomerContactInputSchema>;
