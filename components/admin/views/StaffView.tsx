@@ -131,7 +131,7 @@ export function StaffView({ staff, currentId }: { staff: StaffMemberDTO[]; curre
         />
       ) : (
         <>
-          <div className="mb-3 max-w-full">
+          <div className="mb-3 overflow-x-auto adm-noscrollbar">
             <SegmentedControl aria-label="Filtrer l'équipe" value={filter} onChange={setFilter} options={filters} />
           </div>
 

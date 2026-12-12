@@ -34,7 +34,7 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, classNam
     refs.current[id]?.focus();
   };
   return (
-    <div role="tablist" aria-label={tr(label)} className={cn("mb-5 flex max-w-full flex-wrap gap-1 rounded-2xl bg-surface-container-high p-1 sm:inline-flex", className)}>
+    <div role="tablist" aria-label={tr(label)} className={cn("mb-5 flex max-w-full gap-1 overflow-x-auto adm-noscrollbar rounded-2xl bg-surface-container-high p-1 sm:inline-flex", className)}>
       {tabs.map((t, i) => {
         const on = value === t.id;
         return (

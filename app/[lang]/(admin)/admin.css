@@ -619,3 +619,12 @@ dialog.adm-dialog[open]::backdrop {
 .adm-directory-table tbody tr > :first-child {
   padding-inline-start: 1rem;
 }
+
+/* Horizontal scrollers stay scrollable (touch, wheel, keys) but never show a scrollbar. */
+.adm-noscrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.adm-noscrollbar::-webkit-scrollbar {
+  display: none;
+}

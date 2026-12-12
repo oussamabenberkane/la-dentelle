@@ -133,7 +133,7 @@ export function ClientsView({ list, summary, top, selected, q, sort, lapsedOnly,
             <span className="sr-only">{tr("Retirer le filtre")}</span>
           </Link>
         )}
-        <div className="ms-auto max-w-full min-w-0">
+        <div className="ms-auto max-w-full min-w-0 overflow-x-auto adm-noscrollbar">
           <SegmentedLinks aria-label="Trier par" options={sortOptions} activeValue={sort} />
         </div>
       </Toolbar>

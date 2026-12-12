@@ -103,7 +103,7 @@ function Chip({ on, onClick, count, children, icon, tone }: { on: boolean; onCli
 
 function ChipRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 flex-wrap items-center gap-2">
+    <div role="group" aria-label={label} className="-mx-3 flex min-w-0 items-center gap-2 overflow-x-auto adm-noscrollbar px-3 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
       {children}
     </div>
   );
