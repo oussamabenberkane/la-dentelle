@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/lib/i18n/client";
-import { LocaleSwitch } from "@/components/layout/LocaleSwitch";
+import { LangPill } from "@/components/admin/ui/LangPill";
 import { usePath } from "@/lib/i18n/use-path";
 import Image from "next/image";
 import Link from "next/link";
@@ -249,8 +249,8 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
           <div className="flex-1">
             <NavList items={items} pathname={pathname} />
           </div>
-          <div className="adm-item flex">
-            <LocaleSwitch />
+          <div>
+            <LangPill />
           </div>
           <UserBlock viewer={viewer} onSignOut={signOut} />
         </div>
@@ -290,7 +290,7 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
             <div className="flex-1">
               <NavList items={items} pathname={pathname} onNavigate={() => setDrawerOpen(false)} />
             </div>
-            <LocaleSwitch className="self-start" />
+            <LangPill />
             <UserBlock viewer={viewer} onSignOut={signOut} />
           </div>
         )}
