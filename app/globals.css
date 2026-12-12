@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --home-green-deep: #214d40;
-  /* Rich emerald that deepens toward the footer, with a soft light at the top-left. */
+  --home-green-deep: #2f5249;
+  /* Lighter teal (matches the hero's right side) that deepens gently toward the footer. */
   --home-green-surface:
-    radial-gradient(ellipse 75% 40% at 15% 0%, rgb(64 142 112 / 0.45), transparent 70%),
-    linear-gradient(180deg, #2f6a58 0%, #285c4c 45%, #214d40 100%);
+    radial-gradient(ellipse 75% 40% at 15% 0%, rgb(110 170 148 / 0.4), transparent 70%),
+    linear-gradient(180deg, #4a8070 0%, #437868 45%, #3d695f 100%);
 }
 
 .home-surface {
