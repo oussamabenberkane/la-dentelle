@@ -15,7 +15,22 @@ const BAR: Record<Urgency, string> = {
 };
 
 /** Age with an icon and, when late, a word: urgency is never colour alone. Read at 1 m, so it is large. */
-export function AgeChip({ order, now, urgency, large, quiet }: { order: BoardOrderDTO; now: number; urgency: Urgency; large?: boolean; quiet?: boolean }) {
+export function AgeChip({
+  order,
+  now,
+  urgency,
+  large,
+  quiet,
+  fluid,
+}: {
+  order: BoardOrderDTO;
+  now: number;
+  urgency: Urgency;
+  large?: boolean;
+  quiet?: boolean;
+  /** One line (age + word) on phones, the large two-line chip from `md` up (tablet read at arm's length). */
+  fluid?: boolean;
+}) {
   const tr = useT();
   const tone =
     urgency === "urgent"
@@ -24,6 +39,24 @@ export function AgeChip({ order, now, urgency, large, quiet }: { order: BoardOrd
         ? "bg-secondary-container text-on-secondary-fixed"
         : "bg-transparent text-on-surface";
   const word = urgency === "urgent" ? tr("En retard") : urgency === "attention" ? tr("Attention") : null;
+  if (fluid) {
+    return (
+      <span
+        className={cn(
+          "inline-flex min-h-7 items-center justify-center gap-x-1.5 whitespace-nowrap rounded-full font-bold tabular md:min-h-9 md:flex-col md:items-end md:gap-0 md:rounded-2xl md:px-2.5 md:py-0.5",
+          urgency === "normal" ? "px-0" : "px-2.5",
+          tone,
+        )}
+        title={ageLabel(order.createdAt, now)}
+      >
+        <span className="inline-flex items-center gap-1 text-label-lg md:text-body-lg">
+          <Icon name={urgency === "urgent" ? "error" : "timer"} size={18} />
+          <span suppressHydrationWarning>{formatAge(order.createdAt, now)}</span>
+        </span>
+        {word && <span className="text-label-md leading-tight">{word}</span>}
+      </span>
+    );
+  }
   return (
     <span
       className={cn("inline-flex flex-col items-end whitespace-nowrap font-bold tabular", quiet ? "min-h-7 justify-center rounded-full px-2.5" : large ? "min-h-9 justify-center rounded-2xl px-2.5 py-0.5" : "min-h-7 justify-center rounded-full px-2", tone)}
@@ -112,20 +145,20 @@ export function OrderListItem({ order, now, alerting, onOpen }: { order: BoardOr
         data-order={order.id}
         aria-haspopup="dialog"
         onClick={() => onOpen(order.id)}
-        className="relative flex min-h-18 w-full items-center justify-between gap-3 overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest py-2.5 pe-3.5 ps-4 text-start touch-manipulation hover:bg-surface-container-low"
+        className="relative grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest py-2.5 pe-3 ps-4 text-start touch-manipulation hover:bg-surface-container-low active:bg-surface-container-low"
       >
         <span aria-hidden className={cn("absolute inset-y-0 start-0 w-1", BAR[urgency])} />
-        <span className="min-w-0">
-          <span className="tabular block text-body-lg font-bold text-on-surface">{order.id}</span>
-          <span className="block truncate text-body-md text-on-surface">{order.customerName}</span>
-          <span className="tabular block whitespace-nowrap text-body-sm text-on-surface-variant">
+        <span className="tabular whitespace-nowrap text-body-lg font-bold text-on-surface">{order.id}</span>
+        <span className="justify-self-end">
+          <AgeChip order={order} now={now} urgency={urgency} fluid />
+        </span>
+        <span className="truncate text-body-md text-on-surface">{order.customerName}</span>
+        <span className="flex items-center justify-self-end gap-2.5">
+          <span className="tabular whitespace-nowrap text-body-md font-bold text-on-surface">
             {fmt.price(order.total)}
             <span className="sr-only">{" "}{tr("Espèces")}</span>
           </span>
-        </span>
-        <span className="flex shrink-0 flex-col items-end gap-1.5">
-          <AgeChip order={order} now={now} urgency={urgency} large />
-          <StatusBadge status={order.status} className="min-h-7 px-2.5 text-label-lg" />
+          <StatusBadge status={order.status} className="min-h-7 px-2.5 text-label-md sm:text-label-lg" />
         </span>
       </button>
     </li>

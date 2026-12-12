@@ -7,7 +7,7 @@ import { setOrderingPaused } from "@/app/actions/admin/settings";
 import { Icon } from "@/components/ui/Icon";
 import { Btn, BtnLink } from "@/components/admin/ui/Btn";
 import { Dialog } from "@/components/admin/ui/Dialog";
-import { CheckField, FormError, InputField } from "@/components/admin/ui/Fields";
+import { FormError, InputField } from "@/components/admin/ui/Fields";
 import { SearchField } from "@/components/admin/ui/Search";
 import { EmptyState, ErrorState, Skeleton } from "@/components/admin/ui/States";
 import { Select } from "@/components/ui/Select";
@@ -65,7 +65,7 @@ function PauseSwitch({ paused: initial }: { paused: boolean }) {
             setOpen(true);
           }
         }}
-        className="min-w-52 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-3 py-1 shadow-card"
+        className="min-w-0 flex-1 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-3 py-1 shadow-card sm:min-w-52 sm:flex-none"
       />
       <Dialog
         open={open}
@@ -290,16 +290,26 @@ export function OrderBoard({
 
   return (
     <div>
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <h1 className="text-headline-md font-bold text-on-surface">{tr("Commandes")}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          {pause && <PauseSwitch paused={pause.paused} />}
-          {viewer.permissions.includes("catalogue:availability") && (
-            <BtnLink href="/admin/carte" variant="secondary" icon="no_meals" className={toggleBtn}>
-              {tr("Plats épuisés")}
-            </BtnLink>
-          )}
-        </div>
+      {/* Phone: the title shares its row with the live dot and alert icons, the pause switch gets the full row below.
+          From `sm` up everything sits on one wrapping row. */}
+      <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-3 sm:mb-5">
+        <h1 className="me-auto text-headline-sm font-bold text-on-surface sm:text-headline-md">{tr("Commandes")}</h1>
+        {status !== "expired" && (
+          <div className="flex items-center gap-1">
+            <LiveStatus status={status} sinceOk={sinceOk} />
+            <AlertControls alerts={alerts} wake={{ wakeLock, wanted: wakeWanted, set: setWake }} />
+          </div>
+        )}
+        {(pause || viewer.permissions.includes("catalogue:availability")) && (
+          <div className="flex w-full items-stretch gap-2 sm:w-auto">
+            {pause && <PauseSwitch paused={pause.paused} />}
+            {viewer.permissions.includes("catalogue:availability") && (
+              <BtnLink href="/admin/carte" variant="secondary" icon="no_meals" title={tr("Plats épuisés")} className={cn(toggleBtn, "min-w-12 px-0 sm:px-3.5")}>
+                <span className="sr-only sm:not-sr-only">{tr("Plats épuisés")}</span>
+              </BtnLink>
+            )}
+          </div>
+        )}
       </header>
 
       {status === "reconnecting" && (
@@ -340,8 +350,8 @@ export function OrderBoard({
         </div>
       ) : (
         <>
-          <div className="mb-4 grid gap-3" role="search">
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5 pt-0.5 [scrollbar-width:none]" role="group" aria-label={tr("Filtrer par statut")}>
+          <div className="mb-3 grid gap-2.5 sm:mb-4 sm:gap-3" role="search">
+            <div className="-mx-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 pt-0.5 [scrollbar-width:none] sm:-mx-1 sm:px-1" role="group" aria-label={tr("Filtrer par statut")}>
               {([["all", "Toutes", orders.length], ...ACTIVE_STATUSES.map((s) => [s, ORDER_STATUS_SHORT[s], counts.get(s) ?? 0] as const)] as const).map(([value, label, n]) => (
                 <button
                   key={value}
@@ -349,7 +359,7 @@ export function OrderBoard({
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value as Filter)}
                   className={cn(
-                    "inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border py-1 ps-4 pe-1.5 text-body-md font-bold touch-manipulation transition-colors pointer-coarse:min-h-11",
+                    "inline-flex min-h-10 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full border py-1 ps-4 pe-1.5 text-body-md font-bold touch-manipulation transition-colors pointer-coarse:min-h-11",
                     filter === value ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant/30 bg-surface-container-lowest text-on-surface shadow-card hover:bg-surface-container-low",
                   )}
                 >
@@ -357,9 +367,26 @@ export function OrderBoard({
                   <span className={cn("tabular grid min-w-7 place-items-center rounded-full px-1.5 py-0.5 text-label-md", filter === value ? "bg-on-primary/20" : "bg-surface-container-high text-on-surface-variant")}>{n}</span>
                 </button>
               ))}
+              {canAssign && (
+                <>
+                  <span aria-hidden className="my-2 w-px shrink-0 bg-outline-variant" />
+                  <button
+                    type="button"
+                    aria-pressed={noCourier}
+                    onClick={() => setNoCourier((v) => !v)}
+                    className={cn(
+                      "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1 text-body-md font-bold touch-manipulation transition-colors pointer-coarse:min-h-11",
+                      noCourier ? "border-primary-container bg-primary-container text-on-primary" : "border-outline-variant/30 bg-surface-container-lowest text-on-surface shadow-card hover:bg-surface-container-low",
+                    )}
+                  >
+                    {noCourier && <Icon name="check" size={18} />}
+                    {tr("Sans livreur")}
+                  </button>
+                </>
+              )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <SearchField value={query} onChange={setQuery} label={tr("Rechercher une commande")} placeholder={tr("Rechercher une commande…")} className="min-w-56 sm:max-w-80" />
+            <div className="flex items-center gap-2">
+              <SearchField value={query} onChange={setQuery} label={tr("Rechercher une commande")} placeholder={tr("Numéro ou client")} className="min-w-0! sm:max-w-80" />
               <Select
                 aria-label={tr("Trier les commandes")}
                 value={sort}
@@ -368,13 +395,8 @@ export function OrderBoard({
                   { value: "recentes", label: tr("Plus récentes") },
                   { value: "anciennes", label: tr("Plus anciennes") },
                 ]}
-                className="w-44"
+                className="w-38 shrink-0 sm:w-44"
               />
-              {canAssign && <CheckField label={tr("Sans livreur")} checked={noCourier} onChange={setNoCourier} />}
-              <div className="ms-auto flex items-center gap-1">
-                <LiveStatus status={status} sinceOk={sinceOk} />
-                <AlertControls alerts={alerts} wake={{ wakeLock, wanted: wakeWanted, set: setWake }} />
-              </div>
             </div>
           </div>
 

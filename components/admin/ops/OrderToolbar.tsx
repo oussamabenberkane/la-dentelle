@@ -72,7 +72,7 @@ export function LiveStatus({ status, sinceOk }: { status: ReturnType<typeof useO
       {status === "live" && (
         <>
           <span className="size-2 rounded-full bg-primary-container" aria-hidden />
-          {tr("En direct")}
+          <span className="sr-only sm:not-sr-only">{tr("En direct")}</span>
           {sinceOk !== null && (
             <span className="tabular hidden font-normal sm:inline" suppressHydrationWarning>
               {tr(" : mis à jour il y a {sinceOk} s", { sinceOk })}
