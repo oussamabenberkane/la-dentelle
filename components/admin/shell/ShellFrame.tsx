@@ -210,10 +210,10 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
     <>
       {/* Desktop and landscape tablet */}
       <div className="adm-shell" data-nav={pref}>
-      <aside id="adm-sidebar" className="fixed inset-y-0 start-0 z-30 w-(--adm-sidebar-w) bg-primary max-lg:hidden">
+      <aside id="adm-sidebar" className="adm-sidebar fixed inset-y-0 start-0 z-30 w-(--adm-sidebar-w) bg-primary max-lg:hidden">
         <div className="adm-scroll flex h-full flex-col gap-4 px-3 py-4">
-          <div className="flex flex-wrap items-center gap-1">
-            <Link href="/admin" aria-label={tr("La Dentelle, tableau de bord")} className="adm-item flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-0.5">
+          <div className="adm-sidebar-head relative flex min-h-9 items-center">
+            <Link href="/admin" aria-label={tr("La Dentelle, tableau de bord")} className="adm-brand absolute inset-y-0 start-0 end-11 flex min-w-0 items-center gap-2.5 rounded-lg py-0.5">
               <BrandMark />
               <span className="adm-full-block min-w-0 leading-tight">
                 <span className="block truncate text-label-lg font-bold text-on-primary">{tr("La Dentelle")}</span>
@@ -227,7 +227,7 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
               aria-expanded={!compact}
               aria-controls="adm-sidebar"
               aria-keyshortcuts="["
-              className="adm-has-tip relative grid size-9 shrink-0 place-items-center rounded-lg text-inverse-primary transition-colors hover:bg-primary-container/40 hover:text-on-primary"
+              className="adm-has-tip relative grid size-9 shrink-0 place-items-center rounded-lg text-inverse-primary transition-colors hover:bg-primary-container/40 hover:text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
             >
               <Icon name="left_panel_close" size={22} className="adm-full-flex adm-mirror" />
               <Icon name="left_panel_open" size={22} className="adm-rail-flex adm-mirror" />
@@ -297,7 +297,7 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
       </dialog>
 
       <div className="adm-shell" data-nav={pref}>
-        <div className="flex min-w-0 flex-1 flex-col lg:ps-(--adm-sidebar-w)">
+        <div className="adm-main-shell flex min-w-0 flex-1 flex-col lg:ps-(--adm-sidebar-w)">
           <main id="contenu" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-5 pb-[calc(var(--adm-bottombar-h)+1.5rem)] outline-none md:px-6 md:pb-10">
             {children}
           </main>

@@ -19,6 +19,11 @@
 }
 .adm-shell[data-nav="compact"] {
   --adm-sidebar-w: 4.5rem;
+  --adm-head-justify: center;
+  --adm-brand-opacity: 0;
+  --adm-brand-offset: 6px;
+  --adm-brand-visibility: hidden;
+  --adm-brand-delay: 0ms;
   --adm-f: none;
   --adm-r: flex;
   --adm-ovf: visible;
@@ -29,13 +34,35 @@
 @media (min-width: 1024px) and (max-width: 1279px) {
   .adm-shell[data-nav="auto"] {
     --adm-sidebar-w: 4.5rem;
+    --adm-head-justify: center;
+    --adm-brand-opacity: 0;
+    --adm-brand-offset: 6px;
+    --adm-brand-visibility: hidden;
+    --adm-brand-delay: 0ms;
     --adm-f: none;
     --adm-r: flex;
     --adm-ovf: visible;
-      --adm-just: center;
+    --adm-just: center;
     --adm-px: 0px;
     --adm-tipd: block;
   }
+}
+.adm-sidebar {
+  transition: width 260ms var(--ease-out);
+}
+.adm-main-shell {
+  transition: padding-inline-start 260ms var(--ease-out);
+}
+.adm-sidebar-head {
+  justify-content: var(--adm-head-justify, flex-end);
+}
+.adm-brand {
+  opacity: var(--adm-brand-opacity, 1);
+  visibility: var(--adm-brand-visibility, visible);
+  transform: translateY(var(--adm-brand-offset, 0px));
+  transition: opacity 180ms var(--ease-out) var(--adm-brand-delay, 90ms),
+    transform 260ms var(--ease-out) var(--adm-brand-delay, 90ms),
+    visibility 0s linear var(--adm-brand-delay, 90ms);
 }
 .adm-full-block {
   display: var(--adm-f, block);
