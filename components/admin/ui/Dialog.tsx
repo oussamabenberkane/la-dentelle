@@ -87,7 +87,7 @@ export function Dialog({
             <IconBtn icon="close" label={tr("Fermer")} onClick={requestClose} disabled={busy} />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant/50 px-5 py-3 pb-safe">{footer}</div>}
+          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant/50 px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">{footer}</div>}
         </div>
       )}
     </dialog>

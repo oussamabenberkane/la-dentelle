@@ -34,6 +34,7 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
   const action = useAdminAction();
   const info = describe(status);
   const paused = status.state === "paused";
+  const canManagePause = canPause && status.state !== "closed";
 
   const submit = (nextPaused: boolean) =>
     action.run(() => setOrderingPaused({ paused: nextPaused, message: nextPaused ? message.trim() || null : null }), {
@@ -43,7 +44,7 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
 
   const openDialog = () => {
     action.clear();
-    setMessage(paused ? "" : "");
+    setMessage("");
     setOpen(true);
   };
 
@@ -95,18 +96,18 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
       <>
         <button
           type="button"
-          onClick={canPause ? openDialog : undefined}
-          disabled={!canPause}
+          onClick={canManagePause ? openDialog : undefined}
+          disabled={!canManagePause}
           className={cn(
             "inline-flex min-h-(--adm-ctl-h-sm) max-w-full items-center gap-1.5 rounded-full border px-2.5 text-label-md font-bold",
             paused ? "border-secondary bg-secondary-container text-on-secondary-fixed" : "border-outline-variant bg-surface-container-lowest text-on-surface",
           )}
-          aria-label={canPause ? tr("{title}. Gérer la pause des commandes", { title: info.title }) : info.title}
+          aria-label={canManagePause ? tr("{title}. Gérer la pause des commandes", { title: info.title }) : tr(info.title)}
         >
           <Icon name={info.icon} size={16} className={paused ? "" : "text-primary"} />
           <span className="truncate">{tr(info.title)}</span>
         </button>
-        {canPause && dialog}
+        {canManagePause && dialog}
       </>
     );
   }
@@ -120,12 +121,12 @@ export function ServiceStrip({ status, canPause, variant }: { status: OrderingSt
           {info.detail && <p className="text-body-sm text-on-primary-container">{tr(info.detail)}</p>}
         </div>
       </div>
-      {canPause && (
+      {canManagePause && (
         <Btn size="sm" variant="secondary" icon={paused ? "play_arrow" : "pause"} onClick={openDialog} className="mt-2.5 w-full">
           {paused ? tr("Reprendre les commandes") : tr("Mettre en pause")}
         </Btn>
       )}
-      {canPause && dialog}
+      {canManagePause && dialog}
     </div>
   );
 }
