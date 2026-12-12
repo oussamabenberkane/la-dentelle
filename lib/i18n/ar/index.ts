@@ -1239,6 +1239,8 @@ export const ar: Dictionary = {
   "Écrire au restaurant sur WhatsApp": "مراسلة المطعم على واتساب",
   "Toute la carte": "القائمة كاملة",
   "Rubriques de la carte": "أقسام القائمة",
+  "Plats précédents": "الأطباق السابقة",
+  "Plats suivants": "الأطباق التالية",
   "Boissons": "المشروبات",
   "épuisé": "نفد",
   "Citronnade traditionnelle, thé à la menthe douce et boissons du terroir, préparés à la commande pour accompagner votre table.": "عصير الليمون التقليدي وشاي النعناع الخفيف ومشروبات المنطقة، تحضّر عند الطلب لترافق مائدتكم.",

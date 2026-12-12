@@ -8,9 +8,8 @@ import { getStorefrontSettings } from "@/lib/server/settings/queries";
 import { localizeCatalogue, localizeHome } from "@/lib/storefront/localize";
 import { homeSectionMenuHref } from "@/lib/storefront/home-section-link";
 import { Icon } from "@/components/ui/Icon";
-import { FeatureCard } from "@/components/product/ProductCard";
 import { HomeHero } from "@/components/home/HomeHero";
-import { CategoryBar } from "@/components/home/CategoryBar";
+import { ProductCarousel } from "@/components/home/ProductCarousel";
 import { DrinksBanner } from "@/components/home/DrinksBanner";
 import { MobileHome } from "@/components/home/MobileHome";
 import { PageTransition } from "@/components/layout/PageTransition";
@@ -38,16 +37,15 @@ async function DesktopHome({ content, catalogue }: { content: HomeContentDTO; ca
           </p>
         </div>
       )}
-      <CategoryBar
-        items={[
-          ...sections.map((s) => ({ id: s.key, label: s.kicker.label, icon: s.meta?.icon })),
-          ...(drinks.length ? [{ id: "boissons", label: drinkCategory?.name ?? t("Boissons"), icon: drinkCategory?.icon }] : []),
-        ]}
-      />
-      <div id="tous" className="mx-auto max-w-7xl scroll-mt-40 space-y-20 px-6 pb-24 pt-12 lg:px-8">
+      <div id="carte" className="mx-auto max-w-7xl scroll-mt-8 space-y-20 px-6 pb-24 pt-14 lg:px-8">
         {sections.map((s, si) => (
-          <section key={s.key} id={s.key} aria-labelledby={`${s.key}-title`} className="scroll-mt-40">
-            <div className="mb-7 flex items-end justify-between gap-8 border-b border-outline-variant/60 pb-5">
+          <section key={s.key} id={s.key} aria-labelledby={`${s.key}-title`} className="scroll-mt-8">
+            <ProductCarousel
+              label={s.title}
+              priority={si === 0}
+              products={s.products}
+              header={
+              <div className="flex min-w-0 flex-1 items-end justify-between gap-8">
               <div className="max-w-2xl">
                 <h2 id={`${s.key}-title`} className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-on-surface text-balance">
                   {s.title}
@@ -68,12 +66,9 @@ async function DesktopHome({ content, catalogue }: { content: HomeContentDTO; ca
                 ) : (
                   <span className="shrink-0 pb-1 text-body-sm text-on-surface-variant">{s.aside.text}</span>
                 ))}
-            </div>
-            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-              {s.products.map((p, i) => (
-                <FeatureCard key={p.slug} product={p} priority={si === 0 && i < 2} />
-              ))}
-            </div>
+              </div>
+              }
+            />
           </section>
         ))}
         <DrinksBanner title={drinkCategory?.name ?? t("Boissons")} drinks={drinks} />

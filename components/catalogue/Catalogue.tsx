@@ -88,7 +88,7 @@ export function Catalogue({ catalogue }: { catalogue: CatalogueDTO }) {
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-24 md:px-6">
-      <div className="sticky top-16 z-30 -mx-4 bg-surface/95 px-4 py-3 backdrop-blur-xl md:top-[72px] md:-mx-6 md:px-6">
+      <div className="sticky top-0 z-30 -mx-4 bg-surface/95 px-4 py-3 backdrop-blur-xl md:-mx-6 md:px-6">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1 md:max-w-md">
             <Icon name="search" size={20} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-outline" />
