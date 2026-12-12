@@ -6,6 +6,7 @@ import { refresh, updateTag } from "next/cache";
 import {
   account,
   customerAddresses,
+  customerContacts,
   customerNotes,
   orderEvents,
   orders,
@@ -308,7 +309,7 @@ async function clearAuthCookies() {
 /**
  * Deletes the signed-in customer's account after a typed confirmation (`SUPPRIMER`).
  * Orders are kept for accounting with their totals but lose every personal field; addresses,
- * staff notes, sessions and sign-in methods are deleted; the user row becomes an anonymous tombstone
+ * staff notes and contact log, sessions and sign-in methods are deleted; the user row becomes an anonymous tombstone
  * (`deleted_at` set, unusable email, no phone) so its email and phone can be reused.
  * Staff members cannot delete their account here (their allowlist row is managed by an admin).
  */
@@ -343,8 +344,9 @@ export async function deleteMyAccount(confirmation: string): Promise<ActionResul
         .where(eq(orders.userId, uid));
       await tx.update(orderEvents).set({ actorUserId: null }).where(eq(orderEvents.actorUserId, uid));
       await tx.delete(customerAddresses).where(eq(customerAddresses.userId, uid));
-      // The staff-only note about this customer is personal data: gone with the account.
+      // The staff-only note and contact log about this customer are personal data: gone with the account.
       await tx.delete(customerNotes).where(eq(customerNotes.userId, uid));
+      await tx.delete(customerContacts).where(eq(customerContacts.userId, uid));
       await tx.delete(session).where(eq(session.userId, uid));
       await tx.delete(account).where(eq(account.userId, uid));
       await tx
