@@ -535,3 +535,12 @@ html.ld-lang-enter body {
     animation: none;
   }
 }
+}
+
+/* Hard loads (such as a language change) cross-fade between the old and new document where supported. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(root) {
+  animation-duration: 320ms;
+}

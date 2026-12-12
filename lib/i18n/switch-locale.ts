@@ -20,6 +20,7 @@ export function switchLocale(next: Locale) {
   window.setTimeout(() => {
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
     sessionStorage.setItem(FLAG, "1");
-    window.location.reload();
+    // replace (not reload) is a navigation, so the browser can cross-fade old and new page
+    window.location.replace(window.location.href);
   }, LOCALE_SWITCH_MS);
 }
