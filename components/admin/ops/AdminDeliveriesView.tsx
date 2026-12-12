@@ -32,7 +32,6 @@ const STATUS_CHIP_LABEL: Record<DeliveryStatus, string> = {
   confirmee: "Confirmées",
 };
 
-type GroupBy = "statut" | "livreur" | "quartier" | "aucun";
 type Display = "cartes" | "liste";
 type SortBy = "anciennes" | "recentes";
 
@@ -199,7 +198,7 @@ export function AdminDeliveriesView({ initial }: { initial: OrderBoardDTO | null
       else next.add(id);
       return next;
     });
-  const collapsibleKeys = groups.filter((g) => group !== "aucun").map((g) => `${group}:${g.key}`);
+  const collapsibleKeys = group === "aucun" ? [] : groups.map((g) => `${group}:${g.key}`);
   const allCollapsed = collapsibleKeys.length > 0 && collapsibleKeys.every((k) => collapsed.has(k));
   const setAllCollapsed = (value: boolean) => {
     clearCollapsed();
