@@ -30,6 +30,26 @@
   padding: clamp(14px, 2.4vw, 28px) clamp(14px, 3vw, 40px);
 }
 .ld:not(.ld-site) { display: flex; min-height: calc(100dvh - var(--ordering-banner-height, 0px)); }
+.ld:not(.ld-site) {
+  color: var(--cream);
+  background: linear-gradient(160deg, #426d62 0%, #365e55 48%, #294c44 100%);
+}
+.ld:not(.ld-site) .ld-title { color: #fbf0dc; }
+.ld:not(.ld-site) .ld-hello { color: #f9d780; }
+.ld:not(.ld-site) .ld-links { background: rgba(251, 240, 220, 0.1); border-color: rgba(251, 240, 220, 0.25); }
+.ld:not(.ld-site) .ld-link,
+.ld:not(.ld-site) .ld-icon-btn,
+.ld:not(.ld-site) .ld-lang { color: #fbf0dc; }
+.ld:not(.ld-site) .ld-link:hover,
+.ld:not(.ld-site) .ld-icon-btn:hover { background: rgba(251, 240, 220, 0.16); }
+.ld:not(.ld-site) .ld-link[aria-current='page'] { background: #fbf0dc; color: #1d3530; }
+.ld:not(.ld-site) .ld-icon-btn,
+.ld:not(.ld-site) .ld-lang { border-color: rgba(251, 240, 220, 0.34); }
+.ld:not(.ld-site) .ld-lang-opt { color: rgba(251, 240, 220, 0.7); }
+.ld:not(.ld-site) .ld-lang-opt:hover,
+.ld:not(.ld-site) .ld-lang-opt[aria-checked='true'] { color: #fff; }
+.ld:not(.ld-site) .ld-lang-sep { background: rgba(251, 240, 220, 0.34); }
+.ld:not(.ld-site) .ld-burger { background: #fbf0dc; color: #1d3530; border-color: #fbf0dc; }
 .ld *,
 .ld-portal * { box-sizing: border-box; min-width: 0; }
 .ld-in { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: 1320px; margin: 0 auto; position: relative; }
@@ -268,7 +288,7 @@
   margin-top: clamp(12px, 1.6vw, 20px);
   border-radius: 28px;
   color: var(--cream);
-  background: linear-gradient(180deg, var(--teal) 0%, var(--teal-d) 58%, var(--teal-dd) 100%);
+  background: linear-gradient(180deg, #426d62 0%, #365e55 58%, #294c44 100%);
   display: grid;
   grid-template-columns: 1fr;
   gap: 18px;
@@ -359,9 +379,9 @@
     row-gap: clamp(24px, 2.6vw, 36px);
     column-gap: 24px;
     padding: clamp(36px, 4vw, 60px);
-    background: linear-gradient(100deg, var(--teal-dd) 0%, var(--teal-d) 40%, var(--teal) 72%);
+    background: linear-gradient(100deg, #294c44 0%, #365e55 40%, #426d62 72%);
   }
-  [dir='rtl'] .ld-bar { background: linear-gradient(260deg, var(--teal-dd) 0%, var(--teal-d) 40%, var(--teal) 72%); }
+  [dir='rtl'] .ld-bar { background: linear-gradient(260deg, #294c44 0%, #365e55 40%, #426d62 72%); }
   .ld-infowrap { grid-column: 1; grid-row: 1; }
   .ld-info { gap: 12px; }
   .ld-ctrl { grid-column: 1; grid-row: 2; justify-content: flex-start; }

@@ -86,6 +86,27 @@ function CompactCard({ product, priority, className, carousel }: { product: Prod
   // The short name is French only: in Arabic the (translated) full name is used.
   const title = useLocale() === "ar" ? product.name : product.shortName || product.name;
   const soldOut = product.availability !== "available";
+  if (carousel) {
+    return (
+      <article data-testid="product-card" className={cn("group relative min-w-0 flex-col overflow-hidden rounded-2xl border border-primary/10 bg-surface-container-lowest", className)}>
+        <div className="relative aspect-[4/3] overflow-hidden bg-surface-container">
+          <ProductImage product={product} sizes="(max-width: 639px) 45vw, 280px" priority={priority} imgClassName={cn("transition-transform duration-300 group-hover:scale-105", dim(soldOut))} />
+          <Badge product={product} className="absolute start-2 top-2" />
+        </div>
+        <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
+          <h3 className="min-h-10 text-[14px] font-bold leading-5 text-on-surface">
+            <Link href={href(product)} className="line-clamp-2 after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary-container">
+              {title}
+            </Link>
+          </h3>
+          <PriceTag product={product} price={price} className="mb-2.5 mt-1 text-[15px] text-primary" />
+          <div className="relative z-10 mt-auto [&>a]:!w-full [&>button]:!w-full">
+            <AddToCartButton product={product} variant="pill" className="!h-9" />
+          </div>
+        </div>
+      </article>
+    );
+  }
   return (
     <article data-testid="product-card" className={cn("group relative min-w-0 flex-col rounded-[20px] bg-surface-container-lowest p-2.5 shadow-soft", className)}>
       <div className="mb-1.5 flex min-w-0 items-center justify-between gap-1.5">
@@ -98,8 +119,8 @@ function CompactCard({ product, priority, className, carousel }: { product: Prod
           <Icon name="arrow_forward" size={16} />
         </span>
       </div>
-      <div className={cn("relative mb-2 overflow-hidden rounded-2xl bg-surface-container", carousel ? "h-40" : "h-32")}>
-        <ProductImage product={product} sizes={carousel ? "70vw" : "50vw"} priority={priority} imgClassName={cn("transition-transform duration-300 group-hover:scale-105", dim(soldOut))} />
+      <div className="relative mb-2 h-32 overflow-hidden rounded-2xl bg-surface-container">
+        <ProductImage product={product} sizes="50vw" priority={priority} imgClassName={cn("transition-transform duration-300 group-hover:scale-105", dim(soldOut))} />
         <Badge product={product} className="absolute start-2 top-2" />
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1 gap-y-2">

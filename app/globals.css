@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+.home-carousel-surface {
+  background: linear-gradient(180deg, #365e55 0%, #31574e 55%, #294c44 100%);
+  color: #fbf0dc;
+}
+.home-carousel-surface h2,
+.home-carousel-surface section > div:first-child > a,
+.home-carousel-surface section > div:last-child > span { color: #fbf0dc; }
+
 /* ---------------------------------------------------------------------------
    La Dentelle design tokens (stitch_ladentelle/modern_maghreb_fine_dining/DESIGN.md)
    --------------------------------------------------------------------------- */
