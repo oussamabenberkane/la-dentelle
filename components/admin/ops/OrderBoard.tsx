@@ -427,7 +427,6 @@ export function OrderBoard({
                         <th scope="col" className="hidden px-2 py-3 text-start font-bold min-[90rem]:table-cell">{tr("Client")}</th>
                         <th scope="col" className="hidden px-2 py-3 text-end font-bold xl:table-cell">{tr("Total")}</th>
                         <th scope="col" className="px-2 py-3 ps-3 text-start font-bold">{tr("Statut")}</th>
-                        {canAssign && <th scope="col" className="hidden px-2 py-3 text-start font-bold min-[100rem]:table-cell">{tr("Livreur")}</th>}
                         <th scope="col" className="px-2 py-3 pe-3 text-end font-bold">{tr("Délai")}</th>
                       </tr>
                     </thead>
@@ -440,7 +439,6 @@ export function OrderBoard({
                           alerting={alertSet.has(o.id)}
                           selected={o.id === selected?.id}
                           tabStop={o.id === tabStopId}
-                          showCourier={canAssign}
                           onSelect={setPicked}
                           onKeyDown={onRowKey}
                         />

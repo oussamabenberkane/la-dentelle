@@ -15,7 +15,7 @@ const BAR: Record<Urgency, string> = {
 };
 
 /** Age with an icon and, when late, a word: urgency is never colour alone. Read at 1 m, so it is large. */
-export function AgeChip({ order, now, urgency, large }: { order: BoardOrderDTO; now: number; urgency: Urgency; large?: boolean }) {
+export function AgeChip({ order, now, urgency, large, quiet }: { order: BoardOrderDTO; now: number; urgency: Urgency; large?: boolean; quiet?: boolean }) {
   const tr = useT();
   const tone =
     urgency === "urgent"
@@ -26,27 +26,15 @@ export function AgeChip({ order, now, urgency, large }: { order: BoardOrderDTO; 
   const word = urgency === "urgent" ? tr("En retard") : urgency === "attention" ? tr("Attention") : null;
   return (
     <span
-      className={cn("inline-flex flex-col items-end whitespace-nowrap font-bold tabular", large ? "min-h-9 justify-center rounded-2xl px-2.5 py-0.5" : "min-h-7 justify-center rounded-full px-2", tone)}
+      className={cn("inline-flex flex-col items-end whitespace-nowrap font-bold tabular", quiet ? "min-h-7 justify-center rounded-full px-2.5" : large ? "min-h-9 justify-center rounded-2xl px-2.5 py-0.5" : "min-h-7 justify-center rounded-full px-2", tone)}
       title={ageLabel(order.createdAt, now)}
     >
-      <span className={cn("inline-flex items-center gap-1", large ? "text-body-lg" : "text-label-md")}>
-        <Icon name={urgency === "urgent" ? "error" : "timer"} size={large ? 20 : 16} />
+      <span className={cn("inline-flex items-center gap-1", quiet ? "text-body-md" : large ? "text-body-lg" : "text-label-md")}>
+        <Icon name={urgency === "urgent" ? "error" : "timer"} size={quiet ? 18 : large ? 20 : 16} />
         <span suppressHydrationWarning>{formatAge(order.createdAt, now)}</span>
-        {word && !large && <span>{word}</span>}
+        {word && !large && !quiet && <span>{word}</span>}
       </span>
-      {word && large && <span className="text-label-md leading-tight">{word}</span>}
-    </span>
-  );
-}
-
-function CourierCell({ order }: { order: BoardOrderDTO }) {
-  const tr = useT();
-  if (!["confirmee", "preparation", "prete", "en_route"].includes(order.status)) return <span className="text-on-surface-variant">–</span>;
-  const missing = !order.courier;
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 text-body-sm font-bold", missing ? (order.status === "prete" ? "text-error" : "text-on-surface-variant") : "text-on-surface")}>
-      <Icon name={missing ? "person_add" : "two_wheeler"} size={16} className="shrink-0" />
-      <span className="min-w-0 truncate">{order.courier ? order.courier.displayName : order.status === "prete" ? tr("À assigner") : tr("Non assigné")}</span>
+      {word && large && !quiet && <span className="text-label-md leading-tight">{word}</span>}
     </span>
   );
 }
@@ -63,7 +51,6 @@ export function OrderRow({
   alerting,
   selected,
   tabStop,
-  showCourier,
   onSelect,
   onKeyDown,
 }: {
@@ -73,7 +60,6 @@ export function OrderRow({
   selected: boolean;
   /** The one row in the tab order. */
   tabStop: boolean;
-  showCourier: boolean;
   onSelect: (id: string) => void;
   onKeyDown: (e: KeyboardEvent<HTMLTableRowElement>, id: string) => void;
 }) {
@@ -97,23 +83,18 @@ export function OrderRow({
     >
       <td className={cn(cell, "relative ps-4")}>
         <span aria-hidden className={cn("absolute inset-y-2 start-0 w-1 rounded-full", urgency !== "normal" ? BAR[urgency] : selected ? "bg-primary-container" : BAR.normal)} />
-        <span className="tabular block whitespace-nowrap text-body-lg font-bold text-on-surface">{order.id}</span>
+        <span className="tabular block whitespace-nowrap text-body-md font-bold text-on-surface">{order.id}</span>
         <span className="block max-w-32 truncate text-body-sm text-on-surface-variant min-[90rem]:hidden">{order.customerName}</span>
       </td>
       <td className={cn(cell, "hidden min-[90rem]:table-cell")}>
-        <span className="block max-w-36 truncate text-body-md font-bold text-on-surface">{order.customerName}</span>
+        <span className="block max-w-40 truncate text-body-md text-on-surface">{order.customerName}</span>
       </td>
       <td className={cn(cell, "tabular hidden whitespace-nowrap text-end text-body-md font-bold text-on-surface xl:table-cell")}>{fmt.price(order.total)}</td>
       <td className={cn(cell, "ps-3")}>
         <StatusBadge status={order.status} className="min-h-7 px-2.5 text-label-lg" />
       </td>
-      {showCourier && (
-        <td className={cn(cell, "hidden min-[100rem]:table-cell")}>
-          <CourierCell order={order} />
-        </td>
-      )}
       <td className={cn(cell, "pe-3 text-end")}>
-        <AgeChip order={order} now={now} urgency={urgency} large />
+        <AgeChip order={order} now={now} urgency={urgency} quiet />
       </td>
     </tr>
   );
