@@ -1,5 +1,6 @@
 import { getT } from "@/lib/i18n/server";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { pageGate } from "@/components/admin/guard";
 import { CourierView } from "@/components/admin/ops/CourierView";
 import type { OrderBoardDTO } from "@/lib/contracts/orders";
@@ -25,6 +26,7 @@ export default async function LivraisonPage({ params }: { params: Promise<{ id: 
   const gate = await pageGate("deliveries:own", `/admin/livraisons/${id}`, { redirectDenied: true });
   if (!gate.ok) return gate.element;
   const parsed = orderIdSchema.safeParse(id);
+  if (gate.viewer.staff.role === "admin") redirect(`/admin/commandes/${encodeURIComponent(id)}`);
   const board = await getOrderBoard(gate.viewer, undefined).catch((): OrderBoardDTO | null => null);
   return <CourierView initial={board} staffId={gate.viewer.staff.id} focusId={parsed.success ? parsed.data : id} />;
 }
