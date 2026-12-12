@@ -13,7 +13,7 @@ import { homeSectionMenuHref } from "@/lib/storefront/home-section-link";
 import { telHref, whatsappHref } from "@/lib/storefront/phone-links";
 import { useSession } from "@/lib/store/session";
 import { Icon } from "@/components/ui/Icon";
-import { CompactCard } from "@/components/product/ProductCard";
+import { ProductCarousel } from "./ProductCarousel";
 
 function Greeting() {
   const t = useT();
@@ -57,9 +57,9 @@ export function MobileHome({ content, catalogue, restaurant }: { content: HomeCo
 
   const bySlug = new Map(catalogue.products.map((p) => [p.slug, p]));
   const sections = content.sections.filter((s) => s.active);
-  const picks = sections.find((s) => s.key === "plats-signatures") ?? sections[0] ?? null;
-  const pickProducts = (picks?.productSlugs ?? []).flatMap((slug) => bySlug.get(slug) ?? []);
-  const signatures = pickProducts.slice(0, 4);
+  const rows = sections
+    .map((s) => ({ ...s, products: s.productSlugs.flatMap((slug) => bySlug.get(slug) ?? []) }))
+    .filter((s) => s.products.length > 0);
   const chips = catalogue.categories.slice(0, 6).map((c) => ({
     ...c,
     image: catalogue.products.find((p) => p.category === c.id && p.images[0])?.images[0] ?? null,
@@ -116,24 +116,30 @@ export function MobileHome({ content, catalogue, restaurant }: { content: HomeCo
         {t("Explorer toute la Carte")} <Icon name="arrow_forward_ios" size={16} className="icon-directional" />
       </Link>
 
-      {signatures.length > 0 && picks && (
-        <>
-          <div className="mb-2 flex items-end justify-between gap-2">
-            <div className="flex min-w-0 flex-col">
-              <h2 className="text-headline-sm font-bold text-primary">{picks.title}</h2>
-              {picks.text && <span className="line-clamp-2 text-body-sm text-on-surface-variant">{picks.text}</span>}
-            </div>
-            <Link href={homeSectionMenuHref(picks, pickProducts, catalogue.categories)} className="-my-2 flex shrink-0 items-center py-3 text-label-md font-bold text-secondary">
-              {t("Voir tout")} <Icon name="chevron_right" size={16} className="icon-directional" />
-            </Link>
-          </div>
-          <div className="mb-6 grid grid-cols-2 gap-2">
-            {signatures.map((p, i) => (
-              <CompactCard key={p.slug} product={p} priority={i < 2} />
-            ))}
-          </div>
-        </>
-      )}
+      {rows.map((s, si) => (
+        <section key={s.key} aria-labelledby={`m-${s.key}-title`} className="mb-6">
+          <ProductCarousel
+            compact
+            label={s.title}
+            priority={si === 0}
+            // TEMP (preview): each dish shown twice so the rows scroll, as on desktop.
+            products={[...s.products, ...s.products]}
+            header={
+              <div className="flex min-w-0 flex-1 flex-col">
+                <h2 id={`m-${s.key}-title`} className="text-headline-sm font-bold text-primary">
+                  {s.title}
+                </h2>
+                <div className="flex items-center justify-between gap-2">
+                  {s.text && <span className="line-clamp-1 min-w-0 text-body-sm text-on-surface-variant">{s.text}</span>}
+                  <Link href={homeSectionMenuHref(s, s.products, catalogue.categories)} className="-my-2 flex shrink-0 items-center py-3 text-label-md font-bold text-secondary">
+                    {t("Voir tout")} <Icon name="chevron_right" size={16} className="icon-directional" />
+                  </Link>
+                </div>
+              </div>
+            }
+          />
+        </section>
+      ))}
 
       <div className="flex items-center gap-3 rounded-3xl bg-secondary-fixed/40 p-4 shadow-sm">
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-on-secondary shadow-sm">

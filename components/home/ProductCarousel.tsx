@@ -5,16 +5,17 @@ import type { ProductDTO } from "@/lib/contracts/catalogue";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 import { Icon } from "@/components/ui/Icon";
-import { FeatureCard } from "@/components/product/ProductCard";
+import { CompactCard, FeatureCard } from "@/components/product/ProductCard";
 
 const arrow =
-  "grid size-10 place-items-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface transition-colors hover:border-outline hover:bg-surface-container-low disabled:cursor-default disabled:opacity-40 disabled:hover:border-outline-variant disabled:hover:bg-surface-container-lowest";
+  "grid place-items-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface transition-colors hover:border-outline hover:bg-surface-container-low disabled:cursor-default disabled:opacity-40 disabled:hover:border-outline-variant disabled:hover:bg-surface-container-lowest";
 
 /**
  * Home section row: native scroll-snap (swipe / trackpad), arrows in the section header and page dots under the
  * row. 3 cards per page on tablets, 4 on desktop, the next card peeking. Arrows disable at the ends; no autoplay.
  */
-export function ProductCarousel({ products, label, header, priority }: { products: ProductDTO[]; label: string; header: React.ReactNode; priority?: boolean }) {
+/** `compact`: phones and small tablets (2 cards per view, 3 from 500 px, small cards). */
+export function ProductCarousel({ products, label, header, priority, compact }: { products: ProductDTO[]; label: string; header: React.ReactNode; priority?: boolean; compact?: boolean }) {
   const t = useT();
   const track = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState(1);
@@ -62,31 +63,34 @@ export function ProductCarousel({ products, label, header, priority }: { product
 
   return (
     <div role="region" aria-roledescription="carousel" aria-label={label}>
-      <div className="mb-7 flex items-end justify-between gap-8 border-b border-outline-variant/60 pb-5">
+      <div className={compact ? "mb-3 flex items-end justify-between gap-2" : "mb-7 flex items-end justify-between gap-8 border-b border-outline-variant/60 pb-5"}>
         {header}
         {scrollable && (
-          <div className="flex shrink-0 items-center gap-2 pb-0.5">
-            <button type="button" className={arrow} onClick={() => scrollByPage(-1)} disabled={edges.start} aria-label={t("Plats précédents")}>
-              <Icon name="chevron_left" size={22} className="icon-directional" />
+          <div className={cn("flex shrink-0 items-center pb-0.5", compact ? "gap-1.5" : "gap-2")}>
+            <button type="button" className={cn(arrow, compact ? "size-9" : "size-10")} onClick={() => scrollByPage(-1)} disabled={edges.start} aria-label={t("Plats précédents")}>
+              <Icon name="chevron_left" size={compact ? 20 : 22} className="icon-directional" />
             </button>
-            <button type="button" className={arrow} onClick={() => scrollByPage(1)} disabled={edges.end} aria-label={t("Plats suivants")}>
-              <Icon name="chevron_right" size={22} className="icon-directional" />
+            <button type="button" className={cn(arrow, compact ? "size-9" : "size-10")} onClick={() => scrollByPage(1)} disabled={edges.end} aria-label={t("Plats suivants")}>
+              <Icon name="chevron_right" size={compact ? 20 : 22} className="icon-directional" />
             </button>
           </div>
         )}
       </div>
       <div
         ref={track}
-        className="no-scrollbar -mx-2 -my-3 flex snap-x snap-mandatory scroll-px-2 gap-6 overflow-x-auto overscroll-x-contain px-2 py-3"
+        className={cn("no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain", compact ? "-mx-4 scroll-px-4 gap-2 px-4 py-1 xs:-mx-margin xs:scroll-px-margin xs:px-margin" : "-mx-2 -my-3 scroll-px-2 gap-6 px-2 py-3")}
       >
         {products.map((p, i) => (
-          <div key={`${p.slug}-${i}`} className="w-[calc((100%-3rem)/3)] shrink-0 snap-start lg:w-[calc((100%-4.5rem)/4)]">
-            <FeatureCard product={p} priority={priority && i < 2} />
+          <div
+            key={`${p.slug}-${i}`}
+            className={cn("flex shrink-0 snap-start", compact ? "w-[calc((100%-0.5rem)/2.15)] min-[500px]:w-[calc((100%-1rem)/3.15)]" : "w-[calc((100%-3rem)/3)] lg:w-[calc((100%-4.5rem)/4)]")}
+          >
+            {compact ? <CompactCard product={p} priority={priority && i < 2} className="w-full" /> : <FeatureCard product={p} priority={priority && i < 2} />}
           </div>
         ))}
       </div>
       {scrollable && (
-        <div className="mt-5 flex justify-center gap-1" aria-hidden>
+        <div className={cn("flex justify-center gap-1", compact ? "mt-2" : "mt-5")} aria-hidden>
           {Array.from({ length: pages }).map((_, i) => (
             <button key={i} type="button" tabIndex={-1} onClick={() => goTo(i)} className="grid h-8 w-6 place-items-center">
               <span className={cn("block h-1.5 w-1.5 rounded-full transition-[transform,background-color] duration-300", i === page ? "scale-[1.35] bg-primary" : "bg-outline-variant")} />
