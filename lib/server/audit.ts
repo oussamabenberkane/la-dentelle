@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
-import { and, count, desc, eq, gte, lte, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lte, type SQL } from "drizzle-orm";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auditLog, staffMembers } from "@/db/schema";
@@ -84,6 +84,8 @@ export const AuditQuerySchema = z.object({
   pageSize: z.number().int().min(1).max(100).default(50),
   action: z.string().trim().max(80).optional(),
   entity: z.string().trim().max(80).optional(),
+  /** Any of these entities (filter groups). */
+  entities: z.array(z.string().trim().max(80)).max(10).optional(),
   actorStaffId: z.uuid().optional(),
   /** Epoch ms bounds (inclusive). */
   from: z.number().int().optional(),
@@ -115,6 +117,7 @@ export async function listAuditLog(query: AuditQuery = {}): Promise<AuditPageDTO
   const conds: SQL[] = [];
   if (q.action) conds.push(eq(auditLog.action, q.action));
   if (q.entity) conds.push(eq(auditLog.entity, q.entity));
+  if (q.entities?.length) conds.push(inArray(auditLog.entity, q.entities));
   if (q.actorStaffId) conds.push(eq(auditLog.actorStaffId, q.actorStaffId));
   if (q.from !== undefined) conds.push(gte(auditLog.at, new Date(q.from)));
   if (q.to !== undefined) conds.push(lte(auditLog.at, new Date(q.to)));
