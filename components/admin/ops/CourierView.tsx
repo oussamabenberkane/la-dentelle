@@ -33,88 +33,57 @@ function SharePanel({ sharing, now, hasEnRoute }: { sharing: ReturnType<typeof u
   const stale = state === "active" && sharing.lastFixAt !== null && now > 0 && now - sharing.lastFixAt > STALE_FIX_MS;
   const weak = sharing.accuracy !== null && sharing.accuracy > WEAK_ACCURACY_M;
   if (!hasEnRoute && state === "idle") return null;
+  const error = state === "denied" || state === "unsupported" || state === "ended";
+  const running = state === "starting" || state === "active";
+  const title = state === "denied" ? tr("Localisation refusée")
+    : state === "unsupported" ? tr("Position non disponible")
+    : state === "ended" ? tr("Partage interrompu")
+    : state === "idle" ? tr("Position non partagée")
+    : state === "starting" ? tr("Recherche du signal GPS…")
+    : tr("Partage de position actif");
 
-  const dock = (content: React.ReactNode, urgent = false) => (
-    <div className="fixed inset-x-4 bottom-[calc(var(--adm-bottom-offset)+0.75rem)] z-20 mx-auto max-w-2xl lg:left-[calc(var(--adm-sidebar-w)+1rem)]">
-      <section aria-label={tr("Partage de position")} className={cn("max-h-[min(42dvh,20rem)] overflow-y-auto rounded-xl border px-4 py-3 shadow-lg", urgent ? "border-error bg-error-container text-on-error-container" : "border-primary-container bg-primary-fixed text-on-primary-fixed")}>
-        {content}
-      </section>
-    </div>
-  );
-
-  if (state === "denied") {
-    return dock(
-      <div role="alert" className="text-body-sm">
-        <p className="flex items-center gap-2 text-label-lg font-bold">
-          <Icon name="gps_off" size={20} />
-          {tr("Localisation refusée")}
-        </p>
-        <p className="mt-1">{tr("Le client ne peut pas vous suivre. Autorisez la localisation pour ce site dans les réglages du navigateur (icône à gauche de l'adresse), puis touchez « Réessayer ».")}</p>
-        <Btn variant="danger" size="sm" className="mt-2 min-h-11" onClick={sharing.start}>
-          {tr("Réessayer")}
-        </Btn>
-      </div>, true,
-    );
-  }
-  if (state === "unsupported") {
-    return dock(
-      <p role="alert" className="flex items-start gap-2 text-body-sm">
-        <Icon name="gps_off" size={20} className="shrink-0" />
-        {tr("Ce navigateur ne permet pas le partage de position. Ouvrez cette page dans Chrome ou Safari.")}
-      </p>, true,
-    );
-  }
-  if (state === "ended" && sharing.problem) {
-    return dock(
-      <div role="alert" className="text-body-sm">
-        {sharing.problem}
-      </div>, true,
-    );
-  }
-
-  if (state === "idle") {
-    return dock(
-      <div>
-        <p className="flex items-center gap-2 text-label-lg font-bold">
-          <Icon name="gps_off" size={20} />
-          {tr("Position non partagée")}
-        </p>
-        <p className="mt-1 text-body-sm">{tr("Le client ne voit pas votre trajet. Partagez votre position pendant la livraison.")}</p>
-        <Btn variant="primary" icon="gps_fixed" className="mt-2 min-h-12 w-full" onClick={sharing.start}>
-          {tr("Partager ma position")}
-        </Btn>
-      </div>,
-    );
-  }
-
-  return dock(
-    <div role="status" aria-live="polite">
-      <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-label-lg font-bold">
-          <span className="relative grid size-5 place-items-center">
-            <Icon name="gps_fixed" size={20} />
-          </span>
-          {state === "starting" ? tr("Recherche du signal GPS…") : tr("Partage de position actif")}
-        </p>
-        <Btn variant="secondary" size="sm" className="min-h-11" onClick={sharing.stop}>
-          {tr("Arrêter")}
-        </Btn>
+  return (
+    <section aria-label={tr("Partage de position")} className={cn("mb-5 overflow-hidden rounded-xl border bg-surface-container-lowest", error ? "border-error/40" : running ? "border-primary-container" : "border-outline-variant")}>
+      <div className="flex items-start gap-3 p-3.5 sm:items-center sm:p-4">
+        <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-lg", error ? "bg-error-container text-error" : running ? "bg-primary-container text-on-primary-container" : "bg-secondary-container text-on-secondary-fixed")}>
+          <Icon name={error || state === "idle" ? "gps_off" : "gps_fixed"} size={22} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p aria-live="polite" className="text-label-lg font-bold text-on-surface">{title}</p>
+          {state === "idle" && <p className="mt-0.5 text-body-sm text-on-surface-variant">{tr("Le client ne voit pas votre trajet. Partagez votre position pendant la livraison.")}</p>}
+          {state === "denied" && <p role="alert" className="mt-0.5 text-body-sm text-on-surface-variant">{tr("Le client ne peut pas vous suivre. Autorisez la localisation pour ce site dans les réglages du navigateur (icône à gauche de l'adresse), puis touchez « Réessayer ».")}</p>}
+          {state === "unsupported" && <p role="alert" className="mt-0.5 text-body-sm text-on-surface-variant">{tr("Ce navigateur ne permet pas le partage de position. Ouvrez cette page dans Chrome ou Safari.")}</p>}
+          {state === "ended" && sharing.problem && <p role="alert" className="mt-0.5 text-body-sm text-on-surface-variant">{sharing.problem}</p>}
+          {running && (
+            <p className="tabular mt-0.5 text-body-sm text-on-surface-variant" suppressHydrationWarning>
+              {sharing.accuracy !== null && <>{tr("Précision ±")}{sharing.accuracy} m. </>}
+              {ago(sharing.lastSentAt, now) ? tr("Envoyée {v0}.", { v0: ago(sharing.lastSentAt, now) ?? "" }) : state === "active" ? tr("Première position en cours d'envoi.") : ""}
+            </p>
+          )}
+        </div>
+        {running && <Btn variant="secondary" size="sm" className="hidden min-h-10 shrink-0 sm:inline-flex" onClick={sharing.stop}>{tr("Arrêter")}</Btn>}
       </div>
-      <p className="tabular mt-1 text-body-sm" suppressHydrationWarning>
-        {sharing.accuracy !== null && <>{tr("Précision ±")}{sharing.accuracy} m. </>}
-        {ago(sharing.lastSentAt, now) ? tr("Envoyée {v0}.", { v0: ago(sharing.lastSentAt, now) ?? "" }) : state === "active" ? tr("Première position en cours d'envoi.") : ""}
-      </p>
-      {sharing.queued && (
-        <p className="mt-1.5 flex items-center gap-1.5 text-body-sm font-bold">
-          <Icon name="wifi_off" size={16} />
-          {tr("Hors ligne : la dernière position sera envoyée dès le retour du réseau.")}
-        </p>
+      {(state === "idle" || state === "denied" || running) && (
+        <div className={cn("border-t border-outline-variant/50 px-3.5 py-2.5 sm:px-4", running && "sm:hidden")}>
+          {running ? (
+            <Btn variant="secondary" className="min-h-11 w-full" onClick={sharing.stop}>{tr("Arrêter")}</Btn>
+          ) : (
+            <Btn variant={state === "denied" ? "danger" : "primary"} icon={state === "denied" ? "refresh" : "gps_fixed"} className="min-h-11 w-full sm:w-auto" onClick={sharing.start}>
+              {state === "denied" ? tr("Réessayer") : tr("Partager ma position")}
+            </Btn>
+          )}
+        </div>
       )}
-      {weak && <p className="mt-1.5 text-body-sm font-bold">{tr("Signal GPS faible. Sortez à l'air libre si possible.")}</p>}
-      {stale && <p className="mt-1.5 text-body-sm font-bold">{tr("Position interrompue. Gardez cet écran ouvert et allumé pendant la livraison.")}</p>}
-      {sharing.problem && <p className="mt-1.5 text-body-sm font-bold">{sharing.problem}</p>}
-      {!sharing.wakeHeld && state === "active" && <p className="mt-1.5 text-body-sm">{tr("Gardez cet écran ouvert : le partage s'arrête quand le téléphone se verrouille.")}</p>}
-    </div>,
+      {running && (sharing.queued || weak || stale || sharing.problem || (!sharing.wakeHeld && state === "active")) && (
+        <div role="status" className="grid gap-1 border-t border-outline-variant/50 bg-surface-container-low px-3.5 py-2.5 text-body-sm text-on-surface sm:px-4">
+          {sharing.queued && <p className="flex items-start gap-1.5"><Icon name="wifi_off" size={16} className="mt-0.5 shrink-0" />{tr("Hors ligne : la dernière position sera envoyée dès le retour du réseau.")}</p>}
+          {weak && <p>{tr("Signal GPS faible. Sortez à l'air libre si possible.")}</p>}
+          {stale && <p>{tr("Position interrompue. Gardez cet écran ouvert et allumé pendant la livraison.")}</p>}
+          {sharing.problem && <p>{sharing.problem}</p>}
+          {!sharing.wakeHeld && state === "active" && <p>{tr("Gardez cet écran ouvert : le partage s'arrête quand le téléphone se verrouille.")}</p>}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -378,7 +347,7 @@ export function CourierView({ initial, staffId, focusId, available: initialAvail
   ];
 
   return (
-    <div className={cn("mx-auto max-w-2xl", (enRoute.length > 0 || sharing.state !== "idle") && "pb-[min(42dvh,20rem)]")}>
+    <div className="mx-auto max-w-2xl">
       <PageHeader
         back={focusId ? <BackLink href="/admin/livraisons">{tr("Mes livraisons")}</BackLink> : undefined}
         title={focusId ? tr("Livraison {focusId}", { focusId: focusId }) : tr("Mes livraisons")}
