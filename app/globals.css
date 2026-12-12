@@ -28,8 +28,12 @@
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 100%);
 }
-.carousel-ink { color: var(--home-cream); }
-.carousel-rule { border-color: color-mix(in srgb, var(--home-cream) 24%, transparent); }
+/* Section header (title, "Voir tout", rule) sits straight on the green: cream ink, whichever markup renders it. */
+.carousel-ink,
+.home-surface section > div:first-child h2,
+.home-surface section > div:first-child a { color: var(--home-cream); }
+.carousel-rule,
+.home-surface section > div:first-child { border-color: color-mix(in srgb, var(--home-cream) 30%, transparent); }
 .carousel-track { background: color-mix(in srgb, var(--home-cream) 25%, transparent); }
 .carousel-thumb { background: var(--home-cream); }
 .carousel-btn {
