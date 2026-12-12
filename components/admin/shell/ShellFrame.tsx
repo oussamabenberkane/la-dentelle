@@ -212,13 +212,30 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
       <div className="adm-shell" data-nav={pref}>
       <aside id="adm-sidebar" className="fixed inset-y-0 start-0 z-30 w-(--adm-sidebar-w) bg-primary max-lg:hidden">
         <div className="adm-scroll flex h-full flex-col gap-4 px-3 py-4">
-          <Link href="/admin" aria-label={tr("La Dentelle, tableau de bord")} className="adm-item flex items-center gap-2.5 rounded-lg py-0.5">
-            <BrandMark />
-            <span className="adm-full-block leading-tight">
-              <span className="block text-label-lg font-bold text-on-primary">{tr("La Dentelle")}</span>
-              <span className="block text-body-sm text-inverse-primary">{tr("Espace équipe")}</span>
-            </span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-1">
+            <Link href="/admin" aria-label={tr("La Dentelle, tableau de bord")} className="adm-item flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-0.5">
+              <BrandMark />
+              <span className="adm-full-block min-w-0 leading-tight">
+                <span className="block truncate text-label-lg font-bold text-on-primary">{tr("La Dentelle")}</span>
+                <span className="block truncate text-body-sm text-inverse-primary">{tr("Espace équipe")}</span>
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={toggleNav}
+              aria-label={compact ? tr("Développer le menu") : tr("Réduire le menu")}
+              aria-expanded={!compact}
+              aria-controls="adm-sidebar"
+              aria-keyshortcuts="["
+              className="adm-has-tip relative grid size-9 shrink-0 place-items-center rounded-lg text-inverse-primary transition-colors hover:bg-primary-container/40 hover:text-on-primary"
+            >
+              <Icon name="left_panel_close" size={22} className="adm-full-flex adm-mirror" />
+              <Icon name="left_panel_open" size={22} className="adm-rail-flex adm-mirror" />
+              <span aria-hidden className="adm-tip absolute start-[calc(100%+0.5rem)] top-1/2 -translate-y-1/2 rounded-md bg-inverse-surface px-2 py-1 text-body-sm font-semibold whitespace-nowrap text-inverse-on-surface shadow-float">
+                {compact ? tr("Développer le menu") : tr("Réduire le menu")}
+              </span>
+            </button>
+          </div>
           {status && (
             <>
               <div className="adm-full-block">
@@ -237,17 +254,6 @@ export function ShellFrame({ viewer, status, children }: { viewer: ShellViewer |
           </div>
           <UserBlock viewer={viewer} onSignOut={signOut} />
         </div>
-        <button
-          type="button"
-          onClick={toggleNav}
-          aria-label={compact ? tr("Développer le menu") : tr("Réduire le menu")}
-          aria-expanded={!compact}
-          aria-controls="adm-sidebar"
-          aria-keyshortcuts="["
-          className="absolute -end-4 top-5 z-10 grid size-8 place-items-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface shadow-card hover:bg-surface-container-low"
-        >
-          <Icon name="chevron_left" size={20} className="adm-chev" />
-        </button>
       </aside>
       </div>
 

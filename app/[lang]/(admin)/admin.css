@@ -22,7 +22,6 @@
   --adm-f: none;
   --adm-r: flex;
   --adm-ovf: visible;
-  --adm-flip: -1;
   --adm-just: center;
   --adm-px: 0px;
   --adm-tipd: block;
@@ -33,8 +32,7 @@
     --adm-f: none;
     --adm-r: flex;
     --adm-ovf: visible;
-    --adm-flip: -1;
-    --adm-just: center;
+      --adm-just: center;
     --adm-px: 0px;
     --adm-tipd: block;
   }
@@ -55,11 +53,8 @@
   justify-content: var(--adm-just, flex-start);
   padding-inline: var(--adm-px, 0.75rem);
 }
-.adm-chev {
-  transform: scaleX(var(--adm-flip, 1));
-}
-[dir="rtl"] .adm-chev {
-  transform: scaleX(calc(var(--adm-flip, 1) * -1));
+[dir="rtl"] .adm-mirror {
+  transform: scaleX(-1);
 }
 .adm-tip {
   display: none;
