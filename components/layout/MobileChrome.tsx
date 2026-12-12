@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import { cn } from "@/lib/cn";
 import { useFormat, useT } from "@/lib/i18n/client";
 import { usePath } from "@/lib/i18n/use-path";
 import { useCart } from "@/lib/store/hooks";
@@ -11,7 +12,7 @@ import { Icon } from "@/components/ui/Icon";
 import { BrandMark } from "./BrandMark";
 import { LocaleSwitch } from "./LocaleSwitch";
 import { backWithTransition, canGoBackInApp } from "./NavDirection";
-import { loginHref, mobileRoute } from "./nav";
+import { loginHref, mobileRoute, NAV } from "./nav";
 
 /** Mobile top app bar, with back button on sub-pages. */
 export function MobileTopBar() {
@@ -63,6 +64,40 @@ export function MobileTopBar() {
   );
 }
 
+/** Tab bar: the same three destinations as the desktop header, each with a visible label. */
+export function BottomNav() {
+  const t = useT();
+  const pathname = usePath();
+  if (mobileRoute(pathname).hideTabBar) return null;
+  return (
+    <nav
+      aria-label={t("Navigation principale")}
+      style={{ viewTransitionName: "bottom-nav" }}
+      className="pb-safe fixed inset-x-0 bottom-0 z-50 border-t border-outline-variant/50 bg-surface-container-lowest/95 backdrop-blur-xl md:hidden"
+    >
+      <div className="mx-auto grid h-16 max-w-md grid-cols-3">
+        {NAV.map((item) => {
+          const active = item.match(pathname);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn("flex flex-col items-center justify-center gap-0.5 text-[12px] font-semibold", active ? "text-primary" : "text-on-surface-variant")}
+            >
+              <span className="relative grid h-7 w-14 place-items-center">
+                {active && <motion.span layoutId="tab-active" className="absolute inset-0 rounded-full bg-primary-fixed" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
+                <Icon name={item.icon} fill={active} size={22} className="relative" />
+              </span>
+              {t(item.label)}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
 /** Floating cart button, above the tab bar. */
 export function MobileCartPill() {
   const t = useT();
@@ -79,7 +114,7 @@ export function MobileCartPill() {
           exit={{ y: 30, opacity: 0 }}
           transition={{ type: "spring", stiffness: 380, damping: 30 }}
           style={{ viewTransitionName: "cart-pill" }}
-          className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 md:hidden"
+          className="pointer-events-none fixed inset-x-0 bottom-[76px] z-40 flex justify-center px-4 md:hidden"
         >
           <Link
             href="/panier"
