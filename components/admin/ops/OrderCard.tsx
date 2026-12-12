@@ -109,10 +109,10 @@ export function OrderRow({
     >
       <td className={cn(cell, "ps-5")}>
         <span className="tabular block whitespace-nowrap text-body-md font-semibold text-on-surface">{order.id}</span>
-        <span className="block max-w-32 truncate text-body-sm text-on-surface-variant min-[90rem]:hidden">{order.customerName}</span>
+        <span dir="auto" className="block max-w-32 truncate text-body-sm text-on-surface-variant min-[90rem]:hidden">{order.customerName}</span>
       </td>
       <td className={cn(cell, "hidden min-[90rem]:table-cell")}>
-        <span className="block max-w-44 truncate text-body-md text-on-surface">{order.customerName}</span>
+        <span dir="auto" className="block max-w-44 truncate text-body-md text-on-surface">{order.customerName}</span>
       </td>
       <td className={cn(cell, "tabular hidden whitespace-nowrap text-end text-body-md font-bold text-on-surface xl:table-cell")}>{fmt.price(order.total)}</td>
       <td className={cn(cell, "ps-3")}>
@@ -143,7 +143,7 @@ export function OrderListItem({ order, now, alerting, onOpen }: { order: BoardOr
         <span className="justify-self-end">
           <AgeChip order={order} now={now} urgency={urgency} fluid />
         </span>
-        <span className="truncate text-body-md text-on-surface-variant">{order.customerName}</span>
+        <span dir="auto" className="truncate text-body-md text-on-surface-variant">{order.customerName}</span>
         <span className="flex items-center justify-self-end gap-2.5">
           <span className="tabular whitespace-nowrap text-body-md font-semibold text-on-surface">
             {fmt.price(order.total)}

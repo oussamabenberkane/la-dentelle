@@ -72,6 +72,10 @@ const KINDS: Record<string, AuditKind> = {
   "staff.deactivate": A("Accès désactivé", "block", "danger"),
   "customer.note.save": A("Note client enregistrée", "edit"),
   "customer.note.remove": A("Note client supprimée", "delete", "danger"),
+  "customer.contact.log": A("Contact client enregistré", "call"),
+  "customer.contact.remove": A("Contact client supprimé", "delete", "danger"),
+  "staff.availability": A("Disponibilité du livreur modifiée", "two_wheeler"),
+  "staff.profile": A("Profil modifié", "badge"),
 };
 
 const EXPORT_NAME: Record<string, string> = { orders: "des commandes", customers: "des clients", products: "des produits" };

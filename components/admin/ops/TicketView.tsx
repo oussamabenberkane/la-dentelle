@@ -87,7 +87,7 @@ export function TicketView({ order }: { order: AdminOrderDetailDTO }) {
   const tr = useT();
   return (
     <div className="grid gap-4 lg:grid-cols-[auto_minmax(0,24rem)] lg:items-start">
-      <div className="overflow-x-auto rounded-xl bg-surface-container-high p-5">
+      <div className="overflow-x-auto rounded-(--adm-radius-panel) bg-surface-container-high p-5">
         <div className="mx-auto w-fit">
           <Ticket order={order} />
         </div>
@@ -96,7 +96,7 @@ export function TicketView({ order }: { order: AdminOrderDetailDTO }) {
         <Btn variant="primary" icon="print" className="min-h-12 w-full" onClick={() => window.print()}>
           {tr("Imprimer le ticket")}
         </Btn>
-        <ul className="mt-3 grid list-disc gap-1.5 pl-5 text-body-sm text-on-surface-variant">
+        <ul className="mt-3 grid list-disc gap-1.5 ps-5 text-body-sm text-on-surface-variant">
           <li>{tr("Choisissez l'imprimante thermique 80 mm dans la fenêtre d'impression.")}</li>
           <li>{tr("Papier 80 mm, marges « Aucune », échelle 100 %, en-têtes et pieds de page désactivés.")}</li>
           <li>{tr("Le code de remise n'est jamais imprimé.")}</li>

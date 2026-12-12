@@ -181,7 +181,7 @@ export function DataTable<T>({
 
       {(pages > 1 || footer) && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant px-4 py-2.5 text-body-sm text-on-surface-variant">
-          <span className="tabular">{footer ?? `${sorted.length} éléments`}</span>
+          <span className="tabular">{footer ?? tr("{n} éléments", { n: sorted.length })}</span>
           {pages > 1 && <PaginationControls page={current} pages={pages} onPage={setPage} />}
         </div>
       )}
