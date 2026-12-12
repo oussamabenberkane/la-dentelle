@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useT } from "@/lib/i18n/client";
+import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/admin/ui/Layout";
 import { EmptyState, ErrorState, Skeleton } from "@/components/admin/ui/States";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
@@ -50,6 +51,12 @@ export function AdminDeliveriesView({ initial }: { initial: OrderBoardDTO | null
                     </div>
                     <p className="mt-2 text-body-md text-on-surface">{order.customerName} · {order.area}</p>
                     <p className="mt-1 text-body-sm text-on-surface-variant">{tr("Livreur")} : {order.courier?.displayName}</p>
+                    {order.deliveryIssue && (
+                      <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-error-container px-2.5 py-1.5 text-body-sm font-bold text-on-error-container">
+                        <Icon name="error" size={16} className="mt-0.5 shrink-0" />
+                        {order.deliveryIssue.reason}
+                      </p>
+                    )}
                   </Link>
                 ))}
               </div>

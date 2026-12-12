@@ -238,6 +238,16 @@ export interface BoardOrderDTO {
   total: number;
   changePreference: ChangePreference;
   courier: { id: string; displayName: string } | null;
+  /** Failed handover reported by the courier (unreachable customer…); null while all is well. */
+  deliveryIssue: { reason: string; at: number } | null;
+}
+
+/** A courier's own day so far (Algiers midnight to now), sent with their feed only. */
+export interface CourierTodayDTO {
+  delivered: number;
+  /** Mean pick-up to handover time in minutes (null before the first delivery of the day). */
+  avgMinutes: number | null;
+  recent: { id: string; area: string; deliveredAt: number; minutes: number | null }[];
 }
 
 export interface OrderBoardDTO {
@@ -246,6 +256,8 @@ export interface OrderBoardDTO {
   orders: BoardOrderDTO[];
   /** `en_attente` orders created after the `since` the client sent: ring until acknowledged. */
   newPendingIds: string[];
+  /** Courier feed only. */
+  courierToday?: CourierTodayDTO;
 }
 
 export const BoardQuerySchema = z.object({
@@ -276,6 +288,19 @@ export type CancelOrderInput = z.input<typeof CancelOrderInputSchema>;
 
 export const PickUpOrderInputSchema = z.object({ id: orderIdSchema });
 export type PickUpOrderInput = z.input<typeof PickUpOrderInputSchema>;
+
+/** What a courier can report when a handover fails. */
+export const DELIVERY_ISSUE_REASONS = ["Client injoignable", "Adresse introuvable", "Client absent", "Client refuse la commande"] as const;
+
+export const ReportDeliveryIssueInputSchema = z.object({
+  id: orderIdSchema,
+  /** `null` clears the report ("problem solved"). */
+  reason: z.union([z.enum(DELIVERY_ISSUE_REASONS), reasonSchema]).nullable(),
+});
+export type ReportDeliveryIssueInput = z.input<typeof ReportDeliveryIssueInputSchema>;
+
+export const SetAvailabilityInputSchema = z.object({ available: z.boolean() });
+export type SetAvailabilityInput = z.input<typeof SetAvailabilityInputSchema>;
 
 export const DeliverOrderInputSchema = z.object({
   id: orderIdSchema,

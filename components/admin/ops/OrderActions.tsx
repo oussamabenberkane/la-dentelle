@@ -35,7 +35,7 @@ export interface ActionableOrder {
 type Dlg = "accept" | "refuse" | "cancel" | "assign" | "pickup" | "deliver" | null;
 
 /** Big, glove-friendly row for a radio choice. */
-function Choice({ checked, onChange, name, children, hint }: { checked: boolean; onChange: () => void; name: string; children: React.ReactNode; hint?: string }) {
+export function Choice({ checked, onChange, name, children, hint }: { checked: boolean; onChange: () => void; name: string; children: React.ReactNode; hint?: string }) {
   return (
     <label
       className={cn(
@@ -271,8 +271,8 @@ function AssignDialog({ open, order, couriers, canManageTeam, onClose, onDone }:
       ) : (
         <fieldset className="grid gap-2">
           <legend className="sr-only">{tr("Livreurs actifs")}</legend>
-          {couriers.map((c, i) => (
-            <Choice key={c.id} name="courier" checked={picked === c.id} onChange={() => setPicked(c.id)} hint={c.activeOrders ? tr("{activeOrders} en cours", { activeOrders: c.activeOrders }) : tr("Libre")}>
+          {[...couriers].sort((a, b) => Number(b.available) - Number(a.available)).map((c, i) => (
+            <Choice key={c.id} name="courier" checked={picked === c.id} onChange={() => setPicked(c.id)} hint={!c.available ? tr("Hors service") : c.activeOrders ? tr("{activeOrders} en cours", { activeOrders: c.activeOrders }) : tr("Libre")}>
               <span data-autofocus={i === 0 ? "" : undefined}>{c.displayName}</span>
               {c.vehicle && <span className="block text-body-sm font-normal text-on-surface-variant">{c.vehicle}</span>}
             </Choice>

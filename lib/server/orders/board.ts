@@ -1,8 +1,8 @@
 import "server-only";
-import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray } from "drizzle-orm";
 import { orderLines, orders, staffMembers } from "@/db/schema";
 import { ACTIVE_STATUSES } from "@/lib/contracts/order-status";
-import type { BoardOrderDTO, OrderBoardDTO } from "@/lib/contracts/orders";
+import type { BoardOrderDTO, CourierTodayDTO, OrderBoardDTO } from "@/lib/contracts/orders";
 import type { StaffViewer } from "../auth/dal";
 import { getDb } from "../db";
 
@@ -67,6 +67,7 @@ export async function getOrderBoard(staff: StaffViewer, since: number | undefine
       total: o.total,
       changePreference: o.changePreference,
       courier: o.courierStaffId && courierName ? { id: o.courierStaffId, displayName: courierName } : null,
+      deliveryIssue: o.deliveryIssue && o.deliveryIssueAt ? { reason: o.deliveryIssue, at: o.deliveryIssueAt.getTime() } : null,
     };
   });
 
@@ -79,5 +80,34 @@ export async function getOrderBoard(staff: StaffViewer, since: number | undefine
       .orderBy(asc(orders.createdAt));
     newPendingIds = fresh.map((r) => r.id);
   }
-  return { serverTime, orders: boardOrders, newPendingIds };
+  const courierToday = seesAll ? undefined : await getCourierToday(staff.staff.id, serverTime);
+  return { serverTime, orders: boardOrders, newPendingIds, ...(courierToday ? { courierToday } : {}) };
+}
+
+const ALGIERS_OFFSET_MS = 3_600_000; // UTC+1, no DST
+const DAY_MS = 86_400_000;
+const RECENT_LIMIT = 8;
+
+/** Deliveries finished by this courier since midnight in Algiers. */
+async function getCourierToday(staffId: string, now: number): Promise<CourierTodayDTO> {
+  const dayStart = Math.floor((now + ALGIERS_OFFSET_MS) / DAY_MS) * DAY_MS - ALGIERS_OFFSET_MS;
+  const rows = await getDb()
+    .select({ id: orders.id, area: orders.area, pickedUpAt: orders.pickedUpAt, deliveredAt: orders.deliveredAt })
+    .from(orders)
+    .where(and(eq(orders.courierStaffId, staffId), eq(orders.status, "livree"), gte(orders.deliveredAt, new Date(dayStart))))
+    .orderBy(desc(orders.deliveredAt));
+  const done = rows.flatMap((r) => (r.deliveredAt ? [{ ...r, deliveredAt: r.deliveredAt.getTime() }] : []));
+  const minutes = (r: (typeof done)[number]) => (r.pickedUpAt ? Math.max(1, Math.round((r.deliveredAt - r.pickedUpAt.getTime()) / 60_000)) : null);
+  const timed = done.map(minutes).filter((m): m is number => m !== null);
+  return {
+    delivered: done.length,
+    avgMinutes: timed.length ? Math.round(timed.reduce((a, b) => a + b, 0) / timed.length) : null,
+    recent: done.slice(0, RECENT_LIMIT).map((r) => ({ id: r.id, area: r.area, deliveredAt: r.deliveredAt, minutes: minutes(r) })),
+  };
+}
+
+/** The courier's on-duty switch (read for the first paint of their screen). */
+export async function getMyAvailability(staffId: string): Promise<boolean> {
+  const [row] = await getDb().select({ available: staffMembers.available }).from(staffMembers).where(eq(staffMembers.id, staffId)).limit(1);
+  return row?.available ?? true;
 }

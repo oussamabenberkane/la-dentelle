@@ -4,17 +4,21 @@ import { useFormat, useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { pickUpOrder } from "@/app/actions/admin/orders";
+import { reportDeliveryIssue, setMyAvailability } from "@/app/actions/courier";
 import { Icon } from "@/components/ui/Icon";
 import { Btn, BtnAnchor, BtnLink } from "@/components/admin/ui/Btn";
 import { FormError } from "@/components/admin/ui/Fields";
 import { PageHeader } from "@/components/admin/ui/Layout";
 import { BackLink, EmptyState, ErrorState, Skeleton } from "@/components/admin/ui/States";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { Switch } from "@/components/admin/ui/Switch";
+import { SwipeConfirm } from "@/components/admin/ui/SwipeConfirm";
 import { useAdminAction } from "@/components/admin/ui/use-admin-action";
 import { cn } from "@/lib/cn";
-import type { BoardOrderDTO, OrderBoardDTO } from "@/lib/contracts/orders";
+import type { BoardOrderDTO, CourierTodayDTO, OrderBoardDTO } from "@/lib/contracts/orders";
 import { formatPhone } from "@/lib/format";
-import { mapsLink, STALE_FIX_MS, telHref, WEAK_ACCURACY_M } from "./constants";
+import { IssueDialog, MessageDialog } from "./CourierDialogs";
+import { distanceM, formatDistance, mapsLink, STALE_FIX_MS, telHref, WEAK_ACCURACY_M } from "./constants";
 import { DeliverDialog } from "./DeliverDialog";
 import "./ops.css";
 import { useNow } from "./use-now";
@@ -112,21 +116,39 @@ function DeliveryCard({
   busyId,
   onPickUp,
   onDeliver,
+  onMessage,
+  onIssue,
+  onIssueSolved,
   error,
+  next,
+  distance,
 }: {
   order: BoardOrderDTO;
   linkToDetail: boolean;
   busyId: string | null;
   onPickUp: (id: string) => void;
   onDeliver: (id: string) => void;
+  onMessage: (id: string) => void;
+  onIssue: (id: string) => void;
+  onIssueSolved: (id: string) => void;
   error: string | null;
+  /** Suggested next stop (nearest en-route order to the courier). */
+  next: boolean;
+  /** Straight-line distance in metres, when the courier's position is known. */
+  distance: number | null;
 }) {
   const tr = useT();
-  const fmt = useFormat();
   const area = order.area || "Point sur la carte";
   const dim = order.status === "confirmee" || order.status === "preparation";
   return (
-    <article aria-labelledby={`d-${order.id}`} className={cn("rounded-xl border bg-surface-container-lowest p-4", order.status === "en_route" ? "border-primary-container" : "border-outline-variant/50")}>
+    <article aria-labelledby={`d-${order.id}`} className={cn("rounded-xl border bg-surface-container-lowest p-4", next ? "border-2 border-primary-container" : order.status === "en_route" ? "border-primary-container" : "border-outline-variant/50")}>
+      {next && (
+        <p className="-mt-1 mb-2 flex items-center gap-1.5 text-label-lg font-bold text-primary">
+          <Icon name="near_me" size={18} />
+          {tr("Prochaine étape")}
+          {distance !== null && <span className="tabular font-normal text-on-surface-variant">{tr("à {distance}", { distance: formatDistance(distance) })}</span>}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={`d-${order.id}`} className="tabular text-headline-sm font-bold text-on-surface">
           {linkToDetail ? (
@@ -140,7 +162,10 @@ function DeliveryCard({
         <StatusBadge status={order.status} />
       </div>
 
-      <p className="mt-2 text-body-md font-bold text-on-surface">{area}</p>
+      <p className="mt-2 text-body-md font-bold text-on-surface">
+        {area}
+        {!next && distance !== null && <span className="tabular ms-2 text-body-sm font-normal text-on-surface-variant">{formatDistance(distance)}</span>}
+      </p>
       <p className="text-body-md text-on-surface">{order.street}</p>
       {order.building && <p className="text-body-md text-on-surface">{order.building}</p>}
       {order.instructions && (
@@ -150,11 +175,6 @@ function DeliveryCard({
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg bg-surface-container-low px-3 py-2">
-        <p className="text-body-sm text-on-surface-variant">{tr("À encaisser")}</p>
-        <p className="tabular whitespace-nowrap text-headline-sm font-bold text-primary">{fmt.price(order.total)}</p>
-      </div>
-
       <p className="mt-2 text-body-sm text-on-surface-variant">
         {order.itemCount}{" "}{tr("article")}{order.itemCount > 1 ? "s" : ""} : {order.lines.map((l) => `${l.quantity} × ${l.name}`).join(", ")}
       </p>
@@ -162,11 +182,15 @@ function DeliveryCard({
         {order.customerName}, <span className="tabular">{formatPhone(order.phone)}</span>
       </p>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-3 gap-2">
         <BtnAnchor href={telHref(order.phone)} variant="secondary" icon="call" className="min-h-12">
           {tr("Appeler")}
           <span className="sr-only">{" "}{tr("le client")}{" "}{order.customerName}</span>
         </BtnAnchor>
+        <Btn variant="secondary" icon="chat" className="min-h-12" onClick={() => onMessage(order.id)}>
+          {tr("Écrire")}
+          <span className="sr-only">{" "}{tr("au client")}{" "}{order.customerName}</span>
+        </Btn>
         <BtnAnchor href={mapsLink(order)} target="_blank" rel="noopener noreferrer" variant="secondary" icon="directions" className="min-h-12">
           {tr("Itinéraire")}
           <span className="sr-only">{" "}{tr("vers")}{" "}{area}</span>
@@ -174,14 +198,33 @@ function DeliveryCard({
       </div>
 
       {order.status === "prete" && (
-        <Btn variant="primary" icon="local_shipping" className="mt-2 min-h-14 w-full text-label-lg" loading={busyId === order.id} disabled={busyId !== null} onClick={() => onPickUp(order.id)}>
-          {tr("Récupérée")}
-        </Btn>
+        <div className="mt-3">
+          <SwipeConfirm label={tr("Glisser pour récupérer")} icon="local_shipping" busy={busyId === order.id} disabled={busyId !== null} onConfirm={() => onPickUp(order.id)} />
+        </div>
       )}
       {order.status === "en_route" && (
-        <Btn variant="primary" icon="done_all" className="mt-2 min-h-14 w-full text-label-lg" onClick={() => onDeliver(order.id)}>
-          {tr("Livrée : saisir le code")}
-        </Btn>
+        <>
+          {order.deliveryIssue && (
+            <div role="status" className="mt-3 rounded-lg bg-secondary-container px-3 py-2 text-body-sm text-on-secondary-fixed">
+              <p className="flex items-center gap-1.5 font-bold">
+                <Icon name="error" size={18} />
+                {tr("Restaurant prévenu")}
+              </p>
+              <p className="mt-0.5">{order.deliveryIssue.reason}</p>
+              <Btn variant="secondary" size="sm" className="mt-2 min-h-11" onClick={() => onIssueSolved(order.id)}>
+                {tr("Problème réglé")}
+              </Btn>
+            </div>
+          )}
+          <Btn variant="primary" icon="done_all" className="mt-3 min-h-14 w-full text-label-lg" onClick={() => onDeliver(order.id)}>
+            {tr("Livrée : saisir le code")}
+          </Btn>
+          {!order.deliveryIssue && (
+            <Btn variant="ghost" icon="error" className="mt-1 min-h-11 w-full" onClick={() => onIssue(order.id)}>
+              {tr("Un souci avec cette livraison ?")}
+            </Btn>
+          )}
+        </>
       )}
       {dim && (
         <p className="mt-2 flex items-center gap-1.5 text-body-sm text-on-surface-variant">
@@ -194,12 +237,65 @@ function DeliveryCard({
   );
 }
 
+function AvailabilityBar({ available, onChange, pending }: { available: boolean; onChange: (next: boolean) => void; pending: boolean }) {
+  const tr = useT();
+  return (
+    <div className={cn("mb-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-3", available ? "border-primary-container bg-primary-fixed text-on-primary-fixed" : "border-outline-variant bg-surface-container-low text-on-surface")}>
+      <div className="min-w-0">
+        <p className="text-label-lg font-bold">{available ? tr("Disponible") : tr("Hors service")}</p>
+        <p className="text-body-sm">{available ? tr("Le restaurant peut vous assigner des livraisons.") : tr("Le restaurant voit que vous ne prenez pas de livraison.")}</p>
+      </div>
+      <Switch checked={available} onChange={onChange} pending={pending} aria-label={tr("Disponible pour livrer")} />
+    </div>
+  );
+}
+
+function TodaySummary({ today }: { today: CourierTodayDTO }) {
+  const tr = useT();
+  const fmt = useFormat();
+  return (
+    <section aria-labelledby="today-title" className="mt-6 grid gap-3">
+      <h2 id="today-title" className="text-label-lg font-bold text-on-surface">
+        {tr("Terminées aujourd'hui")}
+      </h2>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-xl bg-surface-container-low px-4 py-3">
+          <p className="tabular text-headline-md font-bold text-primary">{today.delivered}</p>
+          <p className="text-body-sm text-on-surface-variant">{today.delivered > 1 ? tr("livraisons") : tr("livraison")}</p>
+        </div>
+        <div className="rounded-xl bg-surface-container-low px-4 py-3">
+          <p className="tabular whitespace-nowrap text-headline-md font-bold text-primary">{today.avgMinutes !== null ? `${today.avgMinutes} min` : "–"}</p>
+          <p className="text-body-sm text-on-surface-variant">{tr("par livraison en moyenne")}</p>
+        </div>
+      </div>
+      {today.recent.length === 0 ? (
+        <p className="text-body-sm text-on-surface-variant">{tr("Vos livraisons terminées apparaîtront ici.")}</p>
+      ) : (
+        <ul className="divide-y divide-outline-variant/50 rounded-xl border border-outline-variant/50 bg-surface-container-lowest">
+          {today.recent.map((r) => (
+            <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <span className="min-w-0">
+                <span className="tabular block text-label-lg font-bold text-on-surface">{r.id}</span>
+                <span className="block truncate text-body-sm text-on-surface-variant">{r.area}</span>
+              </span>
+              <span className="tabular shrink-0 text-end text-body-sm text-on-surface-variant">
+                {fmt.time(r.deliveredAt)}
+                {r.minutes !== null && <span className="block">{r.minutes} min</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /**
  * Courier screen (phone first). Lists the orders assigned to the signed-in staff member, starts GPS
  * sharing on pick-up and asks for the customer's handover code on delivery.
  * An admin sees only their own assigned runs here (the full board is `/admin/commandes`).
  */
-export function CourierView({ initial, staffId, focusId }: { initial: OrderBoardDTO | null; staffId: string; focusId?: string }) {
+export function CourierView({ initial, staffId, focusId, available: initialAvailable }: { initial: OrderBoardDTO | null; staffId: string; focusId?: string; available: boolean }) {
   const tr = useT();
   const { board, status, lastOkAt, refresh, patchOrder } = useOrderFeed({ initial });
   const now = useNow(1000);
@@ -213,15 +309,43 @@ export function CourierView({ initial, staffId, focusId }: { initial: OrderBoard
   const [busyId, setBusyId] = useState<string | null>(null);
   const [cardError, setCardError] = useState<{ id: string; message: string } | null>(null);
   const action = useAdminAction();
+  const [available, setAvailable] = useState(initialAvailable);
+  const [availPending, setAvailPending] = useState(false);
+  const [messageId, setMessageId] = useState<string | null>(null);
+  const [issueId, setIssueId] = useState<string | null>(null);
+
+  const toggleAvailable = async (next: boolean) => {
+    setAvailPending(true);
+    const res = await action.run(() => setMyAvailability({ available: next }), { done: next ? "Vous êtes disponible" : "Vous êtes hors service", refresh: false });
+    setAvailPending(false);
+    if (res.ok) setAvailable(next);
+  };
+  const clearIssue = async (id: string) => {
+    const res = await action.run(() => reportDeliveryIssue({ id, reason: null }), { done: "Problème réglé", refresh: false });
+    if (res.ok) {
+      patchOrder(id, { deliveryIssue: null });
+      refresh();
+    }
+  };
 
   const mine = useMemo(
     () => (board?.orders ?? []).filter((o) => o.courier?.id === staffId && o.status !== "livree").filter((o) => !focusId || o.id === focusId),
     [board, staffId, focusId],
   );
-  const enRoute = mine.filter((o) => o.status === "en_route");
+  const enRouteAll = mine.filter((o) => o.status === "en_route");
   const ready = mine.filter((o) => o.status === "prete");
   const upcoming = mine.filter((o) => o.status === "confirmee" || o.status === "preparation");
-  const sharing = usePositionSharing(useMemo(() => enRoute.map((o) => o.id), [enRoute]));
+  const sharing = usePositionSharing(useMemo(() => enRouteAll.map((o) => o.id), [enRouteAll]));
+  // Nearest first once the courier's position is known (straight line: a suggestion, not a route).
+  const distances = useMemo(() => {
+    const here = sharing.position;
+    return new Map(enRouteAll.map((o) => [o.id, here ? distanceM(here, o) : null] as const));
+  }, [enRouteAll, sharing.position]);
+  const enRoute = useMemo(
+    () => (sharing.position ? [...enRouteAll].sort((a, b) => (distances.get(a.id) ?? 0) - (distances.get(b.id) ?? 0)) : enRouteAll),
+    [enRouteAll, distances, sharing.position],
+  );
+  const nextId = enRoute.length > 1 && sharing.position ? enRoute[0].id : null;
 
   const pickUp = async (id: string) => {
     setBusyId(id);
@@ -296,6 +420,7 @@ export function CourierView({ initial, staffId, focusId }: { initial: OrderBoard
         </div>
       ) : (
         <>
+          <AvailabilityBar available={available} onChange={toggleAvailable} pending={availPending} />
           <SharePanel sharing={sharing} now={now} hasEnRoute={enRoute.length > 0} />
           {mine.length === 0 ? (
             <EmptyState
@@ -320,15 +445,43 @@ export function CourierView({ initial, staffId, focusId }: { initial: OrderBoard
                       {tr(s.title)} <span className="tabular text-on-surface-variant">({s.items.length})</span>
                     </h2>
                     {s.items.map((o) => (
-                      <DeliveryCard key={o.id} order={o} linkToDetail={!focusId} busyId={busyId} onPickUp={pickUp} onDeliver={setDeliverId} error={cardError?.id === o.id ? cardError.message : null} />
+                      <DeliveryCard
+                        key={o.id}
+                        order={o}
+                        linkToDetail={!focusId}
+                        busyId={busyId}
+                        onPickUp={pickUp}
+                        onDeliver={setDeliverId}
+                        onMessage={setMessageId}
+                        onIssue={setIssueId}
+                        onIssueSolved={clearIssue}
+                        error={cardError?.id === o.id ? cardError.message : null}
+                        next={o.id === nextId}
+                        distance={o.status === "en_route" ? (distances.get(o.id) ?? null) : null}
+                      />
                     ))}
                   </section>
                 ))}
             </div>
           )}
+          {!focusId && board?.courierToday && <TodaySummary today={board.courierToday} />}
         </>
       )}
 
+      {(() => {
+        const o = mine.find((x) => x.id === messageId);
+        return o ? <MessageDialog open order={o} onClose={() => setMessageId(null)} /> : null;
+      })()}
+      <IssueDialog
+        open={issueId !== null}
+        orderId={issueId ?? ""}
+        onClose={() => setIssueId(null)}
+        onDone={(reason) => {
+          if (issueId) patchOrder(issueId, { deliveryIssue: { reason, at: Date.now() } });
+          setIssueId(null);
+          refresh();
+        }}
+      />
       <DeliverDialog
         key={deliverGen}
         open={deliverId !== null}

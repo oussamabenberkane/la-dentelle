@@ -31,6 +31,7 @@ export function usePositionSharing(targetIds: readonly string[]) {
   const [lastSentAt, setLastSentAt] = useState<number | null>(null);
   const [queued, setQueued] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [position, setPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [permission, setPermission] = useState<PermissionState | "unknown">("unknown");
 
   const watchId = useRef<number | null>(null);
@@ -136,6 +137,7 @@ export function usePositionSharing(targetIds: readonly string[]) {
         latest.current = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy), recordedAt: Math.round(pos.timestamp) };
         unsent.current = true;
         setAccuracy(Math.round(pos.coords.accuracy));
+        setPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setLastFixAt(Date.now());
         setProblem((p) => (p && !p.startsWith("Position refusée") ? null : p));
         setShare("active");
@@ -207,5 +209,5 @@ export function usePositionSharing(targetIds: readonly string[]) {
   });
   useEffect(() => () => clearWatch(), [clearWatch]);
 
-  return { state, accuracy, lastFixAt, lastSentAt, queued, problem, permission, wakeHeld: wake.held, start, stop: stopByUser };
+  return { state, position, accuracy, lastFixAt, lastSentAt, queued, problem, permission, wakeHeld: wake.held, start, stop: stopByUser };
 }

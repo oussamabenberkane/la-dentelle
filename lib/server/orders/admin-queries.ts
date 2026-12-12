@@ -165,6 +165,8 @@ export interface AssignableCourierDTO {
   id: string;
   displayName: string;
   vehicle: string | null;
+  /** On duty (the courier's own switch). */
+  available: boolean;
   /** Orders currently assigned to them and not finished. */
   activeOrders: number;
 }
@@ -174,7 +176,7 @@ export async function listAssignableCouriers(): Promise<AssignableCourierDTO[]> 
   await requireStaff("orders:assign");
   const db = getDb();
   const couriers = await db
-    .select({ id: staffMembers.id, displayName: staffMembers.displayName, vehicle: staffMembers.vehicle })
+    .select({ id: staffMembers.id, displayName: staffMembers.displayName, vehicle: staffMembers.vehicle, available: staffMembers.available })
     .from(staffMembers)
     .where(and(eq(staffMembers.active, true), eq(staffMembers.role, "courier")))
     .orderBy(asc(staffMembers.displayName));

@@ -38,3 +38,33 @@ export const telHref = (phone: string): string => {
   const d = phone.replace(/\D/g, "").replace(/^213/, "").replace(/^0/, "");
   return `tel:+213${d}`;
 };
+
+const nationalDigits = (phone: string): string => phone.replace(/\D/g, "").replace(/^213/, "").replace(/^0/, "");
+
+/** WhatsApp chat with a pre-filled message. */
+export const whatsappHref = (phone: string, text: string): string => `https://wa.me/213${nationalDigits(phone)}?text=${encodeURIComponent(text)}`;
+
+/** SMS app with a pre-filled message (`?&body=` is understood by both Android and iOS). */
+export const smsHref = (phone: string, text: string): string => `sms:+213${nationalDigits(phone)}?&body=${encodeURIComponent(text)}`;
+
+/** One-tap messages from the courier to the customer. */
+export const QUICK_MESSAGES = [
+  "Je suis en route avec votre commande.",
+  "J'arrive dans 5 minutes.",
+  "Je suis devant chez vous.",
+  "Je ne trouve pas l'adresse. Pouvez-vous m'appeler ?",
+] as const;
+
+/** Straight-line distance in metres (haversine). */
+export function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+export function formatDistance(m: number): string {
+  if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+  return `${(m / 1000).toFixed(1).replace(".", ",")} km`;
+}

@@ -5,7 +5,7 @@ import { pageGate } from "@/components/admin/guard";
 import { CourierView } from "@/components/admin/ops/CourierView";
 import type { OrderBoardDTO } from "@/lib/contracts/orders";
 import { orderIdSchema } from "@/lib/contracts/primitives";
-import { getOrderBoard } from "@/lib/server/orders/board";
+import { getMyAvailability, getOrderBoard } from "@/lib/server/orders/board";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Livraison") };
@@ -28,5 +28,6 @@ export default async function LivraisonPage({ params }: { params: Promise<{ id: 
   const parsed = orderIdSchema.safeParse(id);
   if (gate.viewer.staff.role === "admin") redirect(`/admin/commandes/${encodeURIComponent(id)}`);
   const board = await getOrderBoard(gate.viewer, undefined).catch((): OrderBoardDTO | null => null);
-  return <CourierView initial={board} staffId={gate.viewer.staff.id} focusId={parsed.success ? parsed.data : id} />;
+  const available = await getMyAvailability(gate.viewer.staff.id).catch(() => true);
+  return <CourierView initial={board} staffId={gate.viewer.staff.id} focusId={parsed.success ? parsed.data : id} available={available} />;
 }
