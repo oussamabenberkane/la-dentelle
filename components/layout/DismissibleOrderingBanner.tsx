@@ -24,11 +24,11 @@ export function DismissibleOrderingBanner({ message, icon, closeLabel }: { messa
   if (!visible) return null;
 
   return (
-    <div ref={banner} role="status" className="ordering-banner w-full border-b border-[#c8d9cd] bg-[#e4eee7] text-[#1d3530]">
+    <div ref={banner} role="status" className="ordering-banner w-full border-b border-[#d9cba9] bg-[#f2ead8] text-[#1d3530]">
       <div className="mx-auto grid max-w-[1320px] grid-cols-[32px_minmax(0,1fr)_32px] items-center gap-2 px-4 py-2 text-body-sm font-semibold md:px-10">
-        <Icon name={icon} size={18} className="justify-self-center text-[#3d695f]" />
+        <Icon name={icon} size={18} className="justify-self-center text-[#775a00]" />
         <span className="min-w-0 text-center">{message}</span>
-        <button type="button" onClick={() => setVisible(false)} aria-label={closeLabel} className="grid size-8 place-items-center rounded-full hover:bg-[#c8d9cd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d3530]">
+        <button type="button" onClick={() => setVisible(false)} aria-label={closeLabel} className="grid size-8 place-items-center rounded-full hover:bg-[#e5d8bb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d3530]">
           <Icon name="close" size={18} />
         </button>
       </div>

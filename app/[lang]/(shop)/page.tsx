@@ -22,17 +22,19 @@ export default async function HomePage() {
   return (
     <PageTransition>
       <HomeHero />
-      <div className={`${PRODUCT_CONTAINER} space-y-10 pb-20 pt-8 md:space-y-14 md:pt-4`}>
-        {sections.map((s, si) => (
-          <ProductCarousel
-            key={s.key}
-            id={s.key}
-            title={s.title}
-            href={homeSectionMenuHref(s, s.products, catalogue.categories)}
-            products={s.products}
-            priority={si === 0}
-          />
-        ))}
+      <div className="bg-[#f2ead8]">
+        <div className={`${PRODUCT_CONTAINER} space-y-10 pb-20 pt-8 md:space-y-14 md:pt-10`}>
+          {sections.map((s, si) => (
+            <ProductCarousel
+              key={s.key}
+              id={s.key}
+              title={s.title}
+              href={homeSectionMenuHref(s, s.products, catalogue.categories)}
+              products={s.products}
+              priority={si === 0}
+            />
+          ))}
+        </div>
       </div>
     </PageTransition>
   );
