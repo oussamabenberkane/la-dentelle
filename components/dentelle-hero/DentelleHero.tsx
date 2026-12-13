@@ -170,10 +170,12 @@ export function DentelleHero({
       if (wide) {
         const gap = 20;
         const available = window.innerHeight - st.getBoundingClientRect().top - th - gap - parseFloat(getComputedStyle(sec).paddingBottom);
-        // like on phones, the dish breaks out of the card: its top part rises
-        // over "RESTAURANT", the rest sits in the card's end half
-        const rise = 0.36; // share of the dish above the card's top edge
-        const dw = Math.min(sw * 0.47, 620, Math.max(300, available / (1 - rise + 0.04)));
+        // like on phones, the dish breaks out of the card, but only up to the top of
+        // "RESTAURANT" (never over "LA DENTELLE"): the rise is capped in pixels
+        const l3 = ti.querySelector<HTMLElement>('.ld-l3');
+        const risePx = gap + (l3 ? l3.offsetHeight : 0) * 0.85;
+        const dw = Math.min(sw * 0.47, 620, Math.max(300, (available + risePx) / 1.04));
+        const rise = Math.min(0.36, risePx / dw);
         br.style.marginTop = `${gap}px`;
         br.style.paddingTop = '';
         br.style.minHeight = `${Math.max(260, dw * (1 - rise + 0.04))}px`;

@@ -41,7 +41,7 @@ function FramedCard({ product, priority, sizes, className }: { product: ProductD
     <article
       data-testid="product-card"
       className={cn(
-        "group relative flex h-full flex-col rounded-3xl bg-surface-container-lowest p-2 ring-1 ring-outline-variant/60 shadow-card transition-[transform,box-shadow] duration-500 ease-out hover:-translate-y-1 hover:shadow-float motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        "group relative flex h-full w-full min-w-0 flex-col rounded-3xl bg-surface-container-lowest p-2 ring-1 ring-outline-variant/60 shadow-card transition-[transform,box-shadow] duration-500 ease-out hover:-translate-y-1 hover:shadow-float motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         className,
       )}
     >
@@ -50,7 +50,7 @@ function FramedCard({ product, priority, sizes, className }: { product: ProductD
         <CardBadge product={product} />
       </div>
       <div className="grid gap-1.5 px-2.5 pt-4">
-        <h3 className="min-w-0 text-body-lg font-bold leading-snug text-on-surface">
+        <h3 className="min-h-[1.375em] min-w-0 text-body-lg font-bold leading-snug text-on-surface">
           <Link href={href(product)} className="block truncate after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary-container">
             {product.name}
           </Link>
