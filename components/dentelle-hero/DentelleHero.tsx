@@ -268,6 +268,9 @@ export function DentelleHero({
       onKeyDown={onKeyDown}
       style={{ ['--t' as string]: `${autoplayMs}ms` }}
     >
+      <noscript>
+        <style>{'.ld .ld-stage{opacity:1!important;animation:none!important}'}</style>
+      </noscript>
       <div className="ld-in">
         <Navbar
           lang={lang}

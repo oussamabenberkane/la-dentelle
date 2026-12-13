@@ -187,9 +187,9 @@
 /* ---------- headline ---------- */
 .ld-stage { position: relative; display: flex; flex: 1; flex-direction: column; margin-top: clamp(24px, 5vw, 64px); touch-action: pan-y; }
 .ld-stage { transition: opacity 0.4s ease; }
-/* hidden until DentelleHero.tsx has measured and placed everything (data-ready);
-   the animation is a no-JS / failure safety net that reveals it anyway */
-.ld:not([data-ready]) .ld-stage { opacity: 0; animation: ldReveal 0s 3s forwards; }
+/* hidden until DentelleHero.tsx has measured and placed everything (data-ready).
+   No JS: a <noscript> rule in the component reveals it. The 10s animation only covers a crashed hydration. */
+.ld:not([data-ready]) .ld-stage { opacity: 0; animation: ldReveal 0s 10s forwards; }
 @keyframes ldReveal { to { opacity: 1; } }
 .ld-head { position: relative; }
 .ld-hello {
