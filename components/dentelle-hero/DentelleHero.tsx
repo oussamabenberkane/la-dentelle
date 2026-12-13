@@ -217,8 +217,17 @@ export function DentelleHero({
     const ro = new ResizeObserver(fit);
     ro.observe(st);
     window.addEventListener('resize', fit);
-    document.fonts?.ready.then(fit);
+    // The stage stays invisible (CSS) until the headline is sized and the dish is placed,
+    // otherwise the server HTML flashes the dish at its CSS fallback position.
+    let alive = true;
+    const reveal = () => { if (alive) sec.dataset.ready = '1'; };
+    if (document.fonts) {
+      document.fonts.ready.then(() => { if (alive) { fit(); reveal(); } });
+    } else {
+      reveal();
+    }
     return () => {
+      alive = false;
       ro.disconnect();
       window.removeEventListener('resize', fit);
     };
